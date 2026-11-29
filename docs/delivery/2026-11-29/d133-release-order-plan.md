@@ -161,3 +161,20 @@ The con044 migration and code are already on main. Applying `20261118003000` is 
 3. **Re-time the held migrations** after main's latest, with matching drill and fixture paths. Or apply each file by hand after readback, never through `db push`.
 4. **Write the missing rollbacks** for con018, con073 and con068.
 5. **Close or supersede** whichever of #185 to #224 the rebuilds replace. Originals stay untouched until Rob decides.
+
+## 6. D133 code-only refresh candidates (29 Nov, R1)
+
+The inventory above describes the original held heads. The current approval candidates are these fresh, single-parent branches from main `c7452b06213af7d853e26735b0533586458036a4`:
+
+| Original | Refreshed draft | Exact head |
+|---|---|---|
+| #185 | #312 | `dd58505770b66bd81fef25814d86a5ce7b217bc6` |
+| #222 | #313 | `e0abff7e053450cf44fcd9fe7fee3c391b318701` |
+| #223 | #314 | `e0aacd910bf01c7be37af3e6f7acf3d0b2ef3c68` |
+| #224 | #309 | `ca9365dcc74d6e6aff500532890b2525ecdeded3` |
+
+R1 verified each against the automatic merge of its original head into current main. Every code blob is retained. Shared change logs are reconciled; unrelated legacy PDFs are omitted from the new #312–#314 trees. The originals and their files remain unchanged. The fresh commits and source bundles contain no added PDF objects. This resolves the PDF-packaging blocker for these refreshed drafts, without changing their carried code or approving their release.
+
+The D36/VAT/CON-025/026/D68 overlap remains; #314 also carries CON-073, and #309 carries CON-073 and CON-068. These are not isolated single-feature approvals. #176 (`d85bf23b`) and #238 (`0ee85f6d`) remain the original held candidates. All schema-order, applied-state, backup/restore, rollback and commercial decisions above still apply. No database has been inspected or changed for this update.
+
+The refreshed code heads passed R1's exact-head Node 24 build, typecheck, affected tests and source/history secret scans. Individual GitHub checks are tracked separately in the decision pack; those checks are not a tested combined release or approval. No original PR was closed, no merge was performed, and no settings or hosted writes were enabled.

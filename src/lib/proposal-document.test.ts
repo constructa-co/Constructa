@@ -1,3 +1,4 @@
+import { MARKUP_METHOD_NOTE } from "@/lib/financial";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -8,6 +9,8 @@ import { programmeBasisNote } from "./relative-programme";
 import { renderProposalBrochure, type ImageMap } from "./pdf/proposal-brochure";
 import {
     buildProposalDocument,
+    CLARIFICATIONS_AND_QUALIFICATIONS_HEADING,
+    clarificationPrintItems,
     documentImageUrls,
     listItems,
     paymentRows,
@@ -140,6 +143,22 @@ describe("document order and content", () => {
         expect(textBlocks("  \n ")).toEqual([]);
     });
 
+    it("prints clarifications under Clarifications and qualifications as a numbered list", () => {
+        const scopeBlocks = blocksOf(document, "scope");
+        const headingIndex = scopeBlocks.findIndex(
+            (block) => block.type === "subheading" && block.text === CLARIFICATIONS_AND_QUALIFICATIONS_HEADING,
+        );
+        expect(headingIndex).toBeGreaterThanOrEqual(0);
+        expect(scopeBlocks[headingIndex + 1]).toEqual({
+            type: "numberedList",
+            items: clarificationPrintItems(snapshot.content.clarifications),
+        });
+        expect(scopeBlocks.some((block) => block.type === "subheading" && block.text === "Clarifications")).toBe(false);
+        expect(scopeBlocks.filter((block) => block.type === "bullets").every(
+            (block) => !block.items.includes("Water will be off for one working day"),
+        )).toBe(true);
+    });
+
     it("heads the document with the price, start, finish and duration", () => {
         expect(document.keyFacts).toEqual([
             { label: "Price including VAT", value: "£9,062.46" },
@@ -168,7 +187,7 @@ describe("price", () => {
         const pence = price.groups.flatMap((group) => group.items).reduce((sum, item) => sum + Math.round(Number(item.amount.replace(/[£,]/g, "")) * 100), 0);
         expect(pence).toBe(Math.round(snapshot.commercial.contract_sum_ex_vat * 100));
         const everything = JSON.stringify(document);
-        for (const hidden of ["overhead", "profit", "margin", "markup", "10%", "15%"]) expect(everything.toLowerCase()).not.toContain(hidden);
+        for (const hidden of ["overhead", "profit", "margin", "markup", "10%", "15%"]) expect(everything.replace(MARKUP_METHOD_NOTE.compound, "").toLowerCase()).not.toContain(hidden);
     });
 
     it("words a reverse charge and a zero rate differently, and never shows a VAT line for either", () => {
@@ -384,6 +403,8 @@ describe("public page and PDF agree", () => {
     });
 
     it("state the same scope, terms, identity and case study", () => {
+        expect(html).toContain(CLARIFICATIONS_AND_QUALIFICATIONS_HEADING);
+        expect(pdf).toContain(CLARIFICATIONS_AND_QUALIFICATIONS_HEADING.toUpperCase());
         for (const text of [
             "Example Building Ltd", "Alex Client", "22222222-V1",
             "Strip out the existing bathroom and make good the walls.",
@@ -507,6 +528,26 @@ describe("D51 director's message is shown once", () => {
         expect(count(htmlText(doc))).toBe(2);
         expect(count(pdfStrings(doc).replace(/\n/g, " "))).toBe(2);
         expect(issued).toEqual(before);
+    });
+});
+
+describe("clarifications and qualifications", () => {
+    it("strips typed leading numbers before the document numbers items", () => {
+        expect(clarificationPrintItems("1. Assume sound joists\n2) Water off one day\n3- Client supplies tiles")).toEqual([
+            "Assume sound joists",
+            "Water off one day",
+            "Client supplies tiles",
+        ]);
+    });
+
+    it("uses the exact printed heading and numbered list in html and pdf without BoQ wording", () => {
+        const html = renderToStaticMarkup(createElement(ProposalDocumentView, { doc: document }));
+        expect(html).toContain(CLARIFICATIONS_AND_QUALIFICATIONS_HEADING);
+        expect(html).toContain("data-doc-clarifications");
+        const pdf = pdfStrings(document);
+        expect(pdf.toLowerCase()).not.toContain("boq");
+        expect(pdf).toMatch(/\b1\./);
+        expect(pdf).toMatch(/\b2\./);
     });
 });
 

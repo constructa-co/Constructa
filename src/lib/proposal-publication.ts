@@ -1,4 +1,4 @@
-import { computeContractSum, isPricedPreliminariesLine, roundMoney, toNumber } from "@/lib/financial";
+import { computeContractSum, isPricedPreliminariesLine, MARKUP_METHOD_NOTE, roundMoney, toNumber } from "@/lib/financial";
 import { isFaceValueLineType, type FaceValueLineType } from "@/lib/estimate-line-type";
 import { planCoversEveryPhase, resolveProgrammeSource } from "@/lib/programme-plan";
 import { computeDisplayProgramme, hasRelativeProgramme, RELATIVE_PROGRAMME_BASIS, type DisplayProgrammePlan } from "@/lib/relative-programme";
@@ -64,6 +64,9 @@ export interface ProposalPublicationProfileInput {
     md_name?: string | null;
     md_message?: string | null;
     case_studies?: unknown[] | null;
+    vat_registered?: boolean | null;
+    default_vat_rate?: number | null;
+    default_vat_reverse_charge?: boolean | null;
 }
 
 export interface ProposalPublicationEstimateLineInput {
@@ -86,6 +89,8 @@ export interface ProposalPublicationEstimateInput {
     risk_pct?: number | string | null;
     profit_pct?: number | string | null;
     discount_pct?: number | string | null;
+    /** Read by computeContractSum; null/absent means compounded. Never written into the snapshot. */
+    markup_method?: string | null;
     estimate_lines: ProposalPublicationEstimateLineInput[];
 }
 
@@ -221,6 +226,12 @@ export interface ProposalPublicationSnapshot {
         contract_sum_inc_vat: number;
         /** Absent on publications made before it was recorded. */
         vat_treatment?: ProposalVatTreatment;
+        /**
+         * One sentence naming how overhead, risk and profit were calculated.
+         * No percentages or amounts. Absent on publications made before D36,
+         * which print nothing rather than a method they did not record.
+         */
+        calculation_note?: string;
         fee_items: Array<{
             id: string;
             trade_section: string;
@@ -288,6 +299,8 @@ const FORBIDDEN_PUBLICATION_KEYS = new Set([
     "margin",
     "components",
     "estimate_line_components",
+    // D134: the internal material waste % never reaches a client publication.
+    "waste_pct",
 ]);
 
 function requiredText(value: string, label: string, maxLength: number): string {
@@ -647,6 +660,11 @@ export function buildProposalPublicationSnapshot(
             vat_amount: vatAmount,
             contract_sum_inc_vat: roundMoney(contractSumExVat + vatAmount),
             ...(input.vatTreatment ? { vat_treatment: input.vatTreatment } : {}),
+            // Match the existing client BoQ export: a zero-markup quote has no method note.
+            ...([input.estimate.overhead_pct, input.estimate.risk_pct, input.estimate.profit_pct]
+                .some(value => toNumber(value) > 0)
+                ? { calculation_note: MARKUP_METHOD_NOTE[breakdown.markupMethod] }
+                : {}),
             fee_items: buildFeeItems(input.estimate, contractSumExVat),
             payment_schedule: sanitisePaymentSchedule(input.project.payment_schedule),
         },

@@ -44,6 +44,7 @@ export type DocBlock =
     | { type: "paragraphs"; paragraphs: string[] }
     | { type: "subheading"; text: string }
     | { type: "bullets"; items: string[] }
+    | { type: "numberedList"; items: string[] }
     | { type: "facts"; items: DocFact[] }
     | { type: "quote"; paragraphs: string[]; attribution: string | null }
     | { type: "photos"; photos: Array<{ url: string; caption: string | null }> }
@@ -153,6 +154,20 @@ export function publicationClientDisplayName(project: {
 /** A list field: one item per line, with any typed bullet mark removed. */
 export function listItems(text: string | null | undefined): string[] {
     return lines(text).map((line) => line.replace(BULLET, "").trim()).filter(Boolean);
+}
+
+/** A leading "1." / "2)" the contractor typed; stripped before the document numbers items. */
+const LEADING_ITEM_NUMBER = /^\s*\d+[\.\):\-]\s+/;
+
+/** Printed heading for saved clarifications (qualifications share the same field). */
+export const CLARIFICATIONS_AND_QUALIFICATIONS_HEADING = "Clarifications and qualifications";
+
+/**
+ * Clarifications as the client document lists them: one row per saved line,
+ * renumbered for print without BoQ or estimate cross-references.
+ */
+export function clarificationPrintItems(text: string | null | undefined): string[] {
+    return listItems(text).map((item) => item.replace(LEADING_ITEM_NUMBER, "").trim()).filter(Boolean);
 }
 
 /**
@@ -354,8 +369,13 @@ function scopeSection(snapshot: ProposalPublicationSnapshot): DocSection | null 
 
     const exclusions = listItems(snapshot.content.exclusions);
     if (exclusions.length > 0) blocks.push({ type: "subheading", text: "Not included" }, { type: "bullets", items: exclusions });
-    const clarifications = listItems(snapshot.content.clarifications);
-    if (clarifications.length > 0) blocks.push({ type: "subheading", text: "Clarifications" }, { type: "bullets", items: clarifications });
+    const clarifications = clarificationPrintItems(snapshot.content.clarifications);
+    if (clarifications.length > 0) {
+        blocks.push(
+            { type: "subheading", text: CLARIFICATIONS_AND_QUALIFICATIONS_HEADING },
+            { type: "numberedList", items: clarifications },
+        );
+    }
 
     if (blocks.length === 0) return null;
     return { id: "scope", title: "Scope of works", blocks };
@@ -541,7 +561,7 @@ function priceSection(snapshot: ProposalPublicationSnapshot): DocSection | null 
         type: "price",
         groups,
         totals: priceBlockTotals(commercial, presentation),
-        note: vatNote(commercial),
+        note: [vatNote(commercial), commercial.calculation_note].filter(Boolean).join(" ") || null,
     }];
 
     // From presentation 6, typed prime-cost / provisional sums are drawn in

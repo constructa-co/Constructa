@@ -5,9 +5,11 @@ import { BrandMark } from '../brand-mark';
 import { HomeBusinessVisual } from './home-business-visual';
 import { HomeReviewCaptures } from './home-review-captures';
 import { MarketingMobileMenu } from './marketing-mobile-menu';
+import { StoryFilmHero } from './story-film-hero';
 import { ProductReviewGuide } from './product-review-guide';
 import { ProductScreenshots } from './product-screenshots';
 import ui from './phase-one.module.css';
+import spacing from './product-page-spacing.module.css';
 
 /** Public website enquiry address (mailbox not verified on this task). */
 const PUBLIC_ENQUIRY_EMAIL = 'hello@constructa.co';
@@ -160,7 +162,7 @@ export function PhaseOneHome() {
           <p className={ui.reviewNote}>Founding cohort planned for 7 December 2026, subject to release approval.</p>
           <p className={ui.reviewNote}>Phase one review · Built for domestic and commercial contractors</p>
         </div>
-        <ProposalIllustration />
+        <StoryFilmHero />
       </section>
       <div className={ui.chapterLine}><span>Built around your business</span><span>Company <i /> Price <i /> Programme <i /> Proposal</span></div>
       <Journey />
@@ -176,8 +178,8 @@ export function PhaseOneHome() {
 
 export function PhaseOneFeatures() {
   return (
-    <div className={`${ui.theme} ${ui.root}`}>
-      <section className={ui.pageIntro} data-reveal>
+    <div className={`${ui.theme} ${ui.root} ${spacing.productFlow}`}>
+      <section className={`${ui.pageIntro} ${spacing.pageIntroTight}`} data-reveal>
         <p className={ui.eyebrow}>The phase-one product</p>
         <h1>From first hello.<br /><em>To a considered proposal.</em></h1>
         <p>Start with your company and the job brief. Build quantities × rates, allow for preliminaries and risk, then set working days and sequence. Review the resulting proposal and draft PDF before sharing anything.</p>

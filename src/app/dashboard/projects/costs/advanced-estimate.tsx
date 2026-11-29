@@ -22,9 +22,10 @@ import {
 } from "./actions";
 import { Plus, Trash2, Check, Star, Loader2, ClipboardList, FileDown } from "lucide-react";
 import BuildUpPanel from "./build-up-panel";
+import WasteReport from "./waste-report";
 import VisionTakeoff from "@/app/dashboard/foundations/vision-takeoff";
 import BoQImport from "./boq-import";
-import { exportBoQToExcel } from "./boq-excel-export";
+import { exportBoQToExcel, exportClientBoQToExcel } from "./boq-excel-export";
 import { isCapabilityEnabled } from "@/lib/launch-profile";
 import { formatGBP, parseAdvancedQuantityDraft, type AdvancedRunningTotalDraft } from "@/lib/simple-estimate";
 import { computeAdvancedRunningTotalDraft } from "@/lib/advanced-running-total-draft";
@@ -33,6 +34,7 @@ import { catalogueDropdownPanel } from "./catalogue-library-dropdown";
 import type { EstimateLineComponent, EstimateLine, Estimate, CostLibraryItem, LabourRate, RateBuildup } from "./types";
 import { savePriceLineActivityAction } from "./activity-actions";
 import { workspaceStyles } from "@/lib/workspace-styles";
+import { MARKUP_METHOD_NOTE, resolveMarkupMethod } from "@/lib/financial";
 import { evaluateDiscountSubmitGate, discountNeedsConfirmation } from "@/lib/discount-confirm";
 import { HighDiscountConfirmDialog } from "./discount-confirm-dialog";
 import { groupLinesBySection, orderedEstimateSections } from "@/lib/estimate-batch-sections";
@@ -1748,14 +1750,42 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                                     </button>
                                 )}
                                 {showClientBoQImport && (
-                                    <button
-                                        type="button"
-                                        onClick={() => exportBoQToExcel(currentEstimate, { is_vat_reverse_charge: isVatReverseCharge })}
-                                        className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium rounded-lg transition-colors"
-                                    >
-                                        <FileDown className="w-4 h-4" />
-                                        Export to Excel
-                                    </button>
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                exportClientBoQToExcel(currentEstimate, {
+                                                    is_vat_reverse_charge: isVatReverseCharge,
+                                                }).catch((err) => {
+                                                    toast.error(
+                                                        err instanceof Error
+                                                            ? err.message
+                                                            : "Client BoQ export could not complete.",
+                                                    );
+                                                });
+                                            }}
+                                            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium rounded-lg transition-colors"
+                                        >
+                                            <FileDown className="w-4 h-4" />
+                                            Client copy (Excel)
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                exportBoQToExcel(currentEstimate, {
+                                                    is_vat_reverse_charge: isVatReverseCharge,
+                                                }).catch((err) => {
+                                                    toast.error(
+                                                        err instanceof Error ? err.message : "Export could not complete.",
+                                                    );
+                                                });
+                                            }}
+                                            className="flex items-center gap-2 px-3 py-2 border border-slate-600 text-slate-300 hover:bg-slate-800 text-sm font-medium rounded-lg transition-colors"
+                                        >
+                                            <FileDown className="w-4 h-4" />
+                                            Internal export
+                                        </button>
+                                    </>
                                 )}
                             </div>
                         </div>
@@ -1763,6 +1793,7 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
 
                     {/* ESTIMATE HEADER */}
                     <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-5 space-y-4">
+                        <p className="text-xs text-slate-400" data-markup-method-printed>{MARKUP_METHOD_NOTE[resolveMarkupMethod(currentEstimate.markup_method)]}</p>
                         <div className="flex flex-wrap items-end gap-4">
                             <div className="w-24">
                                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-1">Prelims %</label>
@@ -2116,6 +2147,8 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                         );
                     })}
 
+                    {/* D134: internal material waste report; never part of client output. */}
+                    <WasteReport lines={lines} />
                 </>
             )}
         </div>

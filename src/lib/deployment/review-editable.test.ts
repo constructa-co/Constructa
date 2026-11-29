@@ -30,6 +30,7 @@ describe("editable isolated review", () => {
     [`/rest/v1/estimate_lines?id=eq.${line}&estimate_id=eq.${est}`, { unit_rate: 12 }, "PATCH"],
     ["/rest/v1/estimate_line_components", { estimate_line_id: line, component_type: "labour", quantity: 1, unit_rate: 12 }, "POST"],
     [`/rest/v1/estimate_line_components?id=eq.${component}`, { quantity: 2 }, "PATCH"],
+    [`/rest/v1/estimate_line_components?id=eq.${component}&estimate_line_id=eq.${line}`, { waste_pct: 7.5 }, "PATCH"],
   ] as const)("permits only scoped known save %s", async (path, body, method) => {
     const r = request(path, body, method);
     await expect(assertReviewFetch(r, req => assertEditableReviewFetch(req, lookup))).resolves.toBeUndefined();

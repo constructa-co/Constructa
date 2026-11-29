@@ -1,4 +1,113 @@
+## D135 integration repair — zero-markup client note (29 Nov 2026, R1)
+
+- New zero-markup proposal snapshots omit the calculation-method sentence, matching the existing client BoQ export rule. Positive markups retain their existing sentence; stored issued snapshots are unchanged.
+- No price arithmetic, markup default, SQL, settings or publication action changes. Added zero/blank and positive-markup snapshot/PDF regressions.
+
 # Cursor change log
+
+## 2026-11-29 — D135 cohort integration held draft (`codex/d135-cohort-integration-20261129`)
+
+Base `c7452b06213af7d853e26735b0533586458036a4` (verified `origin/main`). Normal `--no-ff` merges only; original PR branches untouched. Not release approval; cohort/forms off; schema files source-only.
+
+| Heads (order) | Notes |
+| --- | --- |
+| #301→#293, #297, #302, #287, #288, #289 | #289 `build-brief-price.mjs` manual 288∪289 fixture union |
+| #308–#311, #307 | #307 programme-costs: theirs `581dcd57` supersedes D121 slice |
+| #309 | D101 manifest pins + CON-068 smoke (theirs) |
+| #310–#316, #238, #315 | Changelog conflicts: retain integration log (ours) |
+| #317 | D134 wastage + `d133-release-order-plan.md` union (theirs) |
+| #318 `d6099177` | Copy audit after #315–#317 (marketing-guides + profile FY helper) |
+
+Ledger: `docs/temp-files/d135-merge-ledger.txt` (36 inputs). Bundle: `docs/temp-files/d135-cohort-integration-20261129.bundle` SHA-256 `afb899c621cf94b66b6f598ada5d5f6d29eee9dc5b2fd862a9700bf1c2dfc5a8` (`c745..177bc3f8`). R1 workflow review before push/PR.
+
+## 2026-11-29 — D135 cohort copy against the #315 scope statement
+
+Copy only. Two cohort-visible lines referred to features the cohort profile switches off.
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/marketing-guides.ts` | "entered or imported yourself" → "entered yourself" | Client BoQ import is off in the cohort profile |
+| `src/app/dashboard/settings/profile/profile-form.tsx` | Financial-year help no longer cites Job P&L reports | Job P&L (Live Projects) is off in the cohort profile |
+
+## 2026-11-29 — D135 integrate held #297 (#165 story film) after #301–#293
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Union D133 #271, D133 #165, D117, story-film entries | Preserve all integration changelog entries |
+
+## 2026-11-29 — D133 refresh PR #269 onto main c745 (`codex/d133-refresh-269-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| Product spacing CSS/components + evidence README | from PR #269; PNG binaries excluded (not restaged) | D115 polish without new uploads |
+| `docs/cursor-change-log.md` | D115 receipt | D133 bounded rebase |
+
+**Checks:** pending R1.
+
+## 2026-11-26 — D115 product page vertical spacing (blank-band polish)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/components/marketing/product-page-spacing.module.css` | NEW `productFlow`, `pageIntroTight`; **repair** `:global(#product-review-guide)` / `:global(#product-screenshots)` | CSS modules hashed raw `#id` selectors on commit `a92b2c44` — spacing rules never matched DOM |
+| `src/components/marketing/product-screenshots.module.css` | Viewport ratio 56%, transform tweaks, mobile gaps / hide `zoomNote` | Less letterbox blank on desktop; shorter mobile tail |
+| `src/components/marketing/product-screenshots.tsx` | `introTight` class | Smaller intro margin under screenshots heading |
+| `src/components/marketing/phase-one.tsx` | `productFlow` + `pageIntroTight` on `PhaseOneFeatures` | Scope spacing fix to product route bundle |
+| `src/components/marketing/product-screenshots.test.tsx` | Updated transform assertions | Match CSS |
+
+**Checks:** `npm run build`, `npx tsc --noEmit`, vitest product-screenshots + phase-one; Playwright before/after metrics (hosted vs local synthetic).
+
+**Evidence (PR269 review):** `docs/evidence/d115-product-spacing/` — lossless before/after PNG comparisons at 375 and 1440, metrics JSON, `README.md`.
+
+## 2026-11-29 — D133 refresh PR #271 onto main c745 (`codex/d133-refresh-271-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/dashboard/projects/schedule/client-page.tsx` | from PR #271 | Person-days KPI copy |
+| `src/app/dashboard/projects/schedule/schedule-control-palette.test.tsx` | from PR #271 | A061 regression |
+| `docs/cursor-change-log.md` | prepend D117 receipt | D133 bounded rebase |
+
+**Checks:** pending R1.
+
+## 2026-11-29 — D133 refresh of #165 on main c7452b06 (codex/d133-refresh-165-20261129)
+
+| File | Change | Intent |
+|------|--------|--------|
+| all #165 files | Re-applied from original head `049dd03c` onto current main | Same intended story-film change; original branch and PR untouched |
+| `src/components/marketing/phase-one.tsx` | Keeps main's `HomeReviewCaptures` and `MarketingMobileMenu` imports, adds `StoryFilmHero`; hero `ProposalIllustration` → `StoryFilmHero` | Conflict resolved without dropping main's later home work |
+| `src/components/marketing/home-business-visual.test.tsx` | Keeps main's story-section-only `about-hero`/`<img` check (#191), adds the film poster assertion | Main's captures add images elsewhere on the page |
+| `docs/cursor-change-log.md` | Re-added the two original #165 entries below | Change-log rule |
+
+## 2026-11-27 — D117 A061 programme manhours KPI person-days copy
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/dashboard/projects/schedule/client-page.tsx` | Manhours KPI sublabel ~L932 | Person-days of labour; crew note via `title` |
+| `src/app/dashboard/projects/schedule/schedule-control-palette.test.tsx` | KPI copy regression | A061 |
+
+## 2026-11-15 — Story film #165 audio + LCP evidence (codex/story-film-storyboard-20261115)
+
+| File | Lines (approx.) | Change | Intent |
+|------|-----------------|--------|--------|
+| `marketing/story-film/scripts/compose-story-film-audio.mjs` | (new) | Original restrained 38s AAC score | Sound track for unmuted playback |
+| `marketing/story-film/scripts/mux-story-film-audio.mjs` | (new) | Mux audio into 1080p/720p; codec report | h264+aac under 6 MB |
+| `marketing/story-film/scripts/measure-home-lighthouse-lcp.mjs` | (new) | Matched mobile Lighthouse vs ae6a53d baseline | Real Next pages, guarded e2e env |
+| `marketing/story-film/scripts/verify-story-film-playback.mjs` | (new) | Playwright Apply/reduced-motion/keyboard checks | Cloud browser evidence |
+| `src/components/marketing/story-film-hero.tsx` | watchWithSound | Restart at 0 when enabling sound | Align sound control with full story |
+| `package-lock.json` | restore | Reverted to ae6a53d lockfile | Scripts-only package.json delta |
+| `public/marketing/story-film/*.mp4` | replace | Re-muxed with AAC | Audible story when user unmutes |
+
+## 2026-11-15 — Story film #165 first cut (cloud / codex/story-film-storyboard-20261115)
+
+| File | Lines (approx.) | Change | Intent |
+|------|-----------------|--------|--------|
+| `marketing/story-film/source/scenes.ts`, `story-film-frame.css`, `preview/index.html` | (new) | Editable 38s scene copy + CSS timeline | Original film source per storyboard |
+| `marketing/story-film/scripts/render-story-film.mjs` | (new) | Playwright + ffmpeg cloud render | 1080p/720p MP4 under 6 MB + poster |
+| `marketing/story-film/scripts/measure-story-film-lcp.mjs` | (new) | Synthetic mobile LCP delta | ≤0.3s regression evidence |
+| `public/marketing/story-film/*` | (new) | Rendered MP4s + poster | Committed marketing artifacts |
+| `src/components/marketing/story-film-hero.tsx`, `story-film-hero.module.css` | (new) | Muted hero, sound control, optional intro | Homepage playback per storyboard |
+| `src/components/marketing/phase-one.tsx` | hero | `ProposalIllustration` → `StoryFilmHero` | Cohort home hero film slot |
+| `package.json` | scripts | `story-film:render`, `story-film:lcp` | Regenerate film + evidence |
+| `src/components/marketing/*.test.tsx` | expectations | Poster/film hero assertions | Test alignment |
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
@@ -9,6 +118,99 @@
 | `src/lib/home-project-contract-value.test.ts` | zero / negative / no-estimate | N2.6 regression |
 
 ## 2026-11-28 — D124 brand visual review (PR 281 @ 5a65d1b4)
+
+## 2026-11-28 — Proposal native radio accent (coreFormAccent, PR 281)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `review-send-client.tsx` | `coreFormAccent` on 8× `type=radio/checkbox` (`mt-1 w-5 h-5`) | Fix observed browser-blue payment/response/cover controls |
+| `proposal-review-selection-palette.test.ts` | Source guard: 8 accented natives, no bare classNames | Bounded A001 |
+| `review-send-client.test.ts` | Render guard: `accent-emerald-600` on sized natives | Bounded render proof |
+| `docs/evidence/d124-brand-review/png/proposal_*.png` | Recaptured | D124 visual after source fix |
+| `fixture-bundles/proposal/*` | provenance `nativeRadio`, bundle hash | SHA + entry hash recorded |
+
+## 2026-11-28 — D124 fixture root body matches layout.tsx
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/temp-files/d124-brand-visual-capture.spec.ts` | `FIXTURE_HTML` body `bg-black text-white antialiased`; provenance `fixtureRootContext` + `theme` | Programme white-body defect = missing root layout context |
+| `docs/evidence/d124-brand-review/png/programme_*.png` | Recaptured | Black root body after harness fix |
+| `docs/evidence/d124-brand-review/png/proposal_*.png` | Recaptured | Same root context + Tailwind proposal bundle |
+| `docs/evidence/d124-brand-review/fixture-bundles/*/capture-provenance-*.json` | body rgb(0,0,0), theme explicit | R1 computed provenance |
+| `manifest.json` / `synth-capture-receipt.json` | dashboard/estimate reuse notes | Honest context without unnecessary re-run |
+
+## 2026-11-28 — D124 proposal SYNTH capture fixture (Tailwind provenance)
+
+| File | Lines / area | Change | Intent |
+| --- | --- | --- | --- |
+| `e2e/local-phase1/d124-brand-proposal-entry.tsx` | new | ReviewSendClient + ThemeProvider dark + same MOCK as proposal-view | D124-only scenario; legacy `proposal-view` unchanged |
+| `e2e/local-phase1/build-brief-price.mjs` | ~23–25, ~87–90, ~249, pdfScenario | `d124-brand-proposal` in scenario list, theme virtual delete, Tailwind gate, jspdf | Include compiled globals/Tailwind in proposal SYNTH bundle |
+| `docs/temp-files/d124-build-fixture-bundles.mjs` | 20 | proposal → `d124-brand-proposal` | Fixture build mapping |
+| `docs/temp-files/d124-brand-visual-capture.spec.ts` | provenance evaluate ~92–134 | `appShell` / link / button computed styles | R1 stylesheet provenance on proposal + programme |
+| `docs/evidence/d124-brand-review/png/proposal_*.png` | binary | Recaptured | Correct Avenir/sage/dark shell vs prior serif/blue defect |
+| `docs/evidence/d124-brand-review/fixture-bundles/proposal/capture-provenance-*.json` | new | Computed styles @ 375/1440 | Confirm fix (no production palette change) |
+| `docs/evidence/d124-brand-review/contactsheet-synth-workflow-*.png` | binary | Regenerated | Workflow contact sheets include new proposal frames |
+| `docs/evidence/d124-brand-review/synth-capture-receipt.json` | proposal + programme notes | Root cause + limitations | Bounded receipt for R1 |
+| `docs/delivery/2026-11-28/d124-brand-visual-review.md` | tables + limitations | Capture defect doc | Name actual limitations; no whole-app PASS |
+
+## 2026-11-28 — D124 SYNTH receipt (programme bundle fix documented)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/evidence/d124-brand-review/synth-capture-receipt.json` | Programme prior blocker + verify | No retry loop; N2.6 Rob-gated note |
+
+## 2026-11-28 — D124 public capture timing + limitations (PR 281)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/temp-files/d124-public-capture.ts` | reveal + lazy img wait | Distinguish capture timing from held CSS spacing |
+| `docs/temp-files/d124-brand-visual-capture.spec.ts` | public prep hook | Re-capture landing/product/pricing/login PNGs |
+| `docs/evidence/d124-brand-review/capture-notes.json` | per-route blockers | R1 asset/load vs -29% held layout |
+| `docs/evidence/d124-brand-review/png/landing_*.png` | larger loaded captures | Review-capture images decoded |
+| `docs/delivery/2026-11-28/d124-brand-visual-review.md` | limitations table | No blanket whole-app PASS |
+
+## 2026-11-28 — D124 workflow SYNTH component visuals (PR 281)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `e2e/local-phase1/d124-brand-home-entry.tsx` | HomeClient fixture | Offline brand capture without auth/DB |
+| `e2e/local-phase1/build-brief-price.mjs` | `d124-brand-home`, radix for a003/home, sessionStorage fix path | Reuse compiler |
+| `e2e/local-phase1/detailed-geometry-entry.tsx` | `sessionStorage` shim | Planner render on `about:blank` |
+| `docs/temp-files/d124-*.` | Fixture build + capture + contact sheets | Local-only harness |
+| `docs/evidence/d124-brand-review/png/*workflow*` | 8 SYNTH_COMPONENT_VISUAL PNGs | R1 inspect actual components |
+| `docs/evidence/d124-brand-review/fixture-bundles/*/source-manifest.json` | Compiler scope metadata | Repro without committing JS bundles |
+
+## 2026-11-28 — D122 F2792 local integration gate (no false PASS)
+
+## 2026-11-28 — D123 R1 follow-up: root Avenir + charcoal theme + font/heading guard
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/layout.tsx` | Drop Inter; theme-color `#0d0d0d` | Whole-app Avenir via globals |
+| `src/app/globals.css` | Body Avenir stack | Canonical sans (scoped modules keep serif/mono) |
+| `public/manifest.json` | `theme_color` charcoal | PWA chrome off brand blue |
+| `src/app/global-error.tsx` | Avenir + sage Try again | Root fallback matches palette |
+| `src/lib/a001-brand-consistency-guard.ts` | Font/theme/heading patterns; line exceptions | No whole-file admin skip |
+| `src/lib/a001-brand-consistency-guard.test.ts` | Root pins, negatives, admin inclusive scan | Catches drift without CSS module noise |
+
+**Intentional exceptions (evidence):** Contract Shield purple primaries — `client-contract-editor.tsx` lines matching `bg-purple-600`…`hover:bg-purple-700`. Proposal PDF preview serif — `review-send-client.tsx` `h2#doc-response` `font-serif`. Data-vis — `portfolio-client.tsx` `#2563eb` in chart colour array only.
+
+## 2026-11-28 — D123 A001 whole-app brand consistency (item 2)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/a001-brand-consistency-guard.ts` | New drift patterns + scoped solid-primary exceptions | One source-level guard for marketing + app |
+| `src/lib/a001-brand-consistency-guard.test.ts` | Whole-tree scans (purple marketing decor, blue orbs, primaries) | Catches new drift without giant allowlist |
+| `src/lib/a001-palette-audit.ts` | Reuse guard regex helper | Single definition of forbidden primary pair |
+| `src/components/marketing/full-features.tsx` | Purple Track-it accents → emerald | Off-palette marketing decoration |
+| `src/app/dashboard/library/library-management.tsx` | Blue callout orb/icon → emerald | Decorative chrome |
+| `src/app/dashboard/mobile/mobile-hub-client.tsx` | Blue/violet tiles + chips → emerald/teal | Field hub matches sage brand |
+| `src/app/dashboard/projects/contract-admin/components/DelayAnalysisTab.tsx` | AI narrative CTA → `corePrimaryButton` | Off-brand purple primary |
+| `src/app/dashboard/projects/lessons-learned/lessons-client.tsx` | Generate CTA → core palette | Same |
+| `src/app/dashboard/projects/brief/video-walkthrough.tsx` | Apply CTA → core palette | Same |
+| `src/app/dashboard/projects/change-management/change-management-client.tsx` | Modal primaries → core palette | Same |
+
+**Scope exceptions (guard):** Contract Shield (`client-contract-editor.tsx`) and contract-admin purple AI drafts (`contract-admin-client.tsx`) only.
 
 ## 2026-11-27 — D116 public enquiry email on cohort footer and pricing
 
@@ -60,6 +262,43 @@
 | `src/components/a001-workflow-standalone-controls-brand.test.ts` | install-banner `it` | Assert sage mark; forbid `bg-blue-600` on banner | Bounded regression |
 
 **Checks:** `npm run typecheck`; vitest `a001-workflow-standalone-controls-brand` + `a001-palette-audit`. No semantic status blues changed.
+
+## 2026-11-23 — D100 D78 journey fixture on_net parity (`cursor/constructa-d100-pr176-normal-main-integration-68c5`)
+
+| File | Lines (approx.) | Change | Intent |
+|------|-----------------|--------|--------|
+| `e2e/support/journey-data.ts` | `expectedPrice`, exports | Default `on_net` math on construction cost; optional `compound`; `JOURNEY_MARKUP_NOTE` | Match D36 default company/estimate behaviour; keep legacy compound pin |
+| `e2e/support/journey-data.test.ts` | (new) | Vitest pins on_net £10,515.40 and compound £10,754.13 totals | Regression without weakening browser assertions |
+| `e2e/d78-founding-journey.qa.ts` | ~160, ~203 | Assert running-total and draft-PDF calculation-method copy | Disposable D78 browser evidence |
+
+**Checks:** Cloud vitest `journey-data.test.ts` + full unit shards; hosted D38/D78 rerun pending R1 PR176 integration.
+
+## 2026-11-23 — D100 PR #176 normal main integration (`cursor/constructa-d100-pr176-normal-main-integration-68c5`)
+
+| File | Lines (approx.) | Change | Intent |
+|------|-----------------|--------|--------|
+| `src/app/dashboard/projects/costs/boq-excel-export.ts` | imports, summary tail | Main `boqSummaryRows` + VAT via `vatFor`; retain D36 `MARKUP_METHOD_NOTE` row | BoQ export parity with proposal and markup wording |
+| `src/app/dashboard/projects/costs/estimate-client.tsx` | ~1698–1708 | Both markup-method note and programme prelims hint | Preserve D36 + main D96 hints |
+| `src/lib/simple-estimate.ts` | ~246–255 | `PriceVat` + `markup_method` on `EstimatePercentages` | Reverse-charge VAT + D36 summary |
+
+**Checks:** Cloud Node 24 lint/typecheck/build + SQL guards on merged head.
+
+## 2026-11-20 — PR #176 main integration merge conflict resolution (`codex/approved-176-integration-20261120`)
+
+| File | Lines (approx.) | Change | Intent |
+|------|-----------------|--------|--------|
+| `src/lib/financial.ts` | 36–99, 172–228 | D36 `on_net` / `compound` + main CON-016 inline comments | Single canonical contract sum |
+| `src/lib/simple-estimate.ts` | 15–19 | Both `evaluateDiscountSubmitGate` and `MarkupMethod` imports | Main discount gates + D36 summary |
+| `src/lib/proposal-publication.ts` | imports, fee items, case studies, site photos | `MARKUP_METHOD_NOTE`, `contractValueVatBasis`, main comments + D36 `calculation_note` | Publication snapshot parity |
+| `src/lib/case-library/proposal-wiring.test.ts` | 28–50 | Both main programme hash pin and D36 `calculation_note` pin | Preserve main wiring + D36 additive field |
+| `src/app/dashboard/projects/costs/estimate-client.tsx` | 1688–1696 | Markup note + main zero-adjustment guard | UI merge |
+| `src/app/dashboard/projects/costs/advanced-estimate.tsx` | 36–41 | Combined D36 + main imports | Advanced workspace |
+| `src/app/dashboard/projects/costs/boq-excel-export.ts` | 6–9 | Canonical sum + section grouping imports | BoQ export |
+| `src/lib/estimate-line-type.ts`, `proposal-site-photos.ts`, `proposal-site-photos.test.ts` | conflict tail | Marker cleanup only | Trivial UU |
+| `docs/delivery/2026-11-16/changelog.md` | whole | Merged delivery sections (no duplicate CON-073) | Both D36 and main notes |
+| `docs/delivery/2026-11-20/approved-176-integration.md` | rollback § | Safer rollback semantics | No blind column drop / old app |
+
+**Checks:** NOT RUN (source-only lane; R1 owns git commit, CI, Sonnet, preview).
 
 ## 2026-11-21 — D81 CON-012 profile isolation (ephemeral replay, draft unverified in CI)
 
@@ -490,6 +729,7 @@
 | `src/app/dashboard/projects/costs/estimate-client.tsx` | advanced wrapper classes | Apply workspace layout classes | CON-032 |
 | `src/lib/*.test.ts`, `con-032-advanced-panel-layout.test.ts` | (new) | Focused CON-022/031/032 tests | No live data |
 | `package-lock.json` | revert | Restored to `868df15` main; drop accidental npm-install churn from first push | Keep P1 diff scoped to estimate work |
+
 ## 2026-11-16 — D46 P1 proposal CON-036/037/040 (cursor/d46-p1-proposal-con-036-037-040-445c)
 
 | File | Lines (approx.) | Change | Intent |
@@ -1163,3 +1403,11 @@ D78 R1: actual disposable journey reached estimating and found first-line save r
 ## 22 November — D92/D94 combined contractor critique
 
 Sonnet source critique plus independently reproduced pricing mismatch, top-down contractor pricing and programme metric maps, graded findings and reuse recommendations. Only must-fix is held schema draft #238. No new original-Grok closure or runtime/release claims. Existing detailed programme features explicitly reused rather than rebuilt.
+
+## 22 November — D92-M1 held publication parity repair
+
+Prepared additive publish RPC canonical sum parity and direct-RPC disposable regression cases. PC/PS face value, credits and blank prelims now match main calculation; optional on_net compatibility does not add columns or activate held176. Owner R1; schema DRAFT, outside D86 apply sequence; independent Sonnet and exact CI receipts pending. No hosted SQL/publication/settings/signup.
+
+## 23 November — D100 #238 readiness
+
+Merged main af3d342 into the D92 branch (changelog-only conflict). Added function-only rollback file and disposable rollback/roll-forward checks to the proposal publication SQL suite. CI-only validation; no hosted SQL, merge or publication.

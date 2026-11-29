@@ -13,7 +13,7 @@ Base `c7452b06213af7d853e26735b0533586458036a4` (verified `origin/main`). Normal
 | #317 | D134 wastage + `d133-release-order-plan.md` union (theirs) |
 | #318 `d6099177` | Copy audit after #315–#317 (marketing-guides + profile FY helper) |
 
-Ledger: `docs/temp-files/d135-merge-ledger.txt` (36 inputs). Bundle: `docs/temp-files/d135-cohort-integration-20261129.bundle` SHA-256 `c77132d0c20dc3d90706741a8f50ce421e1bb4b5b26a3a5dbedd9d08b0f12272` (27 776 903 bytes, `c745..94d477d7`). R1 workflow review before push/PR.
+Ledger: `docs/temp-files/d135-merge-ledger.txt` (36 inputs). Bundle: `docs/temp-files/d135-cohort-integration-20261129.bundle` SHA-256 `afb899c621cf94b66b6f598ada5d5f6d29eee9dc5b2fd862a9700bf1c2dfc5a8` (`c745..177bc3f8`). R1 workflow review before push/PR.
 
 ## 2026-11-29 — D135 cohort copy against the #315 scope statement
 

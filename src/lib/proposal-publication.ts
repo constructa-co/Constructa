@@ -660,7 +660,11 @@ export function buildProposalPublicationSnapshot(
             vat_amount: vatAmount,
             contract_sum_inc_vat: roundMoney(contractSumExVat + vatAmount),
             ...(input.vatTreatment ? { vat_treatment: input.vatTreatment } : {}),
-            calculation_note: MARKUP_METHOD_NOTE[breakdown.markupMethod],
+            // Match the existing client BoQ export: a zero-markup quote has no method note.
+            ...([input.estimate.overhead_pct, input.estimate.risk_pct, input.estimate.profit_pct]
+                .some(value => toNumber(value) > 0)
+                ? { calculation_note: MARKUP_METHOD_NOTE[breakdown.markupMethod] }
+                : {}),
             fee_items: buildFeeItems(input.estimate, contractSumExVat),
             payment_schedule: sanitisePaymentSchedule(input.project.payment_schedule),
         },

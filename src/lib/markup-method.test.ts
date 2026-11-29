@@ -225,6 +225,29 @@ describe("markup method — published proposals", () => {
     });
 });
 
+describe("zero-markup client quotes", () => {
+    it.each(["on_net", "compound"] as const)("omits the %s note from new zero-markup snapshots and PDFs", method => {
+        for (const zero of [0, "0", null, undefined]) {
+            const input = representativeInput();
+            input.estimate = { ...input.estimate, markup_method: method, overhead_pct: zero, risk_pct: zero, profit_pct: zero };
+            const snapshot = buildProposalPublicationSnapshot(input);
+            expect(snapshot.commercial).not.toHaveProperty("calculation_note");
+            const document = buildProposalDocument(snapshot);
+            const notes = document.sections.flatMap(section => section.blocks)
+                .flatMap(block => block.type === "price" ? [block.note ?? ""] : []);
+            expect(notes.join(" ")).not.toContain("Calculation method");
+            const pdf = renderProposalBrochure(document).doc.internal as unknown as { pages: Array<string[] | undefined> };
+            expect(pdf.pages.flatMap(page => page ?? []).join("\n")).not.toContain("Calculation method");
+        }
+    });
+
+    it.each(["overhead_pct", "risk_pct", "profit_pct"] as const)("retains the note when only %s is positive", field => {
+        const input = representativeInput();
+        input.estimate = { ...input.estimate, markup_method: "on_net", overhead_pct: 0, risk_pct: 0, profit_pct: 0, [field]: 5 };
+        expect(buildProposalPublicationSnapshot(input).commercial.calculation_note).toBe(MARKUP_METHOD_NOTE.on_net);
+    });
+});
+
 describe("markup method — print evidence", () => {
     const render = (markup_method: string | null | undefined, stripNote = false) => {
         const input = representativeInput();

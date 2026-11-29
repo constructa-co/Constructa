@@ -1,3 +1,8 @@
+## D135 integration repair — zero-markup client note (29 Nov 2026, R1)
+
+- New zero-markup proposal snapshots omit the calculation-method sentence, matching the existing client BoQ export rule. Positive markups retain their existing sentence; stored issued snapshots are unchanged.
+- No price arithmetic, markup default, SQL, settings or publication action changes. Added zero/blank and positive-markup snapshot/PDF regressions.
+
 # Cursor change log
 
 ## 2026-11-29 — D135 cohort integration held draft (`codex/d135-cohort-integration-20261129`)

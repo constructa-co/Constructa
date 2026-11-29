@@ -66,9 +66,9 @@ Each row is `git merge-tree` of main and the head. All six merge into main with 
    - M1 before any D36 code. That means before #176, #185, #222, #223 or #224 merges, because **all five carry D36 code**.
    - con068 before #224's code.
    - The VAT columns before the VAT gate is turned on.
-2. **#238's function before any D36 code.** Main's function is compound-only. With D36 code live and without #238, every new on-net proposal is **refused at publish**. That fails closed; it never produces a wrong price.
+2. **#238's function before any D36 code.** Main's function is compound-only. With D36 code live and without #238, an on-net proposal is **refused at publish when the two calculations differ beyond the parity tolerance**. Zero allowances or other matching totals need not trigger that refusal; they do not prove the methods are compatible. The parity check fails closed on a mismatch.
 3. **M2 after D36 code, not before.**
-   - Suppose M1, M2 and #238 are applied while main code is live. M2 stamps new graph-created estimates `on_net`, main code prices compound, and #238 honours on_net, so their publication would be refused.
+   - Suppose M1, M2 and #238 are applied while main code is live. M2 stamps new graph-created estimates `on_net`, main code prices compound, and #238 honours on_net, so publication can be refused where those totals differ beyond the parity tolerance.
    - Before M2, the old function leaves the column NULL, which reads as compound everywhere.
 4. **Packaging, not history, decides the order.** No head contains another, but each of #185 to #224 contains D36. Merging any of them is a D36 release.
 
@@ -128,10 +128,10 @@ Each stage lists its approval, undo and failure state. A stage starts only after
   - new estimates default to `on_net`;
   - the method sentence printed on every proposal (D132 K4).
 - **Precondition:** stages 1 and 2 read back on production.
-- **Undo:** Vercel instant rollback. **Caveat:** estimates created as on_net while D36 was live are refused at publish after the app is rolled back.
+- **Undo:** Vercel instant rollback. **Caveat:** estimates created as on_net while D36 was live can be refused at publish after the app is rolled back, where the calculations differ beyond the parity tolerance.
 - **Failure:**
   - profile save or new-estimate errors mean M1 is missing;
-  - on-net publications refused mean #238 is missing.
+  - on-net publication refusals require checking #238 and the recorded methods; a refusal alone does not identify the cause.
 - Either way, roll back the app.
 
 ### Stage 4: SQL. M2

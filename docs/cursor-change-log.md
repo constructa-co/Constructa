@@ -1,5 +1,20 @@
 # Cursor change log
 
+## 2026-11-29 — D133 refresh PR #277 onto main c745 (`codex/d133-refresh-277-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| Client-safe BoQ export paths | from PR #277 | Explicit file carry |
+| `docs/cursor-change-log.md` | receipt | D133 |
+
+## 2026-11-28 — D121 R1 follow-ups L1/O2 (PR 277)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/client-boq-export.ts` | Forbidden margin scan on summary label col only (L1) | Legit descriptions with “Overhead …” |
+| `src/lib/client-boq-export.test.ts` | Positive + negative summary label scan | Regression |
+| `docs/help/import-reconciliation-client-boq-export.md` | Estimate’s contract sum wording (O2) | No publication gate |
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

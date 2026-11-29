@@ -19,7 +19,7 @@ function projectFields(): Set<string> {
 }
 const estimateFields = new Set(["project_id", "version_name", "overhead_pct", "profit_pct", "risk_pct", "prelims_pct", "is_active", "total_cost", "manual_duration_days"]);
 const lineFields = new Set(["estimate_id", "trade_section", "description", "quantity", "unit", "unit_rate", "line_total", "line_type", "cost_library_item_id", "mom_item_code", "notes"]);
-const componentFields = new Set(["estimate_line_id", "component_type", "description", "quantity", "unit", "unit_rate", "manhours_per_unit", "sort_order"]);
+const componentFields = new Set(["estimate_line_id", "component_type", "description", "quantity", "unit", "unit_rate", "manhours_per_unit", "sort_order", "waste_pct"]);
 
 // Resolve ownership afresh before every mutation; never trust an incoming
 // project/estimate identifier or persist a process-global membership cache.

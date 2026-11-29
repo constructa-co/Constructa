@@ -299,6 +299,8 @@ const FORBIDDEN_PUBLICATION_KEYS = new Set([
     "margin",
     "components",
     "estimate_line_components",
+    // D134: the internal material waste % never reaches a client publication.
+    "waste_pct",
 ]);
 
 function requiredText(value: string, label: string, maxLength: number): string {

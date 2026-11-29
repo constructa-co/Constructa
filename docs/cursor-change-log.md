@@ -1,5 +1,26 @@
 # Cursor change log
 
+## 2026-11-29 — D133 refresh PR #279 full merge-tree on c745 (`codex/d133-refresh-279-20261129`)
+
+**Scope:** automatic merge-tree(c745, original) non-log product + D133 changelog line.
+
+## 2026-11-28 — D122 F2792 local integration gate (no false PASS)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-local-regression.local.test.ts` | Single `skipIf(!env)` integration; uncaught load on missing path | Exit 1 when path set but absent |
+| `src/lib/boq-local-regression.ts` | Validate FILE tab counts + 64-hex digest | `expectation_missing` on bad shapes |
+
+## 2026-11-28 — D122 pack R1 (#279): FILE tab expectations + manifest gate
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-local-regression.ts` | FILE requires 4 tab fields; `expectation_missing`; `selected`/`hidden` codes | No thin private PASS |
+| `src/lib/boq-local-regression.local.test.ts` | Missing path FAIL; unset skip NOT_RUN | Env gate |
+| `src/lib/boq-local-regression.synth.test.ts` | Known digest pin + thin/wrong negatives | CI controls |
+| `src/lib/__fixtures__/boq-local-manifest.synth.example.json` | Full numeric fields | Example matches contract |
+| `docs/delivery/2026-11-28/d122-local-boq-regression-manifest-contract.md` | Required FILE fields + codes | R1 contract |
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

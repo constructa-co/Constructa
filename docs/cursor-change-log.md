@@ -1,5 +1,14 @@
 # Cursor change log
 
+## 2026-11-29 — D134 clarifications and qualifications numbering (draft, R1 review)
+
+| File | Lines / area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/lib/proposal-document.ts` | `DocBlock`, `clarificationPrintItems`, `scopeSection` | `numberedList` block; heading `Clarifications and qualifications`; print-only renumber | Decision 4: qualifications share clarifications storage; cohort print has no BoQ refs |
+| `src/components/proposal/proposal-document-view.tsx` | `NumberedList`, `Block` switch | Render numbered clarifications in preview | Match canonical document |
+| `src/lib/pdf/proposal-brochure.ts` | `numberedList`, layout height | PDF numbered items | Preview/PDF parity |
+| `src/lib/proposal-document.test.ts` | new cases | Heading, numbering, BoQ absent | Focused regression |
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

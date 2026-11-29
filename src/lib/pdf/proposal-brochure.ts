@@ -318,6 +318,8 @@ export function renderProposalBrochure(document: ProposalDocument, images: Image
                 return 9;
             case "bullets":
                 return Math.min(wrap(block.items[0] ?? "", PAGE.contentWidth - 6, STYLES.body).length, 4) * STYLES.body.lineHeight;
+            case "numberedList":
+                return Math.min(wrap(block.items[0] ?? "", PAGE.contentWidth - 10, STYLES.body).length, 4) * STYLES.body.lineHeight;
             case "facts":
                 return factRowHeight(block.items.slice(0, factColumns(block.items.length)), PAGE.contentWidth / 2 - 6);
             case "quote":
@@ -376,6 +378,31 @@ export function renderProposalBrochure(document: ProposalDocument, images: Image
                 ensure(2 * STYLES.body.lineHeight);
                 dot();
                 flowLines(wrapped, PAGE.left + 6, STYLES.body, "bullet");
+            }
+            y += 1.8;
+        });
+    };
+
+    const numberedList = (items: string[]) => {
+        const numberColumn = 8;
+        items.forEach((item, index) => {
+            const label = `${index + 1}.`;
+            const wrapped = wrap(item, PAGE.contentWidth - numberColumn - 2, STYLES.body);
+            if (wrapped.length === 0) return;
+            const drawLabel = () => {
+                apply(STYLES.body);
+                pdf.text(pdfText(label), PAGE.left, y + STYLES.body.lineHeight - 1.5);
+            };
+            if (wrapped.length <= 4) {
+                ensure(wrapped.length * STYLES.body.lineHeight);
+                drawLabel();
+                const top = y;
+                y += drawBlockLines(wrapped, PAGE.left + numberColumn, y, STYLES.body);
+                log("numbered", top, y);
+            } else {
+                ensure(2 * STYLES.body.lineHeight);
+                drawLabel();
+                flowLines(wrapped, PAGE.left + numberColumn, STYLES.body, "numbered");
             }
             y += 1.8;
         });
@@ -786,6 +813,7 @@ export function renderProposalBrochure(document: ProposalDocument, images: Image
             case "paragraphs": return paragraphs(block.paragraphs);
             case "subheading": return subheading(block.text, next);
             case "bullets": return bullets(block.items);
+            case "numberedList": return numberedList(block.items);
             case "facts": return facts(block.items);
             case "quote": return quote(block.paragraphs, block.attribution);
             case "photos": return photos(block.photos);

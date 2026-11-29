@@ -161,6 +161,18 @@ function Bullets({ items }: { items: string[] }) {
     );
 }
 
+function NumberedList({ items }: { items: string[] }) {
+    return (
+        <ol className="list-decimal space-y-2 pl-5 text-base leading-relaxed text-stone-700" data-doc-clarifications>
+            {items.map((item, index) => (
+                <li key={index} className="pl-1">
+                    <span className="min-w-0">{item}</span>
+                </li>
+            ))}
+        </ol>
+    );
+}
+
 function Paragraphs({ paragraphs }: { paragraphs: string[] }) {
     return (
         <div className="space-y-3 text-base leading-relaxed text-stone-700">
@@ -179,6 +191,9 @@ function Block({ block, sectionId }: { block: DocBlock; sectionId: DocSectionId 
 
         case "bullets":
             return <Bullets items={block.items} />;
+
+        case "numberedList":
+            return <NumberedList items={block.items} />;
 
         case "facts":
             return <Facts items={block.items} multilineValues={sectionId === "about"} />;

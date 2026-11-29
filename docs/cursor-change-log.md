@@ -1,5 +1,19 @@
 # Cursor change log
 
+## 2026-11-29 — D135 cohort integration held draft (`codex/d135-cohort-integration-20261129`)
+
+Base `c7452b06213af7d853e26735b0533586458036a4` (verified `origin/main`). Normal `--no-ff` merges only; original PR branches untouched. Not release approval; cohort/forms off; schema files source-only.
+
+| Heads (order) | Notes |
+| --- | --- |
+| #301→#293, #297, #302, #287, #288, #289 | #289 `build-brief-price.mjs` manual 288∪289 fixture union |
+| #308–#311, #307 | #307 programme-costs: theirs `581dcd57` supersedes D121 slice |
+| #309 | D101 manifest pins + CON-068 smoke (theirs) |
+| #310–#316, #238, #315 | Changelog conflicts: retain integration log (ours) |
+| #317 | D134 wastage + `d133-release-order-plan.md` union (theirs) |
+
+Ledger: `docs/temp-files/d135-merge-ledger.txt`. Bundle: `docs/temp-files/d135-cohort-integration-20261129.bundle` (pending). R1 workflow review before push/PR.
+
 ## 2026-11-29 — D135 integrate held #297 (#165 story film) after #301–#293
 
 | File | Change | Intent |

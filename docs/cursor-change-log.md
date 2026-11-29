@@ -6,6 +6,29 @@
 | --- | --- | --- |
 | `docs/cursor-change-log.md` | Union D133 #271, D133 #165, D117, story-film entries | Preserve all integration changelog entries |
 
+## 2026-11-29 — D133 refresh PR #269 onto main c745 (`codex/d133-refresh-269-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| Product spacing CSS/components + evidence README | from PR #269; PNG binaries excluded (not restaged) | D115 polish without new uploads |
+| `docs/cursor-change-log.md` | D115 receipt | D133 bounded rebase |
+
+**Checks:** pending R1.
+
+## 2026-11-26 — D115 product page vertical spacing (blank-band polish)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/components/marketing/product-page-spacing.module.css` | NEW `productFlow`, `pageIntroTight`; **repair** `:global(#product-review-guide)` / `:global(#product-screenshots)` | CSS modules hashed raw `#id` selectors on commit `a92b2c44` — spacing rules never matched DOM |
+| `src/components/marketing/product-screenshots.module.css` | Viewport ratio 56%, transform tweaks, mobile gaps / hide `zoomNote` | Less letterbox blank on desktop; shorter mobile tail |
+| `src/components/marketing/product-screenshots.tsx` | `introTight` class | Smaller intro margin under screenshots heading |
+| `src/components/marketing/phase-one.tsx` | `productFlow` + `pageIntroTight` on `PhaseOneFeatures` | Scope spacing fix to product route bundle |
+| `src/components/marketing/product-screenshots.test.tsx` | Updated transform assertions | Match CSS |
+
+**Checks:** `npm run build`, `npx tsc --noEmit`, vitest product-screenshots + phase-one; Playwright before/after metrics (hosted vs local synthetic).
+
+**Evidence (PR269 review):** `docs/evidence/d115-product-spacing/` — lossless before/after PNG comparisons at 375 and 1440, metrics JSON, `README.md`.
+
 ## 2026-11-29 — D133 refresh PR #271 onto main c745 (`codex/d133-refresh-271-20261129`)
 
 | File | Change | Intent |

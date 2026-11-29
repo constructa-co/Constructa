@@ -92,10 +92,26 @@ const listRow = (page: Page, list: "excluded" | "unresolved", at: string) =>
 /** Every descendant of the dialog panel must fit horizontally (no clipped sideways scroll). */
 async function assertZeroDialogHorizontalOverflow(page: Page) {
     const offenders = await dialog(page).evaluate((root) => {
+        const exclude = (node: HTMLElement) => {
+            const style = getComputedStyle(node);
+            if (style.display === "none" || style.visibility === "hidden") return true;
+            if (style.position === "absolute") {
+                const w = parseFloat(style.width);
+                const h = parseFloat(style.height);
+                const onePx = w <= 1 && h <= 1;
+                const clip = style.clip ?? "";
+                const clipped =
+                    /rect\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/.test(clip) ||
+                    style.clipPath === "inset(50%)" ||
+                    /inset\(50%\)/.test(style.clipPath);
+                if (onePx && (style.overflow === "hidden" || clipped)) return true;
+            }
+            return false;
+        };
         const hits: string[] = [];
         const walk = (el: Element) => {
             const node = el as HTMLElement;
-            if (node.scrollWidth > node.clientWidth + 1) {
+            if (!exclude(node) && node.scrollWidth > node.clientWidth + 1) {
                 hits.push(`${node.tagName}${node.dataset.boqRowList ? `[data-boq-row-list=${node.dataset.boqRowList}]` : ""} scroll=${node.scrollWidth} client=${node.clientWidth}`);
             }
             for (const child of el.children) walk(child);
@@ -122,8 +138,19 @@ async function assertDialogLayoutAtNarrowWidth(page: Page, viewportWidth: number
         const lastTh = root.querySelector("thead th:last-child") as HTMLElement | null;
         const lastTd = root.querySelector("tbody tr:first-child td:last-child") as HTMLElement | null;
         const thead = root.querySelector("thead") as HTMLElement | null;
-        const theadBg = thead ? getComputedStyle(thead).backgroundColor : "";
-        const theadZ = thead ? getComputedStyle(thead).zIndex : "";
+        const theadStyle = thead ? getComputedStyle(thead) : null;
+        const theadBg = theadStyle?.backgroundColor ?? "";
+        const theadZ = theadStyle?.zIndex ?? "";
+        const parseBgAlpha = (bg: string): number | null => {
+            if (!bg || bg === "transparent") return 0;
+            const m = bg.match(/^rgba?\(([^)]+)\)$/);
+            if (!m) return null;
+            const parts = m[1].split(",").map((p) => p.trim());
+            if (parts.length === 4) return Number.parseFloat(parts[3]);
+            if (parts.length === 3) return 1;
+            return null;
+        };
+        const theadBgAlpha = parseBgAlpha(theadBg);
         const reasons: { text: string; clip: boolean; w: number; sw: number }[] = [];
         for (const row of root.querySelectorAll("[data-boq-row-list] > div")) {
             const reason = row.querySelectorAll("span")[1] as HTMLElement | undefined;
@@ -140,6 +167,7 @@ async function assertDialogLayoutAtNarrowWidth(page: Page, viewportWidth: number
             lastThRight: lastTh?.getBoundingClientRect().right ?? null,
             lastTdRight: lastTd?.getBoundingClientRect().right ?? null,
             theadBg,
+            theadBgAlpha,
             theadZ,
             reasons,
         };
@@ -150,7 +178,7 @@ async function assertDialogLayoutAtNarrowWidth(page: Page, viewportWidth: number
     expect(metrics.lastTdRight!).toBeLessThanOrEqual(viewportWidth + 0.5);
     expect(metrics.lastThRight!).toBeLessThanOrEqual(metrics.rootRight + 0.5);
     expect(metrics.lastTdRight!).toBeLessThanOrEqual(metrics.rootRight + 0.5);
-    expect(metrics.theadBg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(metrics.theadBgAlpha).toBe(1);
     expect(Number.parseInt(metrics.theadZ, 10)).toBeGreaterThan(0);
     for (const reason of metrics.reasons) {
         expect(reason.clip, `reason truncated: ${reason.text}`).toBe(false);

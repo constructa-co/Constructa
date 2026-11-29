@@ -1,3 +1,10 @@
+## D140 R1 — 30 Nov 2026: overflow walker sr-only exclusion + thead opacity predicate (`boq-intake.spec.ts`)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `e2e/local-phase1/boq-intake.spec.ts` | `assertZeroDialogHorizontalOverflow` | Skip `display:none`, `visibility:hidden`, and computed sr-only (absolute ≤1px + clip/overflow hidden); still walk visible `aria-hidden` abbreviations and `sm:not-sr-only` labels | Stop false overflow hits on accessibility-only header text |
+| same | `assertDialogLayoutAtNarrowWidth` | `theadBgAlpha === 1` from parsed `rgb`/`rgba`; keep right-edge and reason non-truncation checks | Semi-transparent sticky headers must fail; opaque sticky preserved |
+
 ## D140 — 30 Nov 2026: all-tab import dialog phone layout and accessibility (`codex/d140-boq-dialog-phone-a11y-20261130`, stacked on #321)
 
 | File | Area | Change | Intent |

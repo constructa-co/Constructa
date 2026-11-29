@@ -16,6 +16,10 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 Brought the reviewed all-tab workbook intake (held #303, refresh of #274) and its regression coverage (held #304, refresh of #276) onto current main as two normal commits. Every non-log file is blob-identical to #304 and the original #276; main had not touched any of them since c7452b06. Change log merged three-way with main's entries kept. No schema, settings, SQL or pricing-engine change; not a claim of Rev04 costing parity. #303, #304, #274 and #276 left untouched.
 
+## D139 — 30 Nov 2026: offline browser test for the all-tab spreadsheet import dialog (#320 branch)
+
+Added an offline browser scenario (`boq-intake`) to the existing local-phase1 harness. It mounts the actual import dialog, uploads a made-up five-tab workbook through the dialog's own file input (read by the installed SheetJS and the real all-tab extractor), ticks and unticks tabs, opens the excluded and unresolved row lists with their reasons, uses the acknowledgement, cancels with nothing saved, then saves through a labelled MOCK action (real input schema, in-memory store only) and checks the exact selected lines. Runs at desktop and 375px; no network, Auth, database or server action. Test and harness files only; no application code changed.
+
 # Cursor change log
 
 ## 2026-11-29 — D133 refresh PR #276 onto main c745 (`codex/d133-refresh-276-20261129`)

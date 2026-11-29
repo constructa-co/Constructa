@@ -1,5 +1,20 @@
 # Cursor change log
 
+## 2026-11-29 — D134 material wastage (held; migration before code)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `supabase/migrations/20261129120000_d134_material_waste_pct.sql` | New, held, not applied | `estimate_line_components.waste_pct` NUMERIC(5,2) NOT NULL DEFAULT 0, CHECK 0–100 and material only; no new grant or policy |
+| `src/lib/material-waste.ts` | New | Waste % validation, build-up cost/rate with each material's waste added once, internal waste report |
+| `src/app/dashboard/projects/costs/build-up-panel.tsx` | Waste % column (materials only, blank = 0) | Saved through the reviewed number draft; folded into the built-up rate only on Apply rate; library copy keeps it |
+| `src/app/dashboard/projects/costs/actions.ts` | Validate and confirm `waste_pct` | Finite 0–100 at stored precision; material only; exact stored acknowledgement |
+| `src/app/dashboard/projects/costs/waste-report.tsx`, `advanced-estimate.tsx` | New internal report | Base material, waste % and £ allowance per material; flags lines not yet re-applied |
+| `src/lib/proposal-publication.ts` | Forbid `waste_pct` | Client publication can never carry it |
+| `src/lib/deployment/review-editable.ts` | Allow `waste_pct` | Review deployment can save it like other resource fields |
+| `types.ts`, `domain.ts`, `estimating.module.css` | Optional field; column alignment | No behaviour change without waste |
+| `docs/delivery/2026-11-29/d133-release-order-plan.md` | Copy of #300 (`be1e04ae`) plus stage 8 | Migration before code; Markdown only |
+| Tests: `material-waste*.test.ts`, `waste-save.test.ts`, `build-up-waste.test.tsx`, `waste-report.test.tsx`, `review-editable.test.ts` | New/extended | Blank/0, multiple materials, penny rounding, non-material unchanged, reload without double count, totals, client output unchanged |
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

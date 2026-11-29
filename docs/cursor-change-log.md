@@ -1,5 +1,26 @@
 # Cursor change log
 
+## 2026-11-29 — D133 refresh PR #224 full merge-tree on c745 (`codex/d133-refresh-224-20261129`)
+
+**Scope:** automatic merge-tree(c745, original) non-log product + D133 changelog line.
+
+## 2026-11-23 — D101 PR #224 normal main integration (`codex/d59-con068-exact-main`)
+
+| File | Lines (approx.) | Change | Intent |
+|------|-----------------|--------|--------|
+| `src/lib/simple-estimate.ts` | `currentSummary`, `PreviewRunningTotalOptions`, `previewRunningTotal` | Merge #222 VAT preview (`vatTreatment`) with CON-068 included APIs | Typecheck + reverse-charge preview parity |
+| `src/app/dashboard/projects/costs/estimate-client.tsx` | `ProjectContext` | `is_vat_reverse_charge`, `programme_duration` | Match `page.tsx` props + running total |
+| Costing + journey fixtures | merge | Main + D36 markup; on_net journey oracle | CON-068 Included persistence unchanged |
+
+**Checks:** Cloud lint/typecheck/build/vitest/replay-bootstrap on merge head; hosted CI + disposable ordered replay on final PR head.
+
+### 2026-11-23 — D101 #224 main re-sync fix (`149c79ec`)
+
+| File | Change | Intent |
+|------|--------|--------|
+| Branch merge | `origin/main` `62706fe3` → `codex/d59-con068-exact-main` | Prior tip `1f6d0342` was not mergeable vs actual main — PR CI/replay/browser did not run (push-only secret scan e.g. [45167844347](https://github.com/constructa-co/Constructa/actions/runs/45167844347)) |
+| Conflict files | costs + D78 + changelog | Preserve VAT/markup/on_net journey + CON-068 Included + both doc histories |
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

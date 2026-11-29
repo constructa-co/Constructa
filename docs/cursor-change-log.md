@@ -9,6 +9,12 @@
 | same | excluded/unresolved and over-limit lists | Rows wrap (location and reason, then the row preview) instead of `nowrap`/ellipsis | No clipped row reasons at 375px |
 | `docs/cursor-change-log.md` | top | This entry | Change log |
 
+### D140 item 2 — Cursor offline browser assertions (`boq-intake.spec.ts`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `e2e/local-phase1/boq-intake.spec.ts` | `role="dialog"` / `aria-modal` / labelled close; zero inner horizontal overflow; table columns and row reasons inside panel; sticky opaque header; Escape closes with empty MOCK store; opener focus | Regression on #321 at 375 and 1280; no fake UI |
+
 Import payload, tab selection, acknowledgement and save behaviour are unchanged, as are the existing `data-boq-*` hooks, the checkbox names and the header/close-button structure. Checked with the existing offline 4-case fixture plus a private before/after probe at 375 and 1280; the new committed assertions are Cursor's (D140 item 2). Layout only: no schema, SQL, settings or pricing change.
 
 ## D139 — 30 Nov 2026: BoQ all-tab import limit boundaries (offline, `codex/d139-import-limits-20261130`)

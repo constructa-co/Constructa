@@ -78,9 +78,10 @@ const snapshot = (page: Page): Promise<Snapshot> => page.evaluate(() => {
     return structuredClone({ hostEvents: f.hostEvents, actionCalls: f.actionCalls, refusedCalls: f.refusedCalls, store: f.store });
 });
 
+const openButton = (page: Page) => page.getByRole("button", { name: "Open client BoQ import" });
+const dialog = (page: Page) => page.getByRole("dialog", { name: "Import Client BoQ" });
 const dialogTitle = (page: Page) => page.getByRole("heading", { level: 2, name: "Import Client BoQ" });
-// The dialog's close control is an unlabelled icon button beside the title (no accessible name in source).
-const closeButton = (page: Page) => page.locator("div:has(> div > h2) > button").first();
+const closeButton = (page: Page) => page.getByRole("button", { name: "Close client BoQ import" });
 const tabBox = (page: Page, tab: string) => page.getByRole("checkbox", { name: `Import tab ${tab}` });
 const totals = (page: Page) => page.locator("[data-boq-reconciliation-totals]");
 const importButton = (page: Page) => page.getByRole("button", { name: /^Import \d+ items$/ });
@@ -88,8 +89,78 @@ const ack = (page: Page) => page.locator("[data-boq-unresolved-ack] input[type=c
 const listRow = (page: Page, list: "excluded" | "unresolved", at: string) =>
     page.locator(`[data-boq-row-list="${list}"] > div`).filter({ has: page.getByText(at, { exact: true }) });
 
+/** Every descendant of the dialog panel must fit horizontally (no clipped sideways scroll). */
+async function assertZeroDialogHorizontalOverflow(page: Page) {
+    const offenders = await dialog(page).evaluate((root) => {
+        const hits: string[] = [];
+        const walk = (el: Element) => {
+            const node = el as HTMLElement;
+            if (node.scrollWidth > node.clientWidth + 1) {
+                hits.push(`${node.tagName}${node.dataset.boqRowList ? `[data-boq-row-list=${node.dataset.boqRowList}]` : ""} scroll=${node.scrollWidth} client=${node.clientWidth}`);
+            }
+            for (const child of el.children) walk(child);
+        };
+        walk(root);
+        return hits;
+    });
+    expect(offenders, offenders.join("; ")).toEqual([]);
+}
+
+async function assertDialogA11yShell(page: Page) {
+    const panel = dialog(page);
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveAttribute("aria-modal", "true");
+    await expect(panel).toHaveAttribute("aria-labelledby", /.+/);
+    await expect(dialogTitle(page)).toBeVisible();
+}
+
+/** Tab-table right columns and list reasons stay inside the panel; sticky header is opaque. */
+async function assertDialogLayoutAtNarrowWidth(page: Page, viewportWidth: number) {
+    await assertZeroDialogHorizontalOverflow(page);
+    const metrics = await dialog(page).evaluate((root) => {
+        const rootRect = root.getBoundingClientRect();
+        const lastTh = root.querySelector("thead th:last-child") as HTMLElement | null;
+        const lastTd = root.querySelector("tbody tr:first-child td:last-child") as HTMLElement | null;
+        const thead = root.querySelector("thead") as HTMLElement | null;
+        const theadBg = thead ? getComputedStyle(thead).backgroundColor : "";
+        const theadZ = thead ? getComputedStyle(thead).zIndex : "";
+        const reasons: { text: string; clip: boolean; w: number; sw: number }[] = [];
+        for (const row of root.querySelectorAll("[data-boq-row-list] > div")) {
+            const reason = row.querySelectorAll("span")[1] as HTMLElement | undefined;
+            if (!reason) continue;
+            reasons.push({
+                text: reason.textContent ?? "",
+                clip: reason.scrollWidth > reason.clientWidth + 1,
+                w: reason.clientWidth,
+                sw: reason.scrollWidth,
+            });
+        }
+        return {
+            rootRight: rootRect.right,
+            lastThRight: lastTh?.getBoundingClientRect().right ?? null,
+            lastTdRight: lastTd?.getBoundingClientRect().right ?? null,
+            theadBg,
+            theadZ,
+            reasons,
+        };
+    });
+    expect(metrics.lastThRight).not.toBeNull();
+    expect(metrics.lastTdRight).not.toBeNull();
+    expect(metrics.lastThRight!).toBeLessThanOrEqual(viewportWidth + 0.5);
+    expect(metrics.lastTdRight!).toBeLessThanOrEqual(viewportWidth + 0.5);
+    expect(metrics.lastThRight!).toBeLessThanOrEqual(metrics.rootRight + 0.5);
+    expect(metrics.lastTdRight!).toBeLessThanOrEqual(metrics.rootRight + 0.5);
+    expect(metrics.theadBg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(Number.parseInt(metrics.theadZ, 10)).toBeGreaterThan(0);
+    for (const reason of metrics.reasons) {
+        expect(reason.clip, `reason truncated: ${reason.text}`).toBe(false);
+        expect(reason.text.length).toBeGreaterThan(0);
+    }
+}
+
 async function openAndUpload(page: Page) {
-    await page.getByRole("button", { name: "Open client BoQ import" }).click();
+    await openButton(page).click();
+    await assertDialogA11yShell(page);
     await expect(dialogTitle(page)).toBeVisible();
     await page.locator('input[type="file"]').setInputFiles({
         name: FILE,
@@ -100,7 +171,7 @@ async function openAndUpload(page: Page) {
 }
 
 /** Default read, tab choice, row reasons and the acknowledgement gate; ends with Build-up unticked and acknowledged. */
-async function reviewAndChoose(page: Page, viewport: string) {
+async function reviewAndChoose(page: Page, viewport: string, viewportWidth: number) {
     // Every tab is read and every row is accounted for.
     await expect(page.getByText("Read 5 tabs · 21 rows")).toBeVisible();
     await expect(totals(page)).toHaveText("7 items to import (from 7 rows) · 1 headings · 10 excluded · 2 unresolved · 1 blank — every row accounted for");
@@ -131,6 +202,7 @@ async function reviewAndChoose(page: Page, viewport: string) {
         ["Build-up!3", "Tab not selected for import"],
         ["Summary!2", "Tab not selected for import"],
     ]) await expect(listRow(page, "excluded", at)).toContainText(reason);
+    await assertDialogLayoutAtNarrowWidth(page, viewportWidth);
     await page.screenshot({ path: path.join(output, `boq-intake-${viewport}-excluded.png`), fullPage: true });
 
     // Unresolved rows, with reasons; they block import until acknowledged.
@@ -138,6 +210,7 @@ async function reviewAndChoose(page: Page, viewport: string) {
     await expect(page.locator('[data-boq-row-list="unresolved"] > div')).toHaveCount(2);
     await expect(listRow(page, "unresolved", "Bill 1 Groundworks!6")).toContainText("Referenced item with no quantity, unit, rate or total");
     await expect(listRow(page, "unresolved", "Bill 1 Groundworks!9")).toContainText("Figures with no description");
+    await assertDialogLayoutAtNarrowWidth(page, viewportWidth);
     await expect(page.locator("[data-boq-unresolved-ack]")).toContainText("I have reviewed the 2 unresolved row(s). They will not be imported.");
     await expect(importButton(page)).toBeDisabled();
     await ack(page).check();
@@ -180,26 +253,43 @@ for (const [viewport, size] of [["desktop", { width: 1280, height: 900 }], ["pho
 
         test(`${viewport}: real all-tab dialog — pick and untick tabs, row reasons, acknowledgement, cancel saves nothing`, async ({ page }) => {
             await openAndUpload(page);
-            await reviewAndChoose(page, viewport);
-            // The dialog fits the viewport with no sideways page scroll.
-            const box = await page.locator("div.fixed.inset-0 > div").boundingBox();
+            await reviewAndChoose(page, viewport, size.width);
+            const box = await dialog(page).boundingBox();
             expect(box).not.toBeNull();
             expect(box!.x).toBeGreaterThanOrEqual(0);
             expect(box!.x + box!.width).toBeLessThanOrEqual(size.width);
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
+            await assertZeroDialogHorizontalOverflow(page);
 
             await closeButton(page).click();
-            await expect(dialogTitle(page)).toHaveCount(0);
+            await expect(dialog(page)).toHaveCount(0);
             const after = await snapshot(page);
             expect(after.hostEvents).toEqual(["opened", "closed"]);
             expect(after.actionCalls).toEqual([]);
             expect(after.refusedCalls).toEqual([]);
             expect(after.store).toEqual({ estimates: [], estimateLines: [] });
+            await expect(openButton(page)).toBeFocused();
+        });
+
+        test(`${viewport}: Escape closes dialog with nothing saved and restores opener focus`, async ({ page }) => {
+            await openButton(page).focus();
+            await openAndUpload(page);
+            await reviewAndChoose(page, viewport, size.width);
+            expect((await snapshot(page)).actionCalls).toEqual([]);
+
+            await page.keyboard.press("Escape");
+            await expect(dialog(page)).toHaveCount(0);
+            const after = await snapshot(page);
+            expect(after.hostEvents).toEqual(["opened", "closed"]);
+            expect(after.actionCalls).toEqual([]);
+            expect(after.refusedCalls).toEqual([]);
+            expect(after.store).toEqual({ estimates: [], estimateLines: [] });
+            await expect(openButton(page)).toBeFocused();
         });
 
         test(`${viewport}: real all-tab dialog — save sends exactly the selected tabs' lines to the MOCK store`, async ({ page }) => {
             await openAndUpload(page);
-            await reviewAndChoose(page, viewport);
+            await reviewAndChoose(page, viewport, size.width);
             expect((await snapshot(page)).actionCalls).toEqual([]);
 
             await importButton(page).click();

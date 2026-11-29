@@ -1,5 +1,10 @@
 # Cursor change log
 
+## 2026-11-29 — D133 refresh PR #280 onto main c745 (`codex/d133-refresh-280-20261129`)
+
+**Checks:** pending R1.
+
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

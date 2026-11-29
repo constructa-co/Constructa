@@ -1,5 +1,14 @@
 # Cursor change log
 
+## 2026-11-29 — D135 cohort copy against the #315 scope statement
+
+Copy only. Two cohort-visible lines referred to features the cohort profile switches off.
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/marketing-guides.ts` | "entered or imported yourself" → "entered yourself" | Client BoQ import is off in the cohort profile |
+| `src/app/dashboard/settings/profile/profile-form.tsx` | Financial-year help no longer cites Job P&L reports | Job P&L (Live Projects) is off in the cohort profile |
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

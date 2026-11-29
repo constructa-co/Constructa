@@ -11,8 +11,18 @@ Base `c7452b06213af7d853e26735b0533586458036a4` (verified `origin/main`). Normal
 | #309 | D101 manifest pins + CON-068 smoke (theirs) |
 | #310–#316, #238, #315 | Changelog conflicts: retain integration log (ours) |
 | #317 | D134 wastage + `d133-release-order-plan.md` union (theirs) |
+| #318 `d6099177` | Copy audit after #315–#317 (marketing-guides + profile FY helper) |
 
 Ledger: `docs/temp-files/d135-merge-ledger.txt`. Bundle: `docs/temp-files/d135-cohort-integration-20261129.bundle` (pending). R1 workflow review before push/PR.
+
+## 2026-11-29 — D135 cohort copy against the #315 scope statement
+
+Copy only. Two cohort-visible lines referred to features the cohort profile switches off.
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/marketing-guides.ts` | "entered or imported yourself" → "entered yourself" | Client BoQ import is off in the cohort profile |
+| `src/app/dashboard/settings/profile/profile-form.tsx` | Financial-year help no longer cites Job P&L reports | Job P&L (Live Projects) is off in the cohort profile |
 
 ## 2026-11-29 — D135 integrate held #297 (#165 story film) after #301–#293
 

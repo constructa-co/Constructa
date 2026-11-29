@@ -559,7 +559,7 @@ export default function ProfileForm({ profile, userEmail, vatSettingsEnabled = f
                                 <option key={num} value={num}>{name} (FY starts {name})</option>
                             ))}
                         </select>
-                        <p className="text-xs text-slate-600">Used for financial year period breakdowns in Job P&L reports. UK default: April.</p>
+                        <p className="text-xs text-slate-600">The month your financial year starts. UK default: April.</p>
                     </div>
                 </div>
 

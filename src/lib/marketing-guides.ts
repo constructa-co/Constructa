@@ -101,7 +101,7 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
         ],
         get: [
           'Saved brief wording you can quote into price lines when you choose.',
-          'Estimate lines and totals you entered or imported yourself.',
+          'Estimate lines and totals you entered yourself.',
         ],
         check: 'The descriptions and totals you priced match the scope you intend to show the client.',
       },

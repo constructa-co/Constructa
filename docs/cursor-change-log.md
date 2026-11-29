@@ -1,3 +1,16 @@
+## D140 — 30 Nov 2026: all-tab import dialog phone layout and accessibility (`codex/d140-boq-dialog-phone-a11y-20261130`, stacked on #321)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/dashboard/projects/costs/boq-import.tsx` | dialog shell | `role="dialog"`, `aria-modal`, named by the title and described by the subtitle; focus moves in on open, Tab stays inside, focus returns to the opener on close | Proper modal semantics |
+| same | close button | `aria-label="Close client BoQ import"`, `type="button"`, icon hidden from screen readers | Named close control |
+| same | keyboard | Escape closes through the same `onClose` with no save; ignored while an import is in flight | Escape without saving |
+| same | per-tab table | Compact column labels below `sm` (full names kept for screen readers), tighter padding, long tab names wrap; opaque sticky header above the rows | No clipped columns or sideways scroll at 375px; no header overlap |
+| same | excluded/unresolved and over-limit lists | Rows wrap (location and reason, then the row preview) instead of `nowrap`/ellipsis | No clipped row reasons at 375px |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
+Import payload, tab selection, acknowledgement and save behaviour are unchanged, as are the existing `data-boq-*` hooks, the checkbox names and the header/close-button structure. Checked with the existing offline 4-case fixture plus a private before/after probe at 375 and 1280; the new committed assertions are Cursor's (D140 item 2). Layout only: no schema, SQL, settings or pricing change.
+
 ## D139 — 30 Nov 2026: BoQ all-tab import limit boundaries (offline, `codex/d139-import-limits-20261130`)
 
 | File | Lines / area | Change | Intent |

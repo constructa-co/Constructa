@@ -1,3 +1,13 @@
+## D139 — 30 Nov 2026: BoQ all-tab import limit boundaries (offline, `codex/d139-import-limits-20261130`)
+
+| File | Lines / area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/lib/boq-import-limits.test.ts` | (new) | 2000/2001 lines, 100/101 sections, formula cached/uncached/error + blocker contract | D139 item2 extractor boundaries; no trim |
+| `src/app/dashboard/projects/costs/boq-import-limits-action.test.ts` | (new) | `totalLines` mismatch, line insert failure, partial insert count → prior `is_active` unchanged | D139 item2 action failures; fake Supabase only |
+| `docs/cursor-change-log.md` | top | This entry | Cursor change log |
+
+**Base:** #320 head `e5d55c1` (stacked held draft). **No push/PR** until R1 workflow review.
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.

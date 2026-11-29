@@ -1,3 +1,7 @@
+## D137 — 29 Nov 2026: #289 normal update after #288
+
+Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.
+
 # Cursor change log
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)

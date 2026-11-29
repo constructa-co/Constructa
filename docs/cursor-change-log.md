@@ -8,6 +8,7 @@
 | `src/components/proposal/proposal-document-view.tsx` | `NumberedList`, `Block` switch | Render numbered clarifications in preview | Match canonical document |
 | `src/lib/pdf/proposal-brochure.ts` | `numberedList`, layout height | PDF numbered items | Preview/PDF parity |
 | `src/lib/proposal-document.test.ts` | new cases | Heading, numbering, BoQ absent | Focused regression |
+| `e2e/local-phase1/reader-styled.spec.ts` | scope part navigation test | Part label + heading + `data-doc-clarifications` | Align reader e2e with printed heading |
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 

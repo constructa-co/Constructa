@@ -8,6 +8,7 @@ import { MarketingMobileMenu } from './marketing-mobile-menu';
 import { ProductReviewGuide } from './product-review-guide';
 import { ProductScreenshots } from './product-screenshots';
 import ui from './phase-one.module.css';
+import spacing from './product-page-spacing.module.css';
 
 /** Public website enquiry address (mailbox not verified on this task). */
 const PUBLIC_ENQUIRY_EMAIL = 'hello@constructa.co';
@@ -176,8 +177,8 @@ export function PhaseOneHome() {
 
 export function PhaseOneFeatures() {
   return (
-    <div className={`${ui.theme} ${ui.root}`}>
-      <section className={ui.pageIntro} data-reveal>
+    <div className={`${ui.theme} ${ui.root} ${spacing.productFlow}`}>
+      <section className={`${ui.pageIntro} ${spacing.pageIntroTight}`} data-reveal>
         <p className={ui.eyebrow}>The phase-one product</p>
         <h1>From first hello.<br /><em>To a considered proposal.</em></h1>
         <p>Start with your company and the job brief. Build quantities × rates, allow for preliminaries and risk, then set working days and sequence. Review the resulting proposal and draft PDF before sharing anything.</p>

@@ -33,13 +33,19 @@ function line(overrides: Partial<ClientBoQLine> = {}): ClientBoQLine {
 }
 
 type EstimateRow = { id: string; project_id: string; is_active: boolean };
+type UpdateLogEntry = { table: string; values: Record<string, unknown>; filters: Record<string, unknown> };
+
+/** Any estimates row update that touches is_active (activation or deactivation). */
+function estimateIsActiveUpdates(log: UpdateLogEntry[]) {
+    return log.filter((u) => u.table === "estimates" && Object.prototype.hasOwnProperty.call(u.values, "is_active"));
+}
 
 function buildSupabase(options: {
     lineInsertError?: string;
     returnedLineCount?: number;
 }) {
     const estimates: EstimateRow[] = [{ id: "est-previous", project_id: PROJECT_ID, is_active: true }];
-    const updateLog: { table: string; values: Record<string, unknown>; filters: Record<string, unknown> }[] = [];
+    const updateLog: UpdateLogEntry[] = [];
 
     const from = (table: string) => {
         const builder: Record<string, unknown> = {
@@ -56,13 +62,6 @@ function buildSupabase(options: {
             },
             update: (values: Record<string, unknown>) => {
                 updateLog.push({ table, values, filters: {} });
-                if (table === "estimates" && values.is_active === true) {
-                    for (const est of estimates) {
-                        est.is_active = false;
-                    }
-                    const target = estimates.find((e) => e.id === "est-new");
-                    if (target) target.is_active = true;
-                }
                 return builder;
             },
             select: () => builder,
@@ -135,7 +134,7 @@ describe("D139 — createBoQEstimateAction activation boundaries", () => {
         expect(result.error).toMatch(/Lines were not saved: estimate_lines offline/);
         expect(db.estimates.find((e) => e.id === "est-previous")?.is_active).toBe(true);
         expect(db.estimates.find((e) => e.id === "est-new")?.is_active).toBe(false);
-        expect(db.updateLog.some((u) => u.values.is_active === true)).toBe(false);
+        expect(estimateIsActiveUpdates(db.updateLog)).toEqual([]);
     });
 
     it("leaves the previous estimate active when inserted row count mismatches preview", async () => {
@@ -153,6 +152,6 @@ describe("D139 — createBoQEstimateAction activation boundaries", () => {
         expect(result.error).toBe("Only 1 of 2 lines were saved. The previous estimate is still active.");
         expect(db.estimates.find((e) => e.id === "est-previous")?.is_active).toBe(true);
         expect(db.estimates.find((e) => e.id === "est-new")?.is_active).toBe(false);
-        expect(db.updateLog.some((u) => u.values.is_active === true)).toBe(false);
+        expect(estimateIsActiveUpdates(db.updateLog)).toEqual([]);
     });
 });

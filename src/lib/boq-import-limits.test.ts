@@ -75,6 +75,26 @@ describe("D139 — import section limits (single-tab headings)", () => {
 });
 
 describe("D139 — formula and error cell warning vs import block contract", () => {
+    it("uses cached numeric values from formula cells without evaluating formulas", () => {
+        const ex = simpleSheet([
+            [
+                "D",
+                "Formula priced item",
+                { v: 3, formula: true },
+                "nr",
+                { v: 7.5, formula: true },
+                { v: 22.5, formula: true },
+            ],
+        ]);
+        const line = ex.lines[0];
+        expect(line.quantity).toBe(3);
+        expect(line.unit_rate).toBe(7.5);
+        expect(line.line_total).toBe(22.5);
+        expect(line.parse_warnings).toBeUndefined();
+        expect(ex.reconciliation.totals.uncachedFormulaCells).toBe(0);
+        expect(boqWorkbookImportBlockers(ex)).toEqual([]);
+    });
+
     it("imports cached formula-only qty (empty cached value) when rate and total are readable", () => {
         const ex = simpleSheet([
             ["A", "Measured area", { v: "", formula: true }, "m2", 5, 50],

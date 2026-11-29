@@ -8,6 +8,15 @@
 
 **Base:** #320 head `e5d55c1` (stacked held draft). **No push/PR** until R1 workflow review.
 
+### D139 R1 correction — action `is_active` update log + cached numeric formula row
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/dashboard/projects/costs/boq-import-limits-action.test.ts` | `estimateIsActiveUpdates`; zero `is_active` updates on failure; mock logs only (no in-memory flip) | Catch premature deactivate/activate false negatives |
+| `src/lib/boq-import-limits.test.ts` | Cached numeric qty/rate/total on formula cells | Complete formula disposition contract |
+
+**Merge:** normal merge `0a8d12ed` (#320 browser harness); both D139 changelog blocks retained.
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.

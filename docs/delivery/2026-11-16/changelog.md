@@ -1,3 +1,22 @@
+## D49 PR #185 blockers — VAT legacy, gate order, preview parity, cover prepend — 16 November 2026
+
+| File | Lines (approx.) | Change | Intent |
+| --- | --- | --- | --- |
+| `src/lib/company-vat-settings.ts` | vatFrom + select | Legacy 20% when gate off or `vat_registered` null; VAT columns only when gate on | Migration before env `=1` |
+| `supabase/migrations/20261116103000_con018_profile_vat_settings.sql` | vat_registered | `DEFAULT NULL` | No false “not registered” for existing rows |
+| `src/app/dashboard/projects/proposal/page.tsx` | profile select | `profilePublicationSelectColumns()` | Match publish path |
+| `src/lib/proposal-site-photos.ts` | (new) | Prepend on cover upload | First site photo = cover target |
+| `src/lib/proposal-site-photos.test.ts` | (new) | cover vs scope ordering | CON-026 regression |
+
+## D49 CON-018 / CON-025 / CON-026 — Company VAT, interview load, cover upload — 16 November 2026
+
+| File | Lines (approx.) | Change | Intent |
+| --- | --- | --- | --- |
+| `src/lib/company-vat-settings.ts` | (new) | Company VAT helpers + deploy gate | CON-018 |
+| `supabase/migrations/20261116103000_con018_profile_vat_settings.sql` | (new) | Profile VAT columns | NOT APPLIED — owner gate |
+| `src/lib/company-interview/service.ts` | load paths | Missing storage → empty interview | CON-025 |
+| `src/app/dashboard/projects/proposal/review-send-client.tsx` | cover | Upload cover photo in cover section | CON-026 |
+
 ## CON-073 — Board stage move confirmation (S45) — 18 November 2026
 
 Checks: focused Vitest on board feedback, board-actions, stage history, A115 source guard (no full build in this session).

@@ -4,6 +4,18 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## 2026-11-29 — D133 refresh PR #223 code-only merge-tree on c745 (`codex/d133-refresh-223-20261129`)
+
+**Scope:** full automatic merge-tree(c745, original); legacy/stage PDFs excluded from index; migrations/fixtures source-only — not applied.
+
+## 2026-11-23 — D101 PR #223 normal main integration (`codex/d59-con073-exact-main`)
+
+| File | Lines (approx.) | Change | Intent |
+|------|-----------------|--------|--------|
+| Costing + journey fixtures | merge | Main + D36 markup; on_net journey oracle | CON-073 append-only history unchanged |
+
+**Checks:** Cloud typecheck on merge head; hosted CI after push.
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

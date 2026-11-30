@@ -37,7 +37,8 @@ export interface DocFact {
 export interface DocPriceGroup {
     /** Null when the price is one unnamed group. */
     title: string | null;
-    items: Array<{ description: string; quantity: string; amount: string }>;
+    /** `reference` is the client's own item reference, present only on a priced client bill. */
+    items: Array<{ description: string; quantity: string; amount: string; reference?: string }>;
 }
 
 export type DocBlock =
@@ -492,7 +493,12 @@ const PRELIMINARIES_SECTION = "Preliminaries";
  * shown between the named work and the preliminaries at the face value the
  * snapshot carries. Snapshots issued at 5 or earlier never carry the type,
  * so they keep rendering exactly as issued.
+ *
+ * From 7: a line priced from the client's own bill carries the client's item
+ * reference, so the client can match every price to an item of their bill.
  */
+const CLIENT_REFERENCE_PRESENTATION_VERSION = 7;
+
 const FACE_VALUE_GROUP_TITLES: Record<FaceValueLineType, string> = {
     pc_sum: "Prime cost sums",
     provisional_sum: "Provisional sums",
@@ -503,6 +509,10 @@ function priceGroups(snapshot: ProposalPublicationSnapshot): DocPriceGroup[] {
     const presentation = documentPresentationVersion(snapshot);
     const regroup = presentation >= 5;
     const separateAllowances = presentation >= 6;
+    const reference = (item: ProposalPublicationSnapshot["commercial"]["fee_items"][number]) =>
+        presentation >= CLIENT_REFERENCE_PRESENTATION_VERSION && typeof item.client_ref === "string" && item.client_ref.trim()
+            ? { reference: item.client_ref.trim() }
+            : {};
     const sameSection = (title: string | null, section: string) =>
         regroup ? title?.trim().toLowerCase() === section.trim().toLowerCase() : title === section;
 
@@ -520,6 +530,7 @@ function priceGroups(snapshot: ProposalPublicationSnapshot): DocPriceGroup[] {
                 description: item.description,
                 quantity: quantityLabel(item.quantity, item.unit, presentation),
                 amount: formatGbp(item.amount_ex_vat),
+                ...reference(item),
             });
             continue;
         }
@@ -532,6 +543,7 @@ function priceGroups(snapshot: ProposalPublicationSnapshot): DocPriceGroup[] {
             description: item.description,
             quantity: quantityLabel(item.quantity, item.unit, presentation),
             amount: formatGbp(item.amount_ex_vat),
+            ...reference(item),
         });
     }
     // The lone named group is titled the same whether or not allowances are

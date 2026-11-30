@@ -4,7 +4,7 @@ import DashboardRouteShell from "@/components/dashboard-route-shell";
 import ProjectNavBar from "@/components/project-navbar";
 import ProjectEntry from "@/components/project-entry";
 import { getPrecontractEditLockReason } from "@/lib/project-editability";
-import type { ProposalPublicationEstimateInput } from "@/lib/proposal-publication";
+import { PROPOSAL_ESTIMATE_SELECT, proposalEstimateFromRow } from "@/lib/proposal-publication";
 import { isProposalCoverPhotoEnabled } from "@/lib/proposal-cover-photo";
 import ReviewSendClient, { type CaseStudyOption } from "./review-send-client";
 import { caseLibraryEnabled } from "@/lib/case-library/gate";
@@ -55,11 +55,11 @@ export default async function ProposalPage(props: { searchParams: Promise<{ proj
     // The estimate the proposal is priced from: the one marked active.
     const { data: estimates } = await supabase
         .from("estimates")
-        .select("*, estimate_lines(id, trade_section, description, quantity, unit, line_total, line_type)")
+        .select(PROPOSAL_ESTIMATE_SELECT)
         .eq("project_id", projectId)
         .eq("is_active", true);
     const activeEstimates = estimates ?? [];
-    const estimate = activeEstimates.length === 1 ? (activeEstimates[0] as ProposalPublicationEstimateInput) : null;
+    const estimate = activeEstimates.length === 1 ? proposalEstimateFromRow(activeEstimates[0]) : null;
     const estimateIssue = activeEstimates.length > 1
         ? "More than one estimate is marked as the one used in the proposal. Choose one in Estimating before you send."
         : null;

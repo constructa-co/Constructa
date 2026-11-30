@@ -75,6 +75,8 @@ export interface ProposalPublicationEstimateLineInput {
     line_total?: number | string | null;
     /** "pc_sum" / "provisional_sum" publish at face value, never marked up. */
     line_type?: string | null;
+    /** The client's own item reference on a priced client bill (absent on older schemas). */
+    client_ref?: string | null;
 }
 
 export interface ProposalPublicationEstimateInput {
@@ -86,6 +88,8 @@ export interface ProposalPublicationEstimateInput {
     risk_pct?: number | string | null;
     profit_pct?: number | string | null;
     discount_pct?: number | string | null;
+    /** True when the lines are the client's own bill of quantities, priced by the contractor. */
+    is_client_boq?: boolean | null;
     estimate_lines: ProposalPublicationEstimateLineInput[];
 }
 
@@ -150,12 +154,13 @@ export interface ProposalPhoto {
 /**
  * PDF layout generation. Omitted on snapshots issued before headline price deduplication.
  * Version 6 separates prime-cost / provisional sum lines into their own face-value blocks;
- * versions 1–5 keep the layout they were issued with.
+ * version 7 shows the client's own item reference on each line of a priced client bill;
+ * earlier versions keep the layout they were issued with.
  */
-export type ProposalDocumentPresentationVersion = 1 | 2 | 3 | 4 | 5 | 6;
+export type ProposalDocumentPresentationVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 /** Written on every new snapshot. Issued snapshots keep the version they were sent with. */
-export const CURRENT_DOCUMENT_PRESENTATION_VERSION: ProposalDocumentPresentationVersion = 6;
+export const CURRENT_DOCUMENT_PRESENTATION_VERSION: ProposalDocumentPresentationVersion = 7;
 
 export interface ProposalPublicationSnapshot {
     schema_version: 1;
@@ -169,8 +174,9 @@ export interface ProposalPublicationSnapshot {
      * word counted units in the plural, and the PDF writes a long client name in full by
      * the signature. From 6, prime-cost and provisional sum lines are drawn in their own
      * blocks at face value, separate from the marked-up work, with a statement that no
-     * adjustment is applied to them. A snapshot issued under an earlier version keeps
-     * its layout.
+     * adjustment is applied to them. From 7, a line priced from the client's own bill
+     * of quantities shows the client's item reference. A snapshot issued under an
+     * earlier version keeps its layout.
      */
     document_presentation_version?: ProposalDocumentPresentationVersion;
     publication: {
@@ -230,6 +236,8 @@ export interface ProposalPublicationSnapshot {
             amount_ex_vat: number;
             /** Present only on prime-cost / provisional sum lines, published at face value. */
             line_type?: FaceValueLineType;
+            /** Present only on lines of a priced client bill: the client's own item reference. */
+            client_ref?: string;
         }>;
         payment_schedule: Array<{
             id: string | null;
@@ -313,6 +321,46 @@ function addCalendarDays(iso: string, days: number): string {
     return date.toISOString();
 }
 
+/**
+ * The estimate columns the proposal reads. Lines are read whole ("*") so a
+ * schema without the optional client-bill columns still loads; the rows are
+ * then cut down by proposalEstimateFromRow to what a proposal publishes.
+ */
+export const PROPOSAL_ESTIMATE_SELECT = "*, estimate_lines(*)";
+
+const PUBLISHED_LINE_FIELDS = ["id", "trade_section", "description", "quantity", "unit", "line_total", "line_type", "client_ref"] as const;
+
+/**
+ * An active estimate row as the proposal uses it: every estimate column, and
+ * each line reduced to the fields a proposal is built from. A column the
+ * database does not have is simply absent, never an error.
+ */
+export function proposalEstimateFromRow(row: Record<string, unknown>): ProposalPublicationEstimateInput {
+    const lines = Array.isArray(row.estimate_lines) ? row.estimate_lines : [];
+    return {
+        ...row,
+        estimate_lines: lines.map((line) => {
+            const source = (line && typeof line === "object" ? line : {}) as Record<string, unknown>;
+            return Object.fromEntries(PUBLISHED_LINE_FIELDS.filter((field) => field in source).map((field) => [field, source[field]]));
+        }),
+    } as unknown as ProposalPublicationEstimateInput;
+}
+
+/** The import's limit on a client item reference. A longer value is not published as one. */
+export const CLIENT_ITEM_REFERENCE_MAX_LENGTH = 50;
+
+/**
+ * The client's item reference for a line of their own bill, as the client
+ * wrote it (trimmed). Null on an ordinary estimate, on a blank reference and
+ * on anything that is not a short piece of text, so the reference can only
+ * ever be one the client's bill supplied.
+ */
+export function clientItemReference(estimate: Pick<ProposalPublicationEstimateInput, "is_client_boq">, value: unknown): string | null {
+    if (estimate.is_client_boq !== true || typeof value !== "string") return null;
+    const trimmed = value.trim();
+    return trimmed && trimmed.length <= CLIENT_ITEM_REFERENCE_MAX_LENGTH ? trimmed : null;
+}
+
 function buildFeeItems(
     estimate: ProposalPublicationEstimateInput,
     contractSum: number,
@@ -330,6 +378,7 @@ function buildFeeItems(
             // Prime-cost and provisional sums go to the client at exactly the
             // typed figure — never multiplied by the mark-up.
             const faceValue = isFaceValueLineType(line.line_type);
+            const clientRef = clientItemReference(estimate, line.client_ref);
             return {
                 id: line.id,
                 trade_section: optionalText(line.trade_section, 200) ?? "General",
@@ -340,6 +389,7 @@ function buildFeeItems(
                     ? roundMoney(toNumber(line.line_total))
                     : roundMoney(toNumber(line.line_total) * multiplier),
                 ...(faceValue ? { line_type: line.line_type as FaceValueLineType } : {}),
+                ...(clientRef ? { client_ref: clientRef } : {}),
             };
         });
 

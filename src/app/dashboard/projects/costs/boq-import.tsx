@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useCallback, useMemo } from "react";
+import { useRef, useState, useCallback, useMemo, useEffect, useId } from "react";
 import { Upload, FileSpreadsheet, FileText, Loader2, AlertTriangle, X, CheckCircle, ChevronDown, ChevronRight, ClipboardList } from "lucide-react";
 import { parseBoQFromPdfAction, createBoQEstimateAction, type ParsedClientBoQ } from "./boq-import-action";
 import { parseEstimateBatchCsv } from "@/lib/estimate-batch-csv";
@@ -102,6 +102,48 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
     const [rowList, setRowList] = useState<"excluded" | "unresolved" | null>(null);
     const [pdfNotice, setPdfNotice] = useState<string | null>(null);
     const [importedCount, setImportedCount] = useState<number | null>(null);
+    const dialogRef = useRef<HTMLDivElement>(null);
+    const titleId = useId();
+    const descriptionId = useId();
+
+    // Modal semantics: focus moves into the dialog on open and returns to the opener on close;
+    // Escape closes without saving (ignored while an import is in flight so it cannot be orphaned);
+    // Tab and Shift+Tab stay inside the dialog.
+    const stateRef = useRef(state);
+    const onCloseRef = useRef(onClose);
+    useEffect(() => {
+        stateRef.current = state;
+        onCloseRef.current = onClose;
+    });
+    useEffect(() => {
+        const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        dialogRef.current?.focus();
+        function onKeyDown(e: KeyboardEvent) {
+            const dialog = dialogRef.current;
+            if (!dialog) return;
+            if (e.key === "Escape") {
+                if (stateRef.current === "importing") return;
+                e.preventDefault();
+                onCloseRef.current();
+                return;
+            }
+            if (e.key !== "Tab") return;
+            const focusable = Array.from(
+                dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]):not([type="hidden"]), [href], [tabindex]:not([tabindex="-1"])'),
+            ).filter((el) => el.offsetParent !== null);
+            if (focusable.length === 0) { e.preventDefault(); dialog.focus(); return; }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            const active = document.activeElement;
+            if (e.shiftKey && (active === first || active === dialog || !dialog.contains(active))) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && (active === last || !dialog.contains(active))) { e.preventDefault(); first.focus(); }
+        }
+        document.addEventListener("keydown", onKeyDown);
+        return () => {
+            document.removeEventListener("keydown", onKeyDown);
+            if (opener && opener.isConnected) opener.focus();
+        };
+    }, []);
 
     const extraction = useMemo(
         () => (workbook ? extractBoQWorkbook(workbook, includeSheets ? { includeSheets } : {}) : null),
@@ -234,24 +276,38 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-            <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl">
+            <div
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={titleId}
+                aria-describedby={descriptionId}
+                tabIndex={-1}
+                className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl outline-none"
+            >
 
                 {/* Header */}
-                <div className="flex items-center gap-3 px-6 py-4 border-b border-slate-700 flex-shrink-0">
-                    <div className="h-9 w-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                        <ClipboardList className="w-4 h-4 text-emerald-400" />
+                <div className="flex items-center gap-3 px-4 sm:px-6 py-4 border-b border-slate-700 flex-shrink-0">
+                    <div className="h-9 w-9 flex-shrink-0 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+                        <ClipboardList className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                     </div>
-                    <div>
-                        <h2 className="text-white font-semibold text-sm">Import Client BoQ</h2>
-                        <p className="text-slate-500 text-xs">Upload a client Bill of Quantities — preserves their sections and references</p>
+                    <div className="min-w-0">
+                        <h2 id={titleId} className="text-white font-semibold text-sm">Import Client BoQ</h2>
+                        <p id={descriptionId} className="text-slate-500 text-xs">Upload a client Bill of Quantities — preserves their sections and references</p>
                     </div>
-                    <button onClick={onClose} className="ml-auto text-slate-500 hover:text-slate-300 transition-colors">
-                        <X className="w-5 h-5" />
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close client BoQ import"
+                        title="Close"
+                        className="ml-auto flex-shrink-0 rounded-md p-1 text-slate-500 hover:text-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500 transition-colors"
+                    >
+                        <X className="w-5 h-5" aria-hidden="true" />
                     </button>
                 </div>
 
                 {/* Body */}
-                <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
 
                     {/* Upload zone */}
                     {(state === "idle" || state === "error") && (
@@ -334,21 +390,28 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
                                         )}
                                     </div>
                                     <div className="max-h-48 overflow-y-auto">
+                                        {/* Narrow screens: compact column labels (full names for screen readers) so all columns fit. */}
                                         <table className="w-full text-xs">
-                                            <thead className="text-slate-500 bg-slate-900/60 sticky top-0">
+                                            <thead className="text-slate-500 bg-slate-900 sticky top-0 z-10 shadow-[0_1px_0_0_rgb(51_65_85)]">
                                                 <tr>
-                                                    <th className="text-left font-medium px-3 py-1.5">Import</th>
-                                                    <th className="text-left font-medium px-2 py-1.5">Tab</th>
-                                                    <th className="text-right font-medium px-2 py-1.5">Rows</th>
-                                                    <th className="text-right font-medium px-2 py-1.5">Items</th>
-                                                    <th className="text-right font-medium px-2 py-1.5">Excluded</th>
-                                                    <th className="text-right font-medium px-3 py-1.5">Unresolved</th>
+                                                    <th scope="col" className="text-left font-medium px-2 sm:px-3 py-1.5">
+                                                        <span aria-hidden="true" className="sm:hidden">Use</span><span className="sr-only sm:not-sr-only">Import</span>
+                                                    </th>
+                                                    <th scope="col" className="text-left font-medium px-1.5 sm:px-2 py-1.5">Tab</th>
+                                                    <th scope="col" className="text-right font-medium px-1.5 sm:px-2 py-1.5">Rows</th>
+                                                    <th scope="col" className="text-right font-medium px-1.5 sm:px-2 py-1.5">Items</th>
+                                                    <th scope="col" className="text-right font-medium px-1.5 sm:px-2 py-1.5">
+                                                        <span aria-hidden="true" className="sm:hidden">Excl.</span><span className="sr-only sm:not-sr-only">Excluded</span>
+                                                    </th>
+                                                    <th scope="col" className="text-right font-medium px-2 sm:px-3 py-1.5">
+                                                        <span aria-hidden="true" className="sm:hidden">Unres.</span><span className="sr-only sm:not-sr-only">Unresolved</span>
+                                                    </th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-800">
                                                 {recon.sheets.map((sheet) => (
                                                     <tr key={sheet.index} data-boq-sheet={sheet.sheet} data-boq-sheet-status={sheet.status}>
-                                                        <td className="px-3 py-1.5">
+                                                        <td className="px-2 sm:px-3 py-1.5 align-top">
                                                             <input
                                                                 type="checkbox"
                                                                 aria-label={`Import tab ${sheet.sheet}`}
@@ -357,7 +420,7 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
                                                                 onChange={() => toggleSheet(sheet.sheet)}
                                                             />
                                                         </td>
-                                                        <td className="px-2 py-1.5 text-slate-300">
+                                                        <td className="px-1.5 sm:px-2 py-1.5 text-slate-300 [overflow-wrap:anywhere]">
                                                             {sheet.sheet}
                                                             <span className="text-slate-500">
                                                                 {sheet.hidden ? " · hidden" : ""}
@@ -370,10 +433,10 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
                                                             {sheet.warningRows > 0 && <span className="text-amber-400"> · {sheet.warningRows} unreadable</span>}
                                                             {sheet.overLimitRows > 0 && <span className="text-amber-400" data-boq-sheet-over-limit={sheet.overLimitRows}> · {sheet.overLimitRows} too long to import</span>}
                                                         </td>
-                                                        <td className="px-2 py-1.5 text-right text-slate-400 font-mono">{sheet.sourceRows}</td>
-                                                        <td className="px-2 py-1.5 text-right text-slate-200 font-mono">{sheet.itemRows}</td>
-                                                        <td className="px-2 py-1.5 text-right text-slate-400 font-mono">{sheet.excludedRows}</td>
-                                                        <td className={`px-3 py-1.5 text-right font-mono ${sheet.unresolvedRows ? "text-amber-300" : "text-slate-400"}`}>{sheet.unresolvedRows}</td>
+                                                        <td className="px-1.5 sm:px-2 py-1.5 align-top text-right text-slate-400 font-mono">{sheet.sourceRows}</td>
+                                                        <td className="px-1.5 sm:px-2 py-1.5 align-top text-right text-slate-200 font-mono">{sheet.itemRows}</td>
+                                                        <td className="px-1.5 sm:px-2 py-1.5 align-top text-right text-slate-400 font-mono">{sheet.excludedRows}</td>
+                                                        <td className={`px-2 sm:px-3 py-1.5 align-top text-right font-mono ${sheet.unresolvedRows ? "text-amber-300" : "text-slate-400"}`}>{sheet.unresolvedRows}</td>
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -384,10 +447,11 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
                                             {listedRows.length === 0 ? (
                                                 <p className="px-4 py-2 text-xs text-slate-500">No {rowList} rows.</p>
                                             ) : listedRows.map((r) => (
-                                                <div key={`${r.sheet}:${r.row}`} className="flex gap-3 px-4 py-1 text-xs">
-                                                    <span className="text-slate-500 font-mono whitespace-nowrap">{r.sheet}!{r.row}</span>
-                                                    <span className="text-slate-400 whitespace-nowrap">{r.reason ? BOQ_ROW_REASON_LABEL[r.reason] : ""}</span>
-                                                    <span className="text-slate-300 truncate">{r.preview}</span>
+                                                // Wraps instead of clipping: location and reason first, the row preview below on narrow screens.
+                                                <div key={`${r.sheet}:${r.row}`} className="flex flex-wrap sm:flex-nowrap gap-x-3 gap-y-0.5 px-3 sm:px-4 py-1 text-xs">
+                                                    <span className="text-slate-500 font-mono max-w-full flex-shrink-0 [overflow-wrap:anywhere] sm:whitespace-nowrap">{r.sheet}!{r.row}</span>
+                                                    <span className="text-slate-400 sm:whitespace-nowrap">{r.reason ? BOQ_ROW_REASON_LABEL[r.reason] : ""}</span>
+                                                    <span className="text-slate-300 basis-full sm:basis-auto min-w-0 [overflow-wrap:anywhere]">{r.preview}</span>
                                                 </div>
                                             ))}
                                         </div>
@@ -403,12 +467,12 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
                             {extraction && recon && recon.totals.overLimitRows > 0 && (
                                 <div className="border border-amber-700/50 rounded-lg max-h-40 overflow-y-auto" data-boq-over-limit-list>
                                     {extraction.lines.filter((l) => l.over_limit).map((l) => (
-                                        <div key={`${l.source_sheet}:${l.source_row}`} className="flex gap-3 px-3 py-1 text-xs">
-                                            <span className="text-slate-500 font-mono whitespace-nowrap">{l.source_sheet}!{l.source_row}{l.source_row_end !== l.source_row ? `–${l.source_row_end}` : ""}</span>
-                                            <span className="text-amber-300 whitespace-nowrap">
+                                        <div key={`${l.source_sheet}:${l.source_row}`} className="flex flex-wrap sm:flex-nowrap gap-x-3 gap-y-0.5 px-3 py-1 text-xs">
+                                            <span className="text-slate-500 font-mono max-w-full flex-shrink-0 [overflow-wrap:anywhere] sm:whitespace-nowrap">{l.source_sheet}!{l.source_row}{l.source_row_end !== l.source_row ? `–${l.source_row_end}` : ""}</span>
+                                            <span className="text-amber-300 sm:whitespace-nowrap">
                                                 {l.over_limit!.map((o) => `${o.field.replace("_", " ")} ${o.length}/${o.limit}`).join(", ")}
                                             </span>
-                                            <span className="text-slate-300 truncate">{l.description}</span>
+                                            <span className="text-slate-300 basis-full sm:basis-auto min-w-0 truncate">{l.description}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -546,10 +610,11 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
 
                 {/* Footer */}
                 {(state === "preview" || state === "done") && (
-                    <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-slate-700 flex-shrink-0">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-t border-slate-700 flex-shrink-0">
                         {state === "preview" ? (
                             <>
                                 <button
+                                    type="button"
                                     onClick={() => { setState("idle"); setBoq(null); setError(null); setWorkbook(null); setIncludeSheets(null); setAcknowledged(false); setRowList(null); setPdfNotice(null); }}
                                     className="text-sm text-slate-500 hover:text-slate-400 transition-colors"
                                 >

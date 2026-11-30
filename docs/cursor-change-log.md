@@ -1,3 +1,14 @@
+## D142 — 30 Nov 2026: price a client BoQ row as a PC or provisional sum (A085)
+
+On a client BoQ estimate the first column showed only the client's reference, so a contractor could not mark a client allowance (for example "Contingency" or "Allow the sum of …") as a PC or provisional sum. It was marked up with the work. Each client row now has a "Price as" choice: Priced work, PC sum or Provisional sum. The choice saves `line_type` through the existing line update. The client's reference, description, quantity and unit are unchanged, and the money rule is unchanged.
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/client-boq-allowance-type.ts` | New helper: the three options, shown value, accepted change | Offer only priced work or the two face-value types on client rows |
+| `src/app/dashboard/projects/costs/advanced-estimate.tsx` | Client-row "Price as" select under the ref; wider first column; banner hint | Contractor can set or undo a face-value allowance |
+| `src/lib/client-boq-allowance-type.test.ts` | 15 helper cases | Options, saved values, refused choices |
+| `src/app/dashboard/projects/costs/client-boq-price-as.test.tsx` | 6 render cases through `AdvancedEstimate` to the proposal | £10,000 work + £5,000 contingency: £18,975 before, £17,650 after with £5,000 under "Provisional sums" |
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.

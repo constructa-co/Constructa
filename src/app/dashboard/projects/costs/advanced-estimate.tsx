@@ -36,6 +36,7 @@ import { workspaceStyles } from "@/lib/workspace-styles";
 import { evaluateDiscountSubmitGate, discountNeedsConfirmation } from "@/lib/discount-confirm";
 import { HighDiscountConfirmDialog } from "./discount-confirm-dialog";
 import { groupLinesBySection, orderedEstimateSections } from "@/lib/estimate-batch-sections";
+import { CLIENT_BOQ_PRICE_AS_OPTIONS, clientBoQPriceAs, clientBoQPriceAsChange } from "@/lib/client-boq-allowance-type";
 import type { ComponentProps } from "react";
 
 interface Props {
@@ -1734,6 +1735,9 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                                             ? "Active — programme will be generated from these sections."
                                             : "Not active — set as active so the programme uses these sections."}
                                     </p>
+                                    <p className="text-emerald-600/80 text-xs mt-0.5">
+                                        Set &quot;Price as&quot; on a row to PC sum or Provisional sum to carry a client allowance at face value, with no overhead, risk, profit or discount added.
+                                    </p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-2 flex-shrink-0">
@@ -1919,8 +1923,8 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
 
                                 {/* Table header */}
                                 {currentEstimate.is_client_boq ? (
-                                    <div className="grid grid-cols-[50px_1fr_80px_80px_100px_100px_40px] gap-2 px-5 py-2 bg-slate-900/30 border-b border-slate-700/50 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                        <div>Ref</div>
+                                    <div className="grid grid-cols-[104px_1fr_80px_80px_100px_100px_40px] gap-2 px-5 py-2 bg-slate-900/30 border-b border-slate-700/50 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                        <div>Ref / price as</div>
                                         <div>Description</div>
                                         <div className="text-center">Qty</div>
                                         <div className="text-center">Unit</div>
@@ -2304,7 +2308,7 @@ function LineItemRow({
     return (
         <div className={`grid gap-2 px-5 py-2 border-b border-slate-700/30 items-center hover:bg-slate-700/20 transition-colors ${
             isClientBoQ
-                ? "grid-cols-[50px_1fr_80px_80px_100px_100px_40px]"
+                ? "grid-cols-[104px_1fr_80px_80px_100px_100px_40px]"
                 : "grid-cols-[70px_1fr_80px_80px_100px_100px_40px]"
         }`}>
             {/* Client ref (BoQ) or line type badge (standard) */}
@@ -2327,9 +2331,32 @@ function LineItemRow({
                     {lineTypeMessage && <p role="status" className="text-xs text-amber-200">{lineTypeMessage}</p>}
                 </>}
             </div> : isClientBoQ ? (
-                <span className="text-slate-500 text-xs font-mono truncate" title={line.client_ref || ""}>
-                    {line.client_ref || ""}
-                </span>
+                <div className="min-w-0 space-y-1">
+                    <span className="block text-slate-500 text-xs font-mono truncate" title={line.client_ref || ""}>
+                        {line.client_ref || ""}
+                    </span>
+                    {/* The contractor's one commercial choice on a client row: priced work, or a client allowance at face value. */}
+                    <select
+                        aria-label={`Price as: ${line.client_ref || line.description || "client line"}`}
+                        data-client-boq-price-as={line.id}
+                        value={clientBoQPriceAs(line.line_type) ?? (typeof line.line_type === "string" ? line.line_type : "")}
+                        disabled={saveBlocked || savePending}
+                        onChange={(e) => {
+                            const change = clientBoQPriceAsChange(line.line_type, e.target.value);
+                            if (change) onUpdate(line.id, change);
+                        }}
+                        className="w-full h-7 px-0.5 border border-slate-700 rounded text-[11px] text-slate-300 bg-slate-900/50"
+                    >
+                        {clientBoQPriceAs(line.line_type) === null && (
+                            <option value={typeof line.line_type === "string" ? line.line_type : ""} disabled>
+                                Saved: {typeof line.line_type === "string" ? lineTypeLabel(line.line_type) : "not text"}
+                            </option>
+                        )}
+                        {CLIENT_BOQ_PRICE_AS_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                    </select>
+                </div>
             ) : (
                 <select
                     value={line.line_type || "general"}

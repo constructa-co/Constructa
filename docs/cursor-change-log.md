@@ -1,8 +1,21 @@
+## D144 — 30 Nov 2026: PhaseOneHome newsletter composition offline (`codex/d141-newsletter-primary-a001-20261130`, PR323)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/marketing/phase-one-newsletter-home.test.tsx` | (new) | Enabled gate on real `PhaseOneHome`: `data-newsletter-signup-form`, ConvertKit action, cohort primary submit; preview `VERCEL_ENV` still suppresses `<form>` | Close gap where only isolated `NewsletterSignup` was tested |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.
 
 # Cursor change log
+
+## 2026-11-30 — D145 bundle1 merge PR #323 (conflict resolution)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D144 top entry + inserted D141 after D135 block | Changelog-only conflict |
 
 ## 2026-11-30 — D145 bundle1 merge PR #318 (conflict resolution)
 
@@ -95,6 +108,13 @@ Copy only. Two cohort-visible lines referred to features the cohort profile swit
 | --- | --- | --- |
 | `src/lib/marketing-guides.ts` | "entered or imported yourself" → "entered yourself" | Client BoQ import is off in the cohort profile |
 | `src/app/dashboard/settings/profile/profile-form.tsx` | Financial-year help no longer cites Job P&L reports | Job P&L (Live Projects) is off in the cohort profile |
+
+## D141 — 30 Nov 2026: cohort newsletter submit uses approved primary (A001)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/marketing/newsletter-signup.tsx` | enabled ConvertKit branch | `founding-cohort-apply.module.css` `.input` / `.submit` + phase-one section shell | Same charcoal/green primary as apply when list is explicitly enabled |
+| `src/components/marketing/landing-apply-intake.test.tsx` | enabled env case | Assert `submit` / `input` module classes on gated form | Bounded A001 regression; no gate or endpoint change |
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 

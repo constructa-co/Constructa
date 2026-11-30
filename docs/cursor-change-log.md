@@ -1,5 +1,12 @@
 # Cursor change log
 
+## D144 — 30 Nov 2026: ProposalDocumentView clarifications list offline (`codex/d134-qualifications-numbering-20261129`, PR316)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/proposal/proposal-document-view-clarifications.test.tsx` | (new) | HTML `ol[data-doc-clarifications]` items match stripped `clarificationPrintItems`; no duplicate leading ordinals in span text | View-layer gap beyond `proposal-document.test.ts` structure checks |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
 ## 2026-11-29 — D134 clarifications and qualifications numbering (draft, R1 review)
 
 | File | Lines / area | Change | Intent |

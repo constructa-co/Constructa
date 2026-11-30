@@ -1,8 +1,170 @@
+## D145 — 30 Nov 2026: bundle 2 integration branch (client bills and estimating; not for merge)
+
+Local integration of held drafts on main `2d7b8c4a` so CI runs on the combined code. Normal `--no-ff` merges keep every original commit, in this order: #320 `0a8d12ed` → #321 `88e76b1f` → #322 `b6e6f168` (one stack) → #324 `98bb7cb4` → #325 `ee408a02` → #317 `34add99c`. The only conflicts were in this change log, resolved by keeping every entry from both sides. `boq-import-action.ts` (#320 stack + #324 classifier), `advanced-estimate.tsx` (#325 + #317 waste report) and `estimating.module.css` (#317) merged automatically and equal the sum of their sources. #317 carries its own held migration `20261129120000_d134_material_waste_pct.sql`; nothing here applies it. No new feature, source edit or test change.
+
+## D144 — 30 Nov 2026: BoQ import dialog offline a11y + Escape guard (`codex/d140-boq-dialog-phone-a11y-20261130`, PR322)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/dashboard/projects/costs/boq-import-dialog-a11y.test.tsx` | (new) | Modal `role`/`aria-*` wiring via element tree; Escape calls `onClose` when idle; Escape blocked when `stateRef` is `importing` | Close offline gap left by Playwright-only #322 coverage |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
+## D140 R1 — 30 Nov 2026: overflow walker sr-only exclusion + thead opacity predicate (`boq-intake.spec.ts`)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `e2e/local-phase1/boq-intake.spec.ts` | `assertZeroDialogHorizontalOverflow` | Skip `display:none`, `visibility:hidden`, and computed sr-only (absolute ≤1px + clip/overflow hidden); still walk visible `aria-hidden` abbreviations and `sm:not-sr-only` labels | Stop false overflow hits on accessibility-only header text |
+| same | `assertDialogLayoutAtNarrowWidth` | `theadBgAlpha === 1` from parsed `rgb`/`rgba`; keep right-edge and reason non-truncation checks | Semi-transparent sticky headers must fail; opaque sticky preserved |
+
+## D140 — 30 Nov 2026: all-tab import dialog phone layout and accessibility (`codex/d140-boq-dialog-phone-a11y-20261130`, stacked on #321)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/dashboard/projects/costs/boq-import.tsx` | dialog shell | `role="dialog"`, `aria-modal`, named by the title and described by the subtitle; focus moves in on open, Tab stays inside, focus returns to the opener on close | Proper modal semantics |
+| same | close button | `aria-label="Close client BoQ import"`, `type="button"`, icon hidden from screen readers | Named close control |
+| same | keyboard | Escape closes through the same `onClose` with no save; ignored while an import is in flight | Escape without saving |
+| same | per-tab table | Compact column labels below `sm` (full names kept for screen readers), tighter padding, long tab names wrap; opaque sticky header above the rows | No clipped columns or sideways scroll at 375px; no header overlap |
+| same | excluded/unresolved and over-limit lists | Rows wrap (location and reason, then the row preview) instead of `nowrap`/ellipsis | No clipped row reasons at 375px |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
+### D140 item 2 — Cursor offline browser assertions (`boq-intake.spec.ts`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `e2e/local-phase1/boq-intake.spec.ts` | `role="dialog"` / `aria-modal` / labelled close; zero inner horizontal overflow; table columns and row reasons inside panel; sticky opaque header; Escape closes with empty MOCK store; opener focus | Regression on #321 at 375 and 1280; no fake UI |
+
+Import payload, tab selection, acknowledgement and save behaviour are unchanged, as are the existing `data-boq-*` hooks, the checkbox names and the header/close-button structure. Checked with the existing offline 4-case fixture plus a private before/after probe at 375 and 1280; the new committed assertions are Cursor's (D140 item 2). Layout only: no schema, SQL, settings or pricing change.
+
+## D139 — 30 Nov 2026: BoQ all-tab import limit boundaries (offline, `codex/d139-import-limits-20261130`)
+
+| File | Lines / area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/lib/boq-import-limits.test.ts` | (new) | 2000/2001 lines, 100/101 sections, formula cached/uncached/error + blocker contract | D139 item2 extractor boundaries; no trim |
+| `src/app/dashboard/projects/costs/boq-import-limits-action.test.ts` | (new) | `totalLines` mismatch, line insert failure, partial insert count → prior `is_active` unchanged | D139 item2 action failures; fake Supabase only |
+| `docs/cursor-change-log.md` | top | This entry | Cursor change log |
+
+**Base:** #320 head `e5d55c1` (stacked held draft). **No push/PR** until R1 workflow review.
+
+### D139 R1 correction — action `is_active` update log + cached numeric formula row
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/dashboard/projects/costs/boq-import-limits-action.test.ts` | `estimateIsActiveUpdates`; zero `is_active` updates on failure; mock logs only (no in-memory flip) | Catch premature deactivate/activate false negatives |
+| `src/lib/boq-import-limits.test.ts` | Cached numeric qty/rate/total on formula cells | Complete formula disposition contract |
+
+**Merge:** normal merge `0a8d12ed` (#320 browser harness); both D139 changelog blocks retained.
+
+## D141 — 30 Nov 2026: client BoQ provisional and PC sums keep face value (A085)
+
+Imported client BoQ rows were all stored as `line_type: "general"`. A row the client's bill words as a provisional or PC sum was therefore marked up by the import's 10% overhead and 15% profit. The proposal showed it as priced work, and a client-BoQ estimate offers no line-type control to correct it. A row whose wording names it as the allowance now keeps the face-value type the existing proposal path (#198) already carries unmarked, in its own "Provisional sums" / "Prime cost sums" block. That means the description opens with "Provisional sum…", "PC sum…" or "Include the provisional sum…", or the whole bill section is titled as provisional or PC sums. A row that only refers to an allowance ("Installation of sanitaryware supplied under a PC sum", "Contractor fee on provisional sum") is the contractor's priced work and stays general. So do the standard addition and carry rows that can open with the sum or sit under a sum heading: profit, overheads, attendance, %, "on the above", totals, collections. Anything uncertain behaves as before. No schema, SQL, AI, settings or pricing-default change.
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/estimate-line-type.ts` | `faceValueLineTypeForClientBoQRow` | Row must open as the sum (or whole sum section); references stay "general" |
+| `src/app/dashboard/projects/costs/boq-import-action.ts` | Use classifier for `line_type` | Imported allowances are not marked up |
+| `src/lib/estimate-line-type.test.ts` | 54 classifier cases | Opening positives, reference/addition negatives, sections |
+| `src/app/dashboard/projects/costs/boq-import-face-value.test.ts` | Import → contract sum → snapshot → document | £21,505 before vs £19,650 after; reference rows stay priced work |
+
+## D142 — 30 Nov 2026: price a client BoQ row as a PC or provisional sum (A085)
+
+On a client BoQ estimate the first column showed only the client's reference, so a contractor could not mark a client allowance (for example "Contingency" or "Allow the sum of …") as a PC or provisional sum. It was marked up with the work. Each client row now has a "Price as" choice: Priced work, PC sum or Provisional sum. The choice saves `line_type` through the existing line update. The client's reference, description, quantity and unit are unchanged, and the money rule is unchanged.
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/client-boq-allowance-type.ts` | New helper: the three options, shown value, accepted change | Offer only priced work or the two face-value types on client rows |
+| `src/app/dashboard/projects/costs/advanced-estimate.tsx` | Client-row "Price as" select under the ref; wider first column; banner hint | Contractor can set or undo a face-value allowance |
+| `src/lib/client-boq-allowance-type.test.ts` | 15 helper cases | Options, saved values, refused choices |
+| `src/app/dashboard/projects/costs/client-boq-price-as.test.tsx` | 6 render cases through `AdvancedEstimate` to the proposal | £10,000 work + £5,000 contingency: £18,975 before, £17,650 after with £5,000 under "Provisional sums" |
+| D144 fix: `advanced-estimate.tsx` | Client first column 104px → 144px; dead `text-[11px]` removed | The estimating root forces controls to 16px, so the local browser check showed "Provisional sum" clipped to "Provisional" |
+| D144 fix: `advanced-estimate.tsx` | Client-BoQ table header and rows sit in a horizontal scroll box at a minimum 880px | At 375px the Description column collapsed to 18px (also on main); it now keeps a readable width and the table scrolls inside its card, not the page. Ordinary estimates unchanged. Proof is the private local browser geometry, not a class-pinning unit test |
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.
 
+## D138 — 29 Nov 2026: all-tab spreadsheet import for review on main 2d7b8c4 (`codex/d138-all-tabs-review-20261129`)
+
+Brought the reviewed all-tab workbook intake (held #303, refresh of #274) and its regression coverage (held #304, refresh of #276) onto current main as two normal commits. Every non-log file is blob-identical to #304 and the original #276; main had not touched any of them since c7452b06. Change log merged three-way with main's entries kept. No schema, settings, SQL or pricing-engine change; not a claim of Rev04 costing parity. #303, #304, #274 and #276 left untouched.
+
+## D139 — 30 Nov 2026: offline browser test for the all-tab spreadsheet import dialog (#320 branch)
+
+Added an offline browser scenario (`boq-intake`) to the existing local-phase1 harness. It mounts the actual import dialog, uploads a made-up five-tab workbook through the dialog's own file input (read by the installed SheetJS and the real all-tab extractor), ticks and unticks tabs, opens the excluded and unresolved row lists with their reasons, uses the acknowledgement, cancels with nothing saved, then saves through a labelled MOCK action (real input schema, in-memory store only) and checks the exact selected lines. Runs at desktop and 375px; no network, Auth, database or server action. Test and harness files only; no application code changed.
+
 # Cursor change log
+
+## 2026-11-29 — D133 refresh PR #276 onto main c745 (`codex/d133-refresh-276-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| BoQ workbook fixtures + regression tests + shared import paths | from PR #276 | Test-all-tab intake |
+| `docs/cursor-change-log.md` | D120 receipts | D133 bounded rebase |
+
+**Checks:** pending R1.
+
+## 2026-11-28 — D120 source parser R1 regression repairs
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-workbook.ts` | R1 formula v:"" blank; R2 empty desc unresolved; R3 split total classification | Claude targeted verification |
+| `src/lib/boq-workbook.contract.test.ts` | Referenced blank desc; mixed bill Σ; cached "" formula | Regression |
+
+## 2026-11-28 — D120 source branch parser repairs (274/276 review)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-workbook.ts` | M1 uncached formula malformed; M2 ref/desc/unit errors; M3 priced ref total rows; L2 TBC unresolved | Bounded Claude review on source branch |
+| `src/lib/boq-workbook.contract.test.ts` | Focused regression cases | M1–M3 + L2 |
+
+## 2026-11-28 — D120 merge R1–R3 repairs into test branch
+
+| Action | Detail |
+| --- | --- |
+| Merge `f070995e` | into `codex/d120-boq-workbook-tests-20261127` after Claude targeted verification |
+
+## 2026-11-28 — D120 merge parser repairs into test branch
+
+| Action | Detail |
+| --- | --- |
+| Merge `a5592e18` | into `codex/d120-boq-workbook-tests-20261127`; changelog conflict resolved (both entries kept) |
+
+## 2026-11-27 — D120 unbalanced-ledger blocker test fix
+
+| `src/lib/boq-workbook-intake.regression.test.ts` | Fault-inject `balanced: false`; assert blocker unconditionally | R1 review: dead `if (!balanced)` branch |
+
+## 2026-11-27 — D120 phase 2 intake regression (post-merge 8dfecac7)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-workbook-intake.regression.test.ts` | (new) 17 tests on SYNTH fixtures | All-tab, >200, NRM continuation, over-limit, formula, blockers |
+| Merge `8dfecac7` | into test branch | Real `boq-workbook.ts` + contract tests (no worker prod edits) |
+
+## 2026-11-27 — D120 BOQ workbook synthetic fixtures (pause before intake module tests)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/__fixtures__/boq-workbook.ts` | Scenario factory, XLSX/CSV encoding, >200 rows, empty tab, merged headers, mismatch rows | TEST/FIXTURE lane for all-tab BOQ intake; no production edits |
+| `src/lib/__fixtures__/boq-workbook-test-contract.md` | Test contract + proposed API paths; R1 clarification: source row coverage vs line total_mismatch | Pause gate for Claude module contract |
+| `src/lib/__fixtures__/boq-workbook-fixtures.test.ts` | Factory smoke only | Not import regression acceptance |
+
+**Receipt:** `39bdcab9` — build + typecheck + 10 fixture self-checks. Phase 2 waits on API; no PR.
+
+| R1 pause | Removed `boq-workbook.d.ts` + skipped `src` regression | No typecheck scaffolding without impl |
+| `temp-files/backup/d120-boq-workbook-intake.regression.test.ts.off` | Pending regression (provenance ≠ text dedupe) | Enable as `src/lib/boq-workbook-intake.regression.test.ts` after transfer |
+
+## 2026-11-29 — D134 material wastage (held; migration before code)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `supabase/migrations/20261129120000_d134_material_waste_pct.sql` | New, held, not applied | `estimate_line_components.waste_pct` NUMERIC(5,2) NOT NULL DEFAULT 0, CHECK 0–100 and material only; no new grant or policy |
+| `src/lib/material-waste.ts` | New | Waste % validation, build-up cost/rate with each material's waste added once, internal waste report |
+| `src/app/dashboard/projects/costs/build-up-panel.tsx` | Waste % column (materials only, blank = 0) | Saved through the reviewed number draft; folded into the built-up rate only on Apply rate; library copy keeps it |
+| `src/app/dashboard/projects/costs/actions.ts` | Validate and confirm `waste_pct` | Finite 0–100 at stored precision; material only; exact stored acknowledgement |
+| `src/app/dashboard/projects/costs/waste-report.tsx`, `advanced-estimate.tsx` | New internal report | Base material, waste % and £ allowance per material; flags lines not yet re-applied |
+| `src/lib/proposal-publication.ts` | Forbid `waste_pct` | Client publication can never carry it |
+| `src/lib/deployment/review-editable.ts` | Allow `waste_pct` | Review deployment can save it like other resource fields |
+| `types.ts`, `domain.ts`, `estimating.module.css` | Optional field; column alignment | No behaviour change without waste |
+| `docs/delivery/2026-11-29/d133-release-order-plan.md` | Copy of #300 (`be1e04ae`) plus stage 8 | Migration before code; Markdown only |
+| Tests: `material-waste*.test.ts`, `waste-save.test.ts`, `build-up-waste.test.tsx`, `waste-report.test.tsx`, `review-editable.test.ts` | New/extended | Blank/0, multiple materials, penny rounding, non-material unchanged, reload without double count, totals, client output unchanged |
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 

@@ -239,3 +239,26 @@ theme. Tailwind utilities (including the document renderer's and the app's
 box-sizing preflight) are not compiled, so sizes are compared as computed
 module values. Not full Next/Tailwind, Auth/database, assistive technology,
 physical PDF pagination, legal wording, publication or release acceptance.
+
+## All-Tab Client BoQ Import Dialog
+
+This independent leg renders the actual client BoQ import dialog under compiled
+Tailwind. A made-up five-tab workbook (cover, two bills, a build-up repeating
+bill items, a summary) is built in the spec and uploaded through the dialog's
+own file input, then read by the installed SheetJS and the real all-tab
+extractor. It ticks and unticks tabs, opens the excluded and unresolved row
+lists with their reasons, checks the acknowledgement gate (and that changing
+tabs clears it), cancels with nothing saved, then saves and checks the exact
+selected lines. Desktop and 375px runs write screenshots to the output folder.
+
+```sh
+node e2e/local-phase1/build-brief-price.mjs /absolute/private/fresh-boq-intake-output boq-intake
+CONSTRUCTA_LOCAL_PHASE1_OUTPUT=/absolute/private/fresh-boq-intake-output node node_modules/@playwright/test/cli.js test --config=playwright.local-boq-intake.config.ts
+```
+
+The save is a labelled MOCK: the submitted payload is checked with the real
+`CreateBoQEstimateSchema` and written to an in-memory store. The real server
+action, Auth, PostgREST insert/activation and its all-or-nothing behaviour are
+NOT_RUN. PDF reading is refused. The host is a stand-in for the Advanced
+estimate screen (its capability gate and navigation are not exercised). Strict
+offline/CSP/abort-all controls remain; this is not hosted persistence.

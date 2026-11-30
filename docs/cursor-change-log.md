@@ -84,6 +84,21 @@ On a client BoQ estimate the first column showed only the client's reference, so
 | --- | --- | --- | --- |
 | `src/components/marketing/phase-one-newsletter-home.test.tsx` | (new) | Enabled gate on real `PhaseOneHome`: `data-newsletter-signup-form`, ConvertKit action, cohort primary submit; preview `VERCEL_ENV` still suppresses `<form>` | Close gap where only isolated `NewsletterSignup` was tested |
 | `docs/cursor-change-log.md` | top | This entry | Change log |
+## D143 — 30 Nov 2026: proposal keeps the client's item references on a priced client BoQ (A085)
+
+When a contractor prices a client's own bill of quantities, the proposal, the client portal and the PDF now show the client's item reference (for example "1.2") in front of each price line. The client can then match every price to an item of their bill. Before, the references were dropped on the way to the proposal.
+
+| File | Change |
+| --- | --- |
+| `src/lib/proposal-publication.ts` | Fee items carry `client_ref` for client-BoQ estimates only (trimmed, 50-character import limit). New snapshots are presentation version 7. The estimate read is `*, estimate_lines(*)`, cut down to the published line fields by `proposalEstimateFromRow`, so a schema without the client-bill columns still loads. |
+| `src/lib/proposal-document.ts` | From presentation 7 a price item has an optional `reference`. Snapshots issued at 1–6 render exactly as sent. |
+| `src/components/proposal/proposal-document-view.tsx`, `src/lib/pdf/proposal-brochure.ts` | Draw the reference before the description. The PDF row height includes it. |
+| `src/app/dashboard/projects/proposal/page.tsx`, `actions.ts` | Draft preview and publish read through the same normaliser, so the reviewed and sent fingerprints still match. |
+| Tests | New `src/lib/proposal-client-item-refs.test.ts`, one publish case in `actions.test.ts`; four "current presentation" pins move 6 to 7; the page test expects the normalised `estimate_lines`. |
+
+Figures, the money rule, ordinary estimates, schema, SQL, AI and settings are unchanged. No hosted, database or browser run.
+
+D144 fix: the local browser check (Edge 158) showed the web view's line text as "1.1Excavate and cart away" when copied or read aloud: the gap was margin only. `proposal-document-view.tsx` now puts a real space after the reference (`mr-2` → `mr-1`), and the view test checks the line text.
 
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
@@ -291,6 +306,103 @@ Copy only. Two cohort-visible lines referred to features the cohort profile swit
 | `docs/delivery/2026-11-29/d133-release-order-plan.md` | Copy of #300 (`be1e04ae`) plus stage 8 | Migration before code; Markdown only |
 | Tests: `material-waste*.test.ts`, `waste-save.test.ts`, `build-up-waste.test.tsx`, `waste-report.test.tsx`, `review-editable.test.ts` | New/extended | Blank/0, multiple materials, penny rounding, non-material unchanged, reload without double count, totals, client output unchanged |
 74c34f77a8a389a3fd054bba1ebc44e8
+## 2026-11-30 — D146 bundle3 merge PR #316 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D144 PR #316 qualifications numbering entries | Changelog-only conflict |
+
+## 2026-11-30 — D146 bundle3 merge PR #305 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Inserted D133 #277 / D121 client BoQ export entries | Changelog-only conflict |
+
+## 2026-11-30 — D146 bundle3 merge PR #311 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D133 #279/D122 entries below prior bundle3 receipts | Changelog-only conflict |
+
+## 2026-11-30 — D146 bundle3 merge PR #307 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D133 #271 + D117 entries and D133 #280 receipt | Both intended receipts |
+
+## 2026-11-29 — D133 refresh PR #271 onto main c745 (`codex/d133-refresh-271-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/dashboard/projects/schedule/client-page.tsx` | from PR #271 | Person-days KPI copy |
+| `src/app/dashboard/projects/schedule/schedule-control-palette.test.tsx` | from PR #271 | A061 regression |
+| `docs/cursor-change-log.md` | prepend D117 receipt | D133 bounded rebase |
+
+**Checks:** pending R1.
+
+## 2026-11-27 — D117 A061 programme manhours KPI person-days copy
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/dashboard/projects/schedule/client-page.tsx` | Manhours KPI sublabel ~L932 | Person-days of labour; crew note via `title` |
+| `src/app/dashboard/projects/schedule/schedule-control-palette.test.tsx` | KPI copy regression | A061 |
+
+## 2026-11-29 — D133 refresh PR #280 onto main c745 (`codex/d133-refresh-280-20261129`)
+
+**Checks:** pending R1.
+
+## 2026-11-29 — D133 refresh PR #279 full merge-tree on c745 (`codex/d133-refresh-279-20261129`)
+
+**Scope:** automatic merge-tree(c745, original) non-log product + D133 changelog line.
+
+## 2026-11-28 — D122 F2792 local integration gate (no false PASS)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-local-regression.local.test.ts` | Single `skipIf(!env)` integration; uncaught load on missing path | Exit 1 when path set but absent |
+| `src/lib/boq-local-regression.ts` | Validate FILE tab counts + 64-hex digest | `expectation_missing` on bad shapes |
+
+## 2026-11-28 — D122 pack R1 (#279): FILE tab expectations + manifest gate
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-local-regression.ts` | FILE requires 4 tab fields; `expectation_missing`; `selected`/`hidden` codes | No thin private PASS |
+| `src/lib/boq-local-regression.local.test.ts` | Missing path FAIL; unset skip NOT_RUN | Env gate |
+| `src/lib/boq-local-regression.synth.test.ts` | Known digest pin + thin/wrong negatives | CI controls |
+| `src/lib/__fixtures__/boq-local-manifest.synth.example.json` | Full numeric fields | Example matches contract |
+| `docs/delivery/2026-11-28/d122-local-boq-regression-manifest-contract.md` | Required FILE fields + codes | R1 contract |
+
+## 2026-11-29 — D133 refresh PR #277 onto main c745 (`codex/d133-refresh-277-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| Client-safe BoQ export paths | from PR #277 | Explicit file carry |
+| `docs/cursor-change-log.md` | receipt | D133 |
+
+## 2026-11-28 — D121 R1 follow-ups L1/O2 (PR 277)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/client-boq-export.ts` | Forbidden margin scan on summary label col only (L1) | Legit descriptions with “Overhead …” |
+| `src/lib/client-boq-export.test.ts` | Positive + negative summary label scan | Regression |
+| `docs/help/import-reconciliation-client-boq-export.md` | Estimate’s contract sum wording (O2) | No publication gate |
+
+## D144 — 30 Nov 2026: ProposalDocumentView clarifications list offline (`codex/d134-qualifications-numbering-20261129`, PR316)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/proposal/proposal-document-view-clarifications.test.tsx` | (new) | HTML `ol[data-doc-clarifications]` items match stripped `clarificationPrintItems`; no duplicate leading ordinals in span text | View-layer gap beyond `proposal-document.test.ts` structure checks |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
+## 2026-11-29 — D134 clarifications and qualifications numbering (draft, R1 review)
+
+| File | Lines / area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/lib/proposal-document.ts` | `DocBlock`, `clarificationPrintItems`, `scopeSection` | `numberedList` block; heading `Clarifications and qualifications`; print-only renumber | Decision 4: qualifications share clarifications storage; cohort print has no BoQ refs |
+| `src/components/proposal/proposal-document-view.tsx` | `NumberedList`, `Block` switch | Render numbered clarifications in preview | Match canonical document |
+| `src/lib/pdf/proposal-brochure.ts` | `numberedList`, layout height | PDF numbered items | Preview/PDF parity |
+| `src/lib/proposal-document.test.ts` | new cases | Heading, numbering, BoQ absent | Focused regression |
+| `e2e/local-phase1/reader-styled.spec.ts` | scope part navigation test | Part label + heading + `data-doc-clarifications` | Align reader e2e with printed heading |
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 

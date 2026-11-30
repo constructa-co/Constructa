@@ -77,7 +77,7 @@ function nodes(value: ReactNode): Element[] {
     if (Array.isArray(value)) return value.flatMap(nodes);
     if (!value || typeof value !== "object" || !("props" in value)) return [];
     const node = value as Element;
-    return [node, ...nodes(node.props.children)];
+    return [node, ...nodes(node.props.children as ReactNode)];
 }
 
 function mockDialog(): HTMLDivElement {

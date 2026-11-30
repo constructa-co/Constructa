@@ -161,6 +161,18 @@ function Bullets({ items }: { items: string[] }) {
     );
 }
 
+function NumberedList({ items }: { items: string[] }) {
+    return (
+        <ol className="list-decimal space-y-2 pl-5 text-base leading-relaxed text-stone-700" data-doc-clarifications>
+            {items.map((item, index) => (
+                <li key={index} className="pl-1">
+                    <span className="min-w-0">{item}</span>
+                </li>
+            ))}
+        </ol>
+    );
+}
+
 function Paragraphs({ paragraphs }: { paragraphs: string[] }) {
     return (
         <div className="space-y-3 text-base leading-relaxed text-stone-700">
@@ -179,6 +191,9 @@ function Block({ block, sectionId }: { block: DocBlock; sectionId: DocSectionId 
 
         case "bullets":
             return <Bullets items={block.items} />;
+
+        case "numberedList":
+            return <NumberedList items={block.items} />;
 
         case "facts":
             return <Facts items={block.items} multilineValues={sectionId === "about"} />;
@@ -220,7 +235,11 @@ function Block({ block, sectionId }: { block: DocBlock; sectionId: DocSectionId 
                                 {group.items.map((item, index) => (
                                     <li key={index} className="flex items-baseline justify-between gap-4 py-3">
                                         <span className="min-w-0">
-                                            <span className="block text-base text-stone-800">{item.description}</span>
+                                            <span className="block text-base text-stone-800">
+                                                {/* A real space keeps the reference apart from the description when the line is copied or read aloud. */}
+                                                {item.reference && <><span className="mr-1 font-mono text-sm text-stone-500" data-doc-item-ref>{item.reference}</span>{" "}</>}
+                                                {item.description}
+                                            </span>
                                             {item.quantity && <span className="block text-sm text-stone-500">{item.quantity}</span>}
                                         </span>
                                         <span className="whitespace-nowrap text-base tabular-nums text-stone-900">{item.amount}</span>

@@ -1,3 +1,36 @@
+## D144 — 30 Nov 2026: BoQ import dialog offline a11y + Escape guard (`codex/d140-boq-dialog-phone-a11y-20261130`, PR322)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/dashboard/projects/costs/boq-import-dialog-a11y.test.tsx` | (new) | Modal `role`/`aria-*` wiring via element tree; Escape calls `onClose` when idle; Escape blocked when `stateRef` is `importing` | Close offline gap left by Playwright-only #322 coverage |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
+## D140 R1 — 30 Nov 2026: overflow walker sr-only exclusion + thead opacity predicate (`boq-intake.spec.ts`)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `e2e/local-phase1/boq-intake.spec.ts` | `assertZeroDialogHorizontalOverflow` | Skip `display:none`, `visibility:hidden`, and computed sr-only (absolute ≤1px + clip/overflow hidden); still walk visible `aria-hidden` abbreviations and `sm:not-sr-only` labels | Stop false overflow hits on accessibility-only header text |
+| same | `assertDialogLayoutAtNarrowWidth` | `theadBgAlpha === 1` from parsed `rgb`/`rgba`; keep right-edge and reason non-truncation checks | Semi-transparent sticky headers must fail; opaque sticky preserved |
+
+## D140 — 30 Nov 2026: all-tab import dialog phone layout and accessibility (`codex/d140-boq-dialog-phone-a11y-20261130`, stacked on #321)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/dashboard/projects/costs/boq-import.tsx` | dialog shell | `role="dialog"`, `aria-modal`, named by the title and described by the subtitle; focus moves in on open, Tab stays inside, focus returns to the opener on close | Proper modal semantics |
+| same | close button | `aria-label="Close client BoQ import"`, `type="button"`, icon hidden from screen readers | Named close control |
+| same | keyboard | Escape closes through the same `onClose` with no save; ignored while an import is in flight | Escape without saving |
+| same | per-tab table | Compact column labels below `sm` (full names kept for screen readers), tighter padding, long tab names wrap; opaque sticky header above the rows | No clipped columns or sideways scroll at 375px; no header overlap |
+| same | excluded/unresolved and over-limit lists | Rows wrap (location and reason, then the row preview) instead of `nowrap`/ellipsis | No clipped row reasons at 375px |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
+### D140 item 2 — Cursor offline browser assertions (`boq-intake.spec.ts`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `e2e/local-phase1/boq-intake.spec.ts` | `role="dialog"` / `aria-modal` / labelled close; zero inner horizontal overflow; table columns and row reasons inside panel; sticky opaque header; Escape closes with empty MOCK store; opener focus | Regression on #321 at 375 and 1280; no fake UI |
+
+Import payload, tab selection, acknowledgement and save behaviour are unchanged, as are the existing `data-boq-*` hooks, the checkbox names and the header/close-button structure. Checked with the existing offline 4-case fixture plus a private before/after probe at 375 and 1280; the new committed assertions are Cursor's (D140 item 2). Layout only: no schema, SQL, settings or pricing change.
+
 ## D139 — 30 Nov 2026: BoQ all-tab import limit boundaries (offline, `codex/d139-import-limits-20261130`)
 
 | File | Lines / area | Change | Intent |

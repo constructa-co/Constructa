@@ -8,6 +8,7 @@ On a client BoQ estimate the first column showed only the client's reference, so
 | `src/app/dashboard/projects/costs/advanced-estimate.tsx` | Client-row "Price as" select under the ref; wider first column; banner hint | Contractor can set or undo a face-value allowance |
 | `src/lib/client-boq-allowance-type.test.ts` | 15 helper cases | Options, saved values, refused choices |
 | `src/app/dashboard/projects/costs/client-boq-price-as.test.tsx` | 6 render cases through `AdvancedEstimate` to the proposal | £10,000 work + £5,000 contingency: £18,975 before, £17,650 after with £5,000 under "Provisional sums" |
+| D144 fix: `advanced-estimate.tsx`, `client-boq-price-as.test.tsx` | Client first column 104px → 144px; dead `text-[11px]` removed; 1 render case | The estimating root forces controls to 16px, so the local browser check showed "Provisional sum" clipped to "Provisional" |
 
 ## D137 — 29 Nov 2026: #289 normal update after #288
 

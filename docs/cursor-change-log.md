@@ -4,6 +4,12 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## 2026-11-30 — D146 bundle3 merge PR #307 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D133 #271 + D117 entries and D133 #280 receipt | Both intended receipts |
+
 ## 2026-11-29 — D133 refresh PR #271 onto main c745 (`codex/d133-refresh-271-20261129`)
 
 | File | Change | Intent |
@@ -20,6 +26,10 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 | --- | --- | --- |
 | `src/app/dashboard/projects/schedule/client-page.tsx` | Manhours KPI sublabel ~L932 | Person-days of labour; crew note via `title` |
 | `src/app/dashboard/projects/schedule/schedule-control-palette.test.tsx` | KPI copy regression | A061 |
+
+## 2026-11-29 — D133 refresh PR #280 onto main c745 (`codex/d133-refresh-280-20261129`)
+
+**Checks:** pending R1.
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 

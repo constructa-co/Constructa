@@ -22,6 +22,7 @@ import {
 } from "./actions";
 import { Plus, Trash2, Check, Star, Loader2, ClipboardList, FileDown } from "lucide-react";
 import BuildUpPanel from "./build-up-panel";
+import WasteReport from "./waste-report";
 import VisionTakeoff from "@/app/dashboard/foundations/vision-takeoff";
 import BoQImport from "./boq-import";
 import { exportBoQToExcel } from "./boq-excel-export";
@@ -2127,6 +2128,8 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                         );
                     })}
 
+                    {/* D134: internal material waste report; never part of client output. */}
+                    <WasteReport lines={lines} />
                 </>
             )}
         </div>

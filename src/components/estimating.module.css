@@ -143,7 +143,7 @@
 .resourceTable th { text-align: left; color: var(--resource-muted); background: #101813; font-size: 11px; letter-spacing: .04em; }
 .resourceTable :is(th, td) { padding: 10px 8px; border-bottom: 1px solid var(--resource-border); vertical-align: top; }
 .resourceTable :is(th, td):first-child { padding-left: 16px; }
-.resourceTable th:nth-child(3), .resourceTable th:nth-child(5), .resourceTable th:nth-child(6), .resourceTable th:nth-child(7) { text-align: right; }
+.resourceTable th:nth-child(3), .resourceTable th:nth-child(5), .resourceTable th:nth-child(6), .resourceTable th:nth-child(7), .resourceTable th:nth-child(8) { text-align: right; }
 .resourceDescription { min-width: 240px; width: 32%; }
 .resourcePanel .resourceTable :is(input, select) { min-height: 36px; width: 100%; min-width: 68px; border: 1px solid var(--resource-border); border-radius: 5px; padding: 6px; color: var(--resource-text); background: #0d1510; font-size: 16px; }
 .resourcePanel .resourceTable input[type="number"] { text-align: right; min-width: 92px; font-variant-numeric: tabular-nums; }

@@ -4,6 +4,12 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## 2026-11-30 — D146 bundle3 merge PR #316 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D144 PR #316 qualifications numbering entries | Changelog-only conflict |
+
 ## 2026-11-30 — D146 bundle3 merge PR #305 (changelog conflict)
 
 | File | Change | Intent |
@@ -78,6 +84,23 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 | `src/lib/client-boq-export.ts` | Forbidden margin scan on summary label col only (L1) | Legit descriptions with “Overhead …” |
 | `src/lib/client-boq-export.test.ts` | Positive + negative summary label scan | Regression |
 | `docs/help/import-reconciliation-client-boq-export.md` | Estimate’s contract sum wording (O2) | No publication gate |
+
+## D144 — 30 Nov 2026: ProposalDocumentView clarifications list offline (`codex/d134-qualifications-numbering-20261129`, PR316)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/proposal/proposal-document-view-clarifications.test.tsx` | (new) | HTML `ol[data-doc-clarifications]` items match stripped `clarificationPrintItems`; no duplicate leading ordinals in span text | View-layer gap beyond `proposal-document.test.ts` structure checks |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
+## 2026-11-29 — D134 clarifications and qualifications numbering (draft, R1 review)
+
+| File | Lines / area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/lib/proposal-document.ts` | `DocBlock`, `clarificationPrintItems`, `scopeSection` | `numberedList` block; heading `Clarifications and qualifications`; print-only renumber | Decision 4: qualifications share clarifications storage; cohort print has no BoQ refs |
+| `src/components/proposal/proposal-document-view.tsx` | `NumberedList`, `Block` switch | Render numbered clarifications in preview | Match canonical document |
+| `src/lib/pdf/proposal-brochure.ts` | `numberedList`, layout height | PDF numbered items | Preview/PDF parity |
+| `src/lib/proposal-document.test.ts` | new cases | Heading, numbering, BoQ absent | Focused regression |
+| `e2e/local-phase1/reader-styled.spec.ts` | scope part navigation test | Part label + heading + `data-doc-clarifications` | Align reader e2e with printed heading |
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 

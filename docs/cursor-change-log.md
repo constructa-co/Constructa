@@ -1,3 +1,9 @@
+## D147 — 1 Dec 2026: five-bundle integration check only — do not merge
+
+Normal merges from main `2d7b8c4a`: marketing #330 `52ca172f` → estimating #329 `7a25e331` → programme/documents #331 `eea90b8c` → admin #332 `72c04d5d` → plans/unpublished writing #333 `a032a5a7`. This is one checking candidate, never merged as-is; every original PR still needs Rob's actual approval.
+
+Kept #322 phone/dialog/accessibility/limits and #324's classifier by retaining the newer #329 intake blobs rather than the older programme carrier copies. Kept #317 internal-waste protection with #327's client-reference allowlist, #316 numbering, programme costs, safe exports, marketing copy/layout and all changelog entries. Removed one stray merge-label SHA suffix in this log; no product source changed by this packaging commit. #306 remains held/excluded; #307 is the carrier. Narrow invited cohort remains without client-BoQ import. Hosted writes, SQL, settings, publication and production holds remain. The #317 migration source triggers disposable CI replay only, not any hosted apply.
+
 ## D145 — 30 Nov 2026: bundle 2 integration branch (client bills and estimating; not for merge)
 
 Local integration of held drafts on main `2d7b8c4a` so CI runs on the combined code. Normal `--no-ff` merges keep every original commit, in this order: #320 `0a8d12ed` → #321 `88e76b1f` → #322 `b6e6f168` (one stack) → #324 `98bb7cb4` → #325 `ee408a02` → #317 `34add99c`. The only conflicts were in this change log, resolved by keeping every entry from both sides. `boq-import-action.ts` (#320 stack + #324 classifier), `advanced-estimate.tsx` (#325 + #317 waste report) and `estimating.module.css` (#317) merged automatically and equal the sum of their sources. #317 carries its own held migration `20261129120000_d134_material_waste_pct.sql`; nothing here applies it. No new feature, source edit or test change.
@@ -305,7 +311,6 @@ Copy only. Two cohort-visible lines referred to features the cohort profile swit
 | `types.ts`, `domain.ts`, `estimating.module.css` | Optional field; column alignment | No behaviour change without waste |
 | `docs/delivery/2026-11-29/d133-release-order-plan.md` | Copy of #300 (`be1e04ae`) plus stage 8 | Migration before code; Markdown only |
 | Tests: `material-waste*.test.ts`, `waste-save.test.ts`, `build-up-waste.test.tsx`, `waste-report.test.tsx`, `review-editable.test.ts` | New/extended | Blank/0, multiple materials, penny rounding, non-material unchanged, reload without double count, totals, client output unchanged |
-74c34f77a8a389a3fd054bba1ebc44e8
 ## 2026-11-30 — D146 bundle3 merge PR #316 (changelog conflict)
 
 | File | Change | Intent |

@@ -4,6 +4,12 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## 2026-11-30 — D145 bundle1 merge PR #326 (conflict resolution)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D142 A085 entry below prior bundle entries | Changelog-only conflict |
+
 ## 2026-11-30 — D145 bundle1 merge PR #302 (conflict resolution)
 
 | File | Change | Intent |
@@ -66,6 +72,14 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 **Checks:** `npm run build`, `npx tsc --noEmit`, vitest product-screenshots + phase-one; Playwright before/after metrics (hosted vs local synthetic).
 
 **Evidence (PR269 review):** `docs/evidence/d115-product-spacing/` — lossless before/after PNG comparisons at 375 and 1440, metrics JSON, `README.md`.
+
+## D142 — 30 Nov 2026: home journey links to product review guide (A085)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/marketing/phase-one.tsx` | `Journey` section | textLink to `/features#product-review-guide` after the four steps | Truthful marketing path to proposal workflow detail without duplicating the guide on home |
+| `src/components/marketing/phase-one.test.tsx` | home journey test | Expect anchor link; guide section id still absent | A085 navigation regression |
+| `src/components/marketing/product-review-guide.test.tsx` | home isolation test | Home may link to guide; embedded guide markup still forbidden | Preserve single guide instance on product |
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 

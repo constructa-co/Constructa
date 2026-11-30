@@ -4,6 +4,28 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## 2026-11-30 — D146 bundle4 merge PR #308 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Retained D130 Growth + D129 reports truth entries | Changelog-only conflict |
+
+## 2026-11-28 — D130 admin Growth tab period/funnel truth (N5.1 residual)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/admin/tabs/growth-tab.tsx` | 30d partial funnel uses `dailySignups` sum; lifetime funnel labels; prior-week unavailable without series; drop lifetime→period proposal % | Honest Growth tab labels without mislabelled month-as-30d |
+| `src/app/admin/revenue.test.tsx` | GrowthTab render regression | Lock D130 funnel/30d labelling |
+
+## 2026-11-29 — D133 refresh PR #290 onto main c745 (`codex/d133-refresh-290-20261129`)
+
+## 2026-11-28 — D129 admin report period-activity truth (N5.1 residual)
+
+| File | Lines (approx) | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/admin/tabs/reports-tab.tsx` | daily/weekly/annual generators | Remove `/30`, `/4`, `/52` lifetime→period fabrications; label Unavailable; drop PMF/margin-target narrative | Honest admin emailed reports without inferred daily/weekly activity |
+| `src/app/admin/revenue.test.tsx` | report truth describe | Assert no fabricated period splits; annual has no PMF copy | Lock D129 behaviour in existing Vitest suite |
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

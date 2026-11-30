@@ -143,8 +143,16 @@ describe("a proposal priced from the client's own bill keeps the client's item r
 
     it("draws the reference on the client portal and the contractor's preview", () => {
         const html = renderToStaticMarkup(createElement(ProposalDocumentView, { doc: buildProposalDocument(buildProposalPublicationSnapshot(clientBill())) }));
-        const refs = [...html.matchAll(/<span[^>]*data-doc-item-ref[^>]*>([^<]*)<\/span>([^<]*)/g)].map((match) => [match[1], match[2]]);
+        const refs = [...html.matchAll(/<span[^>]*data-doc-item-ref[^>]*>([^<]*)<\/span>([^<]*)/g)].map((match) => [match[1], match[2].trim()]);
         expect(refs).toEqual([["1.1", "Excavate and cart away"], ["1.2", "Hardcore bed 150mm"], ["1.3", "Contingency"]]);
+        // The line's own text keeps a space between reference and description, so a copied line or a
+        // screen reader gives "1.1 Excavate…", not "1.1Excavate…" (D144 browser check of 72529c15).
+        const lineText = [...html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)]
+            .map((match) => match[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&"))
+            .filter((line) => /^1\.\d/.test(line));
+        expect(lineText.map((line) => line.slice(0, line.indexOf("£") < 0 ? undefined : line.indexOf("£")))).toEqual([
+            "1.1 Excavate and cart away125 m3", "1.2 Hardcore bed 150mm80 m2", "1.3 Contingency",
+        ]);
 
         const older = renderToStaticMarkup(createElement(ProposalDocumentView, {
             doc: buildProposalDocument(issuedAt(buildProposalPublicationSnapshot(clientBill()), 6)),

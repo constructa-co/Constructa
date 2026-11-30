@@ -12,6 +12,8 @@ When a contractor prices a client's own bill of quantities, the proposal, the cl
 
 Figures, the money rule, ordinary estimates, schema, SQL, AI and settings are unchanged. No hosted, database or browser run.
 
+D144 fix: the local browser check (Edge 158) showed the web view's line text as "1.1Excavate and cart away" when copied or read aloud: the gap was margin only. `proposal-document-view.tsx` now puts a real space after the reference (`mr-2` → `mr-1`), and the view test checks the line text.
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.

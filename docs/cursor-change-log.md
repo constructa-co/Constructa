@@ -11,6 +11,12 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## 2026-11-30 — D146 bundle1 merge PR #328 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D145 bundle receipts; appended D143 A085 guide link entry | Changelog-only conflict |
+
 ## 2026-11-30 — D145 bundle1 merge PR #323 (conflict resolution)
 
 | File | Change | Intent |
@@ -115,6 +121,14 @@ Copy only. Two cohort-visible lines referred to features the cohort profile swit
 | --- | --- | --- | --- |
 | `src/components/marketing/newsletter-signup.tsx` | enabled ConvertKit branch | `founding-cohort-apply.module.css` `.input` / `.submit` + phase-one section shell | Same charcoal/green primary as apply when list is explicitly enabled |
 | `src/components/marketing/landing-apply-intake.test.tsx` | enabled env case | Assert `submit` / `input` module classes on gated form | Bounded A001 regression; no gate or endpoint change |
+
+## D143 — 30 Nov 2026: guide articles link to product review checklist (A085)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/marketing/guide-article-view.tsx` | article footer nav | Link to `/features#product-review-guide` | Guides referenced the checklist but offered no route to it (unlike held PR #326 home journey link) |
+| `src/lib/marketing-guides.ts` | `review-brief-and-price` intro | Point readers at the footer link | Align copy with Product nav destination without duplicating guide markup |
+| `src/app/guides/guides-routes.test.tsx` | article render test | Expect product-review anchor on every article | Bounded A085 navigation regression |
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 

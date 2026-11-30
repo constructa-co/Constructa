@@ -4,6 +4,14 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## D142 — 30 Nov 2026: home journey links to product review guide (A085)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/marketing/phase-one.tsx` | `Journey` section | textLink to `/features#product-review-guide` after the four steps | Truthful marketing path to proposal workflow detail without duplicating the guide on home |
+| `src/components/marketing/phase-one.test.tsx` | home journey test | Expect anchor link; guide section id still absent | A085 navigation regression |
+| `src/components/marketing/product-review-guide.test.tsx` | home isolation test | Home may link to guide; embedded guide markup still forbidden | Preserve single guide instance on product |
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

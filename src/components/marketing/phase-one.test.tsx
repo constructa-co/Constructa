@@ -152,6 +152,9 @@ describe('phase-one marketing integration', () => {
     expect(html).toContain('Apply to the founding cohort');
     expect(html).toContain('Founding cohort planned for 7 December 2026, subject to release approval.');
     expect(html).toContain('id="how-it-works"');
+    expect(html).toContain('href="/features#product-review-guide"');
+    expect(html).toContain('What to add, what you get and what to check before sharing');
+    expect(html).not.toContain('id="product-review-guide"');
     expect(html).toContain('id="questions"');
     expect(html).toContain('id="marketing-content"');
     expect(html).toContain('Illustrative example');

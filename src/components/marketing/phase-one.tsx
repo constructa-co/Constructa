@@ -101,6 +101,11 @@ function Journey() {
           <h3>{stage.title}</h3><p>{stage.description}</p><small>{stage.detail}</small>
         </li>)}
       </ol>
+      <p>
+        <Link className={ui.textLink} href="/features#product-review-guide">
+          What to add, what you get and what to check before sharing <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </p>
     </section>
   );
 }

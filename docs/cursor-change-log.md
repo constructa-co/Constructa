@@ -4,6 +4,14 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## D143 — 30 Nov 2026: guide articles link to product review checklist (A085)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/marketing/guide-article-view.tsx` | article footer nav | Link to `/features#product-review-guide` | Guides referenced the checklist but offered no route to it (unlike held PR #326 home journey link) |
+| `src/lib/marketing-guides.ts` | `review-brief-and-price` intro | Point readers at the footer link | Align copy with Product nav destination without duplicating guide markup |
+| `src/app/guides/guides-routes.test.tsx` | article render test | Expect product-review anchor on every article | Bounded A085 navigation regression |
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

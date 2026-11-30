@@ -1,3 +1,10 @@
+## D144 — 30 Nov 2026: BoQ import dialog offline a11y + Escape guard (`codex/d140-boq-dialog-phone-a11y-20261130`, PR322)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/dashboard/projects/costs/boq-import-dialog-a11y.test.tsx` | (new) | Modal `role`/`aria-*` wiring via element tree; Escape calls `onClose` when idle; Escape blocked when `stateRef` is `importing` | Close offline gap left by Playwright-only #322 coverage |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
 ## D140 R1 — 30 Nov 2026: overflow walker sr-only exclusion + thead opacity predicate (`boq-intake.spec.ts`)
 
 | File | Area | Change | Intent |

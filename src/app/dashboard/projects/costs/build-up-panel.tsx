@@ -11,6 +11,7 @@ import {
 } from "./actions";
 import type { EstimateLine, EstimateLineComponent, LabourRate, RateBuildup, CostLibraryItem } from "./types";
 import ui from "@/components/estimating.module.css";
+import { buildUpCost, isMaterialResource, isWastePercentage, resourceBaseCost, resourceWasteAllowance, resourceWastePct } from "@/lib/material-waste";
 
 const PLANT_RATES = [
     { name: "5t excavator (day)", rate: 380, unit: "day" },
@@ -28,9 +29,9 @@ const PLANT_RATES = [
 const COMP_UNITS = ["m", "m\u00B2", "m\u00B3", "nr", "item", "day", "hr", "week", "tonne", "kg"];
 const COMPONENT_TYPES = ["material", "labour", "plant", "consumable", "temp_works", "subcontract", "consultancy"];
 type ResourceDraft = { token: number; context: string; type: string; description: string; quantity: string; unit: string; rate: string; hours: string; basis: "total" | "per-unit"; pricedQuantity: number; pricedUnit: string };
-type ResourceNumberField = "unit_rate" | "quantity" | "manhours_per_unit";
+type ResourceNumberField = "unit_rate" | "quantity" | "manhours_per_unit" | "waste_pct";
 type NumberDraft = { token: number; context: string; id: string; field: ResourceNumberField | "description"; value: string };
-const RESOURCE_NUMBER_LABELS = { unit_rate: "rate", quantity: "quantity", manhours_per_unit: "hours" };
+const RESOURCE_NUMBER_LABELS = { unit_rate: "rate", quantity: "quantity", manhours_per_unit: "hours", waste_pct: "waste %" };
 
 function isFreeformResource(type: string) {
     return type === "subcontract" || type === "consultancy" || type === "temp_works";
@@ -41,6 +42,8 @@ function resourceNameLabel(type: string) {
 }
 
 function validResourceNumber(component: EstimateLineComponent, field: ResourceNumberField, value: number) {
+    // Waste is a 0-100 percentage on material resources only (D134).
+    if (field === "waste_pct") return isMaterialResource(component) && isWastePercentage(value);
     const updated = { ...component, [field]: value };
     return Number.isFinite(updated.quantity * updated.unit_rate) && Number.isFinite(updated.quantity * updated.manhours_per_unit);
 }
@@ -202,7 +205,8 @@ export default function BuildUpPanel({
             .filter(p => !PLANT_RATES.some(pr => pr.name === p.name))
     ];
 
-    const componentTotal = components.reduce((s, c) => s + c.quantity * c.unit_rate, 0);
+    // Each material's waste allowance is added once, here; stored resource totals stay base cost.
+    const componentTotal = buildUpCost(components);
     const ratePerUnit = line.quantity > 0 ? componentTotal / line.quantity : 0;
     const resourceSnapshot = JSON.stringify({ quantity: line.quantity, rate: ratePerUnit });
     const basisSnapshot = JSON.stringify({ id: line.id, quantity: line.quantity, unit: line.unit, components });
@@ -231,7 +235,7 @@ export default function BuildUpPanel({
         .reduce((s, c) => s + c.quantity * c.manhours_per_unit, 0);
 
     const notifyParent = (updatedComponents: EstimateLineComponent[]) => {
-        const total = updatedComponents.reduce((s, c) => s + c.quantity * c.unit_rate, 0);
+        const total = buildUpCost(updatedComponents);
         const rate = line.quantity > 0 ? total / line.quantity : 0;
         onComponentsChanged(line.id, updatedComponents, rate);
     };
@@ -416,7 +420,8 @@ export default function BuildUpPanel({
         </div>;
     };
 
-    const handleUpdate = (compId: string, updates: Partial<EstimateLineComponent>) => {
+    // Waste % is saved only through its reviewed number draft, never through this immediate path.
+    const handleUpdate = (compId: string, updates: Partial<Omit<EstimateLineComponent, "waste_pct">>) => {
         if (numberDraftRef.current || resourceDraftRef.current || librarySavingRef.current || saveBlocked || priceSavePending || resourceUncertainRef.current) return;
         const previous = componentsRef.current;
         if (!previous.some(component => component.id === compId)) return;
@@ -481,8 +486,9 @@ export default function BuildUpPanel({
         const submitted = componentsRef.current.map(c => ({
             type: c.component_type, description: c.description, quantity: c.quantity,
             unit: c.unit, unit_rate: c.unit_rate, manhours_per_unit: c.manhours_per_unit,
+            ...(resourceWastePct(c) > 0 ? { waste_pct: resourceWastePct(c) } : {}),
         }));
-        const submittedRate = line.quantity > 0 ? submitted.reduce((sum, c) => sum + c.quantity * c.unit_rate, 0) / line.quantity : 0;
+        const submittedRate = line.quantity > 0 ? buildUpCost(submitted.map(c => ({ component_type: c.type, quantity: c.quantity, unit_rate: c.unit_rate, waste_pct: c.waste_pct }))) / line.quantity : 0;
         const totalMph = submitted
             .filter((c) => c.type === "labour")
             .reduce((s, c) => s + c.manhours_per_unit, 0);
@@ -524,6 +530,8 @@ export default function BuildUpPanel({
         if (fresh.context !== review.context || !rb || JSON.stringify(rb) !== review.source) return;
         const comp = rb.components[index];
         if (!comp || ![comp.quantity, comp.unit_rate, comp.manhours_per_unit].every(Number.isFinite)) return;
+        const libraryWaste = comp.waste_pct === undefined ? 0 : comp.waste_pct;
+        if (!isWastePercentage(libraryWaste) || (libraryWaste > 0 && comp.type !== "material")) return;
         // Consume this review before starting the single insert; never replay a lost acknowledgement.
         libraryReviewRef.current = null;
         saveResources(async () => {
@@ -535,6 +543,7 @@ export default function BuildUpPanel({
                 unit_rate: comp.unit_rate,
                 manhours_per_unit: comp.manhours_per_unit,
                 sort_order: componentsRef.current.length,
+                ...(libraryWaste > 0 ? { waste_pct: libraryWaste } : {}),
             });
             if (!result || result.estimate_line_id !== line.id || !result.id) throw new Error("Library resource addition not confirmed");
             if (!libraryActiveRef.current || latestLibrary.current.context !== review.context) throw new Error("Library resource context changed before confirmation");
@@ -611,7 +620,7 @@ export default function BuildUpPanel({
                         <ol>
                             {reviewedLibrarySource.components.map((comp, index) => <li key={index}>
                                 <strong>{comp.description || "Unnamed resource"}</strong> ({comp.type})
-                                <p>Total quantity: {Number.isFinite(comp.quantity) ? comp.quantity : "Unavailable"} {comp.unit}. Resource rate: {Number.isFinite(comp.unit_rate) ? comp.unit_rate : "Unavailable"} per {comp.unit}. Hours per resource unit: {Number.isFinite(comp.manhours_per_unit) ? comp.manhours_per_unit : "Unavailable"}.</p>
+                                <p>Total quantity: {Number.isFinite(comp.quantity) ? comp.quantity : "Unavailable"} {comp.unit}. Resource rate: {Number.isFinite(comp.unit_rate) ? comp.unit_rate : "Unavailable"} per {comp.unit}. Hours per resource unit: {Number.isFinite(comp.manhours_per_unit) ? comp.manhours_per_unit : "Unavailable"}.{comp.waste_pct !== undefined && comp.waste_pct !== 0 ? ` Waste: ${comp.waste_pct}%.` : ""}</p>
                                 <button type="button" aria-label={`Add reviewed resource ${index + 1}: ${comp.description || "Unnamed resource"}`}
                                     disabled={reviewBlocked || !!resourceDraft || !!numberDraft || ![comp.quantity, comp.unit_rate, comp.manhours_per_unit].every(Number.isFinite)}
                                     onClick={() => handleAddReviewedResource(index)}>Add this resource</button>
@@ -640,6 +649,7 @@ export default function BuildUpPanel({
                             <th scope="col">{showPerUnit ? `Quantity per 1 ${line.unit}` : "Total quantity"}</th>
                             <th scope="col">Unit</th>
                             <th scope="col">Resource rate</th>
+                            <th scope="col">Waste % (materials)</th>
                             <th scope="col">Hours / resource unit</th>
                             <th scope="col">Resource total</th>
                             <th scope="col"><span className="sr-only">Remove</span></th>
@@ -981,6 +991,26 @@ export default function BuildUpPanel({
 
                             </td>
                             <td>
+                            {/* D134: waste % on material resources only; blank is 0. Internal, never a client line. */}
+                            {isMaterialResource(comp) ? (
+                                <>
+                                    <input
+                                        type="number" min="0" max="100" step="any"
+                                        className="w-16 text-right text-xs border border-gray-200 rounded px-1 py-0.5 bg-white text-gray-900"
+                                        aria-label={`Waste percentage: ${comp.description || "material"}`}
+                                        placeholder="0"
+                                        value={numberDraft?.id === comp.id && numberDraft.field === "waste_pct" ? numberDraft.value : (resourceWastePct(comp) || "")}
+                                        disabled={!!numberDraft && (numberDraft.id !== comp.id || numberDraft.field !== "waste_pct") || reviewBlocked}
+                                        aria-invalid={numberDraft?.id === comp.id && numberDraft.field === "waste_pct" && (numberDraftValue === null || !isWastePercentage(numberDraftValue))}
+                                        onChange={(e) => editResourceNumber(comp.id, e.target.value, "waste_pct")}
+                                    />
+                                    {numberDraft?.id === comp.id && numberDraft.field === "waste_pct" && numberDraftValue !== null && !isWastePercentage(numberDraftValue) && <p role="alert">Enter waste between 0 and 100, to no more than two decimal places.</p>}
+                                    {numberDraftControls(comp, "waste_pct")}
+                                </>
+                            ) : <span className="sr-only">Not applicable</span>}
+
+                            </td>
+                            <td>
                             {/* Manhours (labour only) */}
                             {comp.component_type === "labour" && (
                                 <div className="flex flex-col items-end">
@@ -1003,8 +1033,11 @@ export default function BuildUpPanel({
                             <td className={ui.resourceNumeric}>
                             {/* Total */}
                             <span className="w-20 text-right text-xs font-medium text-gray-700">
-                                {formatGBP(comp.quantity * comp.unit_rate)}
+                                {formatGBP(resourceBaseCost(comp))}
                             </span>
+                            {resourceWasteAllowance(comp) !== 0 && <span className="block text-xs" data-waste-allowance={comp.id}>
+                                + {formatGBP(resourceWasteAllowance(comp))} waste
+                            </span>}
 
                             </td>
                             <td>
@@ -1074,6 +1107,11 @@ export default function BuildUpPanel({
             {components.length > 0 && (
                 <p className={ui.resourceNote}>
                     Resource changes update the build-up, not the line price. Apply rate when you want to update the line price.
+                </p>
+            )}
+            {components.some(isMaterialResource) && (
+                <p className={ui.resourceNote} data-waste-note>
+                    Waste % applies to material resources only. It is added to that material&apos;s cost once, inside this build-up, and reaches the line price only when you Apply rate. The measured quantity and other resources are unchanged. It is internal: the client never sees it as its own line.
                 </p>
             )}
             {applyStatus === "error" && (

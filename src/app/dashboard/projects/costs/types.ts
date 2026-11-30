@@ -10,6 +10,8 @@ export interface EstimateLineComponent {
     manhours_per_unit: number;
     total_manhours: number;
     sort_order: number;
+    /** D134: waste % on a material resource (0 = none). Internal; read as 0 when absent. */
+    waste_pct?: number | null;
 }
 
 export interface EstimateLine {
@@ -73,6 +75,6 @@ export interface RateBuildup {
     unit: string;
     built_up_rate: number;
     trade_section: string;
-    components: { type: string; description: string; quantity: number; unit: string; unit_rate: number; manhours_per_unit: number }[];
+    components: { type: string; description: string; quantity: number; unit: string; unit_rate: number; manhours_per_unit: number; waste_pct?: number }[];
     total_manhours_per_unit: number;
 }

@@ -4,6 +4,14 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## 2026-11-29 — D133 refresh PR #278 onto main c745 (`codex/d133-refresh-278-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/programme-costs.ts` + costs panel/actions | from PR #278 | Programme-driven costs |
+| `docs/cursor-change-log.md` | D133 receipt | Original branch had no isolated changelog hunk for this slice |
+
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

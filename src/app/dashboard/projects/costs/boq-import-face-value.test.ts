@@ -20,15 +20,25 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const PROJECT_ID = "11111111-1111-4111-8111-111111111111";
 
-/** Records what the import writes; every write succeeds. */
+/**
+ * Records what the import writes; every write succeeds. An awaited
+ * estimate_lines insert answers with one saved row id per inserted line, as
+ * PostgREST does for `.insert(rows).select("id")`; other awaited writes
+ * return no rows.
+ */
 function recordingDb() {
     const estimates: Record<string, unknown>[] = [];
     const lines: Record<string, unknown>[] = [];
     const from = (table: string) => {
+        let savedIds: { id: string }[] | null = null;
         const builder: Record<string, unknown> = {
             insert: (rows: unknown) => {
                 if (table === "estimates") estimates.push(rows as Record<string, unknown>);
-                if (table === "estimate_lines") lines.push(...(rows as Record<string, unknown>[]));
+                if (table === "estimate_lines") {
+                    const inserted = rows as Record<string, unknown>[];
+                    savedIds = inserted.map((_, index) => ({ id: `saved-line-${lines.length + index + 1}` }));
+                    lines.push(...inserted);
+                }
                 return builder;
             },
             update: () => builder,
@@ -36,7 +46,7 @@ function recordingDb() {
             eq: () => builder,
             neq: () => builder,
             single: async () => ({ data: table === "estimates" ? { id: "estimate-1" } : { status: "Estimating" }, error: null }),
-            then: (resolve: (v: unknown) => unknown) => Promise.resolve(resolve({ data: null, error: null })),
+            then: (resolve: (v: unknown) => unknown) => Promise.resolve(resolve({ data: savedIds, error: null })),
         };
         return builder;
     };

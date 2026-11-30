@@ -1,3 +1,10 @@
+## D144 — 30 Nov 2026: PhaseOneHome newsletter composition offline (`codex/d141-newsletter-primary-a001-20261130`, PR323)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/marketing/phase-one-newsletter-home.test.tsx` | (new) | Enabled gate on real `PhaseOneHome`: `data-newsletter-signup-form`, ConvertKit action, cohort primary submit; preview `VERCEL_ENV` still suppresses `<form>` | Close gap where only isolated `NewsletterSignup` was tested |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.

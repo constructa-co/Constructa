@@ -1,3 +1,14 @@
+## D141 — 30 Nov 2026: client BoQ provisional and PC sums keep face value (A085)
+
+Imported client BoQ rows were all stored as `line_type: "general"`. A row the client's bill words as a provisional or PC sum was therefore marked up by the import's 10% overhead and 15% profit. The proposal showed it as priced work, and a client-BoQ estimate offers no line-type control to correct it. Rows with explicit wording now keep the face-value type the existing proposal path (#198) already carries unmarked, in its own "Provisional sums" / "Prime cost sums" block. Contractor-priced items against a sum (profit, overheads, attendance, %, dayworks) and totals, collections and exclusions stay general. Anything uncertain behaves as before. No schema, SQL, AI, settings or pricing-default change.
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/estimate-line-type.ts` | `faceValueLineTypeForClientBoQRow` | Conservative wording/section classifier; null keeps "general" |
+| `src/app/dashboard/projects/costs/boq-import-action.ts` | Use classifier for `line_type` | Imported allowances are not marked up |
+| `src/lib/estimate-line-type.test.ts` | 40 classifier cases | Positives, contractor-priced and non-sum negatives, sections |
+| `src/app/dashboard/projects/costs/boq-import-face-value.test.ts` | Import → contract sum → snapshot → document | £21,505 before vs £19,650 after; allowances at face value |
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.

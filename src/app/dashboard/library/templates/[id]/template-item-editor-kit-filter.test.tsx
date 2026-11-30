@@ -263,3 +263,22 @@ describe("TemplateItemEditor kit library filter (ROB1142)", () => {
         expect(dispatchFilterKey(input, "ArrowDown")).not.toHaveBeenCalled();
     });
 });
+
+// D148 (A085 P3 placeholder-label limit): each control has a real accessible name, not just a placeholder.
+describe("TemplateItemEditor accessible names (D148, A085)", () => {
+    it("labels the library select and the quantity through htmlFor/id, and names the filter field", async () => {
+        const { tree } = renderEditor();
+        const { SelectTrigger } = await import("@/components/ui/select");
+        const { Label } = await import("@/components/ui/label");
+        const { Input } = await import("@/components/ui/input");
+        const labelFor = (text: string) => tree.find(e => e.type === Label && e.props.children === text)?.props.htmlFor;
+        const trigger = tree.find(e => e.type === SelectTrigger)!;
+        const quantity = tree.find(e => e.type === Input && e.props.type === "number")!;
+        expect(labelFor("Library Item")).toBe("kit-library-item-tpl-1");
+        expect(trigger.props.id).toBe("kit-library-item-tpl-1");
+        expect(labelFor("Standard Quantity")).toBe("kit-standard-quantity-tpl-1");
+        expect(quantity.props.id).toBe("kit-standard-quantity-tpl-1");
+        expect(filterInput(tree).props["aria-label"]).toBe("Filter library items by description or category");
+        expect(filterInput(tree).props.placeholder).toBe("Filter...");
+    });
+});

@@ -116,13 +116,14 @@ describe("RateOverrideItem Reset outcomes", () => {
         expect(deleteRateOverrideAction).toHaveBeenCalledTimes(1);
     });
 
-    it("a refused Reset keeps the entry with the existing failure message (unchanged)", async () => {
+    it("a refused Reset keeps the entry and says why, using the server's own reason (D148, A085)", async () => {
         vi.mocked(deleteRateOverrideAction).mockResolvedValue({ error: "permission denied" } as never);
         const els = render();
         await (resetButton(els).props.onClick as () => Promise<void>)();
         expect(current.slots[1]).toBe("35");
-        expect(toast.error).toHaveBeenCalledWith("Failed to reset rate");
+        expect(toast.error).toHaveBeenCalledWith("Couldn't reset to the benchmark rate: permission denied");
         expect(toast.success).not.toHaveBeenCalled();
+        expect(current.slots[3]).toBe(false);
     });
 
     it("a confirmed Reset still shows success and returns the entry to the benchmark (unchanged)", async () => {
@@ -131,5 +132,59 @@ describe("RateOverrideItem Reset outcomes", () => {
         await (resetButton(els).props.onClick as () => Promise<void>)();
         expect(current.slots[1]).toBe("30");
         expect(toast.success).toHaveBeenCalledWith("Rate reset to benchmark");
+    });
+});
+
+// D148 (A085 remaining limits): explicit-confirmation Save and Reset, one Reset at a time, named controls.
+// useState slots: 0 editing, 1 rateInput, 2 saving, 3 resetting.
+describe("RateOverrideItem confirmation, single Reset and accessible names (D148, A085)", () => {
+    it.each([undefined, null, {}, { success: false }, { ok: true }])("a Save answered with %j is not reported as saved", async (answer) => {
+        vi.mocked(upsertRateOverrideAction).mockResolvedValue(answer as never);
+        const els = render([[0, true], [1, "42.5"]]);
+        await (saveButton(els).props.onClick as () => Promise<void>)();
+        expect(state()).toEqual({ editing: true, rateInput: "42.5", saving: false });
+        expect(toast.success).not.toHaveBeenCalled();
+        expect(String(vi.mocked(toast.error).mock.calls[0][0])).toMatch(/couldn.t confirm your rate was saved/i);
+    });
+
+    it.each([undefined, null, {}, { success: false }])("a Reset answered with %j is not reported as reset", async (answer) => {
+        vi.mocked(deleteRateOverrideAction).mockResolvedValue(answer as never);
+        const els = render();
+        await (resetButton(els).props.onClick as () => Promise<void>)();
+        expect(current.slots[1]).toBe("35");
+        expect(toast.success).not.toHaveBeenCalled();
+        expect(String(vi.mocked(toast.error).mock.calls[0][0])).toMatch(/couldn.t confirm the rate was reset/i);
+        expect(current.slots[3]).toBe(false);
+    });
+
+    it("a second Reset while the first is still in flight sends nothing, and the button is disabled", async () => {
+        let finish: (value: { success: true }) => void = () => {};
+        vi.mocked(deleteRateOverrideAction).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+        const first = (resetButton(render()).props.onClick as () => Promise<void>)();
+        expect(current.slots[3]).toBe(true);
+        current.cursor = 0;
+        const again = nodes((RateOverrideItem as (p: { item: typeof item }) => unknown)({ item }));
+        expect(resetButton(again).props.disabled).toBe(true);
+        await (resetButton(again).props.onClick as () => Promise<void>)();
+        expect(deleteRateOverrideAction).toHaveBeenCalledTimes(1);
+        finish({ success: true });
+        await first;
+        expect(current.slots[3]).toBe(false);
+        expect(toast.success).toHaveBeenCalledTimes(1);
+    });
+
+    it("names the rate field and every icon-only button, and shows the row's actions on keyboard focus", () => {
+        const editing = render([[0, true], [1, "42.5"]]);
+        const labels = editing.map(e => e.props["aria-label"]).filter(Boolean);
+        expect(labels).toEqual([
+            "Your rate for Excavate trench, in pounds per m3",
+            "Save your rate for Excavate trench",
+            "Cancel editing the rate for Excavate trench",
+        ]);
+        const idle = render();
+        expect(resetButton(idle).props["aria-label"]).toBe("Reset Excavate trench to the benchmark rate");
+        const actions = idle.find(e => typeof e.props.className === "string" && (e.props.className as string).includes("group-hover:opacity-100"))!;
+        expect(actions.props.className).toContain("group-focus-within:opacity-100");
+        expect(actions.props.className).toContain("focus-within:opacity-100");
     });
 });

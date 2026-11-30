@@ -4,6 +4,12 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## 2026-11-29 — D134 cohort scope statement (docs only)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/delivery/2026-11-29/d134-cohort-scope.md` | New | Plain statement of what the 7 Dec cohort gets, what is held or decided but not on main, and what it does not get (hire Gantt, off-hire reminders, client risk register, Rev04-equivalence claim) |
+
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
 | File | Change | Intent |

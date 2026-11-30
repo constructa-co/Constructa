@@ -40,9 +40,16 @@ function clientBill(overrides: Partial<ProposalPublicationEstimateInput> = {}): 
     };
 }
 
+/** A copy without the client reference. */
+function dropRef<T extends { client_ref?: unknown }>(value: T): T {
+    const copy = { ...value };
+    delete copy.client_ref;
+    return copy;
+}
+
 const withoutRefs = (input: BuildProposalPublicationInput): BuildProposalPublicationInput => ({
     ...input,
-    estimate: { ...input.estimate, estimate_lines: input.estimate.estimate_lines.map(({ client_ref: _ref, ...line }) => line) },
+    estimate: { ...input.estimate, estimate_lines: input.estimate.estimate_lines.map(dropRef) },
 });
 
 const issuedAt = (snapshot: ProposalPublicationSnapshot, version: ProposalPublicationSnapshot["document_presentation_version"]) =>
@@ -83,7 +90,7 @@ describe("a proposal priced from the client's own bill keeps the client's item r
         const plain = buildProposalPublicationSnapshot(withoutRefs(clientBill()));
         expect(snapshot.commercial.contract_sum_ex_vat).toBe(plain.commercial.contract_sum_ex_vat);
         expect(snapshot.commercial.contract_sum_ex_vat).toBe(20_180);
-        expect(snapshot.commercial.fee_items.map(({ client_ref: _ref, ...item }) => item)).toEqual(plain.commercial.fee_items);
+        expect(snapshot.commercial.fee_items.map(dropRef)).toEqual(plain.commercial.fee_items);
     });
 
     it("gives no reference to a contractor's own estimate, nor to the preliminaries the proposal adds", () => {

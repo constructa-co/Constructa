@@ -4,6 +4,12 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## 2026-11-30 — D146 bundle3 merge PR #305 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Inserted D133 #277 / D121 client BoQ export entries | Changelog-only conflict |
+
 ## 2026-11-30 — D146 bundle3 merge PR #311 (changelog conflict)
 
 | File | Change | Intent |
@@ -57,6 +63,21 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 | `src/lib/boq-local-regression.synth.test.ts` | Known digest pin + thin/wrong negatives | CI controls |
 | `src/lib/__fixtures__/boq-local-manifest.synth.example.json` | Full numeric fields | Example matches contract |
 | `docs/delivery/2026-11-28/d122-local-boq-regression-manifest-contract.md` | Required FILE fields + codes | R1 contract |
+
+## 2026-11-29 — D133 refresh PR #277 onto main c745 (`codex/d133-refresh-277-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| Client-safe BoQ export paths | from PR #277 | Explicit file carry |
+| `docs/cursor-change-log.md` | receipt | D133 |
+
+## 2026-11-28 — D121 R1 follow-ups L1/O2 (PR 277)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/client-boq-export.ts` | Forbidden margin scan on summary label col only (L1) | Legit descriptions with “Overhead …” |
+| `src/lib/client-boq-export.test.ts` | Positive + negative summary label scan | Regression |
+| `docs/help/import-reconciliation-client-boq-export.md` | Estimate’s contract sum wording (O2) | No publication gate |
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 

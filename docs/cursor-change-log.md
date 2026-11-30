@@ -4,6 +4,12 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 
 # Cursor change log
 
+## 2026-11-30 — D145 bundle1 merge PR #318 (conflict resolution)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Inserted D135 cohort copy entry after D142 block | Changelog-only conflict |
+
 ## 2026-11-30 — D145 bundle1 merge PR #326 (conflict resolution)
 
 | File | Change | Intent |
@@ -80,6 +86,15 @@ Merged authorised main c0fecaab into the existing #289 branch without rewriting 
 | `src/components/marketing/phase-one.tsx` | `Journey` section | textLink to `/features#product-review-guide` after the four steps | Truthful marketing path to proposal workflow detail without duplicating the guide on home |
 | `src/components/marketing/phase-one.test.tsx` | home journey test | Expect anchor link; guide section id still absent | A085 navigation regression |
 | `src/components/marketing/product-review-guide.test.tsx` | home isolation test | Home may link to guide; embedded guide markup still forbidden | Preserve single guide instance on product |
+
+## 2026-11-29 — D135 cohort copy against the #315 scope statement
+
+Copy only. Two cohort-visible lines referred to features the cohort profile switches off.
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/marketing-guides.ts` | "entered or imported yourself" → "entered yourself" | Client BoQ import is off in the cohort profile |
+| `src/app/dashboard/settings/profile/profile-form.tsx` | Financial-year help no longer cites Job P&L reports | Job P&L (Live Projects) is off in the cohort profile |
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 

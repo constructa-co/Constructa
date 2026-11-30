@@ -24,30 +24,38 @@ export function isFaceValueLineType(value: string | null | undefined): value is 
 // A client's bill names its allowances in words ("Provisional sum for…",
 // "PC sum for supply of…"). Those rows must keep the face-value type on import,
 // or the proposal marks them up as though they were the contractor's priced
-// work. Only explicit wording counts: anything less certain stays "general",
-// which is exactly the behaviour before this classification existed.
+// work. A row counts only when its wording names THIS row as the allowance —
+// the description opens with the sum — or when the whole bill section is a sum
+// heading. A row that merely refers to an allowance ("fixing sanitaryware
+// supplied under a PC sum", "fee on provisional sum") is the contractor's
+// priced work. Anything uncertain stays "general", exactly as before.
 
-const PROVISIONAL_SUM = /\bprov(?:isional|\.)?\s+sums?\b/i;
-const PRIME_COST_SUM = /\b(?:prime\s+cost|p\.?\s?c\.?)\s+sums?\b/i;
+const PROVISIONAL = String.raw`prov(?:isional|\.)?\s+sums?\b`;
+const PRIME_COST = String.raw`(?:prime\s+cost|p\.?\s?c\.?)\s+sums?\b`;
+
+/** An optional list marker and an optional "Include the" / "Allow a" lead-in. */
+const OPENING = String.raw`^[\s\-–—•*]*(?:\(?[a-z0-9]{1,3}[.)]\s+)?(?:(?:include|allow|provide|insert)\s+(?:for\s+)?(?:the|a|an)\s+)?`;
+
+/** The description opens with the sum's name, so the row IS the allowance. */
+const OPENS_AS_SUM = new RegExp(`${OPENING}(?:(${PROVISIONAL})|(${PRIME_COST}))`, "i");
+
+/** Any mention of a sum anywhere in the text. */
+const MENTIONS_SUM = new RegExp(String.raw`\b(?:${PROVISIONAL}|${PRIME_COST})`, "i");
+const MENTIONS_BOTH = [new RegExp(String.raw`\b${PROVISIONAL}`, "i"), new RegExp(String.raw`\b${PRIME_COST}`, "i")];
 
 /**
- * Rows that mention a sum but are the contractor's own priced items against it
- * (profit, overheads, attendance, percentage additions, dayworks) or are not an
- * allowance at all (totals, collections, exclusions, omissions).
+ * The standard bill wording for a contractor's own addition to, or carry of,
+ * the sums above — which can still open with the sum's name or sit under a sum
+ * heading ("Provisional sums: profit ___%", "General attendance on the above").
  */
-const PRICED_AGAINST_OR_ABOUT_A_SUM =
-    /%|\b(?:profit|overheads?|attendances?|percentage|dayworks?|additions?\s+for|add\s+for|totals?|carried|collection|summary|brought\s+forward|excluding|exclusive|excluded|except|omit|omission|deduct)\b/i;
+const ADDITION_OR_CARRY =
+    /%|\b(?:profit|overheads?|attendances?|on\s+the\s+(?:above|foregoing)|totals?|carried|collection|summary)\b/i;
 
 /** A bill section whose whole title is a sum heading, e.g. "Bill 5 - Provisional Sums". */
-const SUM_SECTION =
-    /^\s*(?:(?:bill|section|part|schedule)\s+)?(?:[\w.]+\s*[-–—:.)]?\s+|[\w.]+\s*[-–—:.)]\s*)?(?:(provisional|prov\.?)|(prime\s+cost|p\.?\s?c\.?))\s+sums?\s*$/i;
-
-function typeFromWording(text: string): FaceValueLineType | null {
-    const provisional = PROVISIONAL_SUM.test(text);
-    const primeCost = PRIME_COST_SUM.test(text);
-    if (provisional === primeCost) return null; // neither, or ambiguous
-    return provisional ? "provisional_sum" : "pc_sum";
-}
+const SUM_SECTION = new RegExp(
+    String.raw`^\s*(?:(?:bill|section|part|schedule)\s+)?(?:[\w.]+\s*[-–—:.)]?\s+|[\w.]+\s*[-–—:.)]\s*)?(?:(provisional|prov\.?)|(prime\s+cost|p\.?\s?c\.?))\s+sums?\s*$`,
+    "i",
+);
 
 /**
  * The face-value type a client BoQ row's own wording gives it, or null when the
@@ -58,10 +66,14 @@ export function faceValueLineTypeForClientBoQRow(
     section?: string | null,
 ): FaceValueLineType | null {
     const text = (description ?? "").trim();
-    if (!text || PRICED_AGAINST_OR_ABOUT_A_SUM.test(text)) return null;
-    const fromDescription = typeFromWording(text);
-    if (fromDescription) return fromDescription;
-    if (PROVISIONAL_SUM.test(text) || PRIME_COST_SUM.test(text)) return null; // ambiguous description
+    if (!text || ADDITION_OR_CARRY.test(text)) return null;
+    // Naming both kinds of sum leaves the row's own kind uncertain.
+    if (MENTIONS_BOTH.every((kind) => kind.test(text))) return null;
+    const opening = OPENS_AS_SUM.exec(text);
+    if (opening) return opening[1] ? "provisional_sum" : "pc_sum";
+    // A later mention refers to an allowance; the row itself is priced work,
+    // even under a sum heading.
+    if (MENTIONS_SUM.test(text)) return null;
     const heading = SUM_SECTION.exec(section ?? "");
     if (!heading) return null;
     return heading[1] ? "provisional_sum" : "pc_sum";

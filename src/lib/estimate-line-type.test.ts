@@ -11,11 +11,21 @@ describe("faceValueLineTypeForClientBoQRow", () => {
         ["PC sum for supply of kitchen units", "pc_sum"],
         ["P.C. sum for sanitaryware supplied by client's nominated supplier", "pc_sum"],
         ["Prime cost sum for ironmongery", "pc_sum"],
-    ] as const)("reads explicit wording %j as %s", (description, type) => {
+        ["Allow the provisional sum of £1,500 for Building Control fees", "provisional_sum"],
+        ["Provisional sum for local authority fees and charges", "provisional_sum"],
+        ["(a) PC sum of £2,000 for supply of floor tiles", "pc_sum"],
+        ["- Provisional sum: service diversions", "provisional_sum"],
+    ] as const)("reads a row that opens as the allowance %j as %s", (description, type) => {
         expect(faceValueLineTypeForClientBoQRow(description, "Substructure")).toBe(type);
     });
 
     it.each([
+        // Rows that only refer to an allowance are the contractor's priced work.
+        "Installation of sanitaryware supplied under a PC sum",
+        "Contractor fee on provisional sum",
+        "Fix kitchen units supplied under the prime cost sum",
+        "Builder's work in connection with the provisional sum for services",
+        "Remove spoil arising from works covered by provisional sum 1.2",
         // The contractor's own priced items against an allowance stay marked-up work.
         "Add for profit on the above PC sum",
         "General attendance on the above provisional sum",
@@ -68,9 +78,19 @@ describe("faceValueLineTypeForClientBoQRow", () => {
         expect(faceValueLineTypeForClientBoQRow("Statutory undertaker connection charges", section)).toBeNull();
     });
 
-    it("never lets a sum-titled section turn a contractor-priced attendance row into an allowance", () => {
-        expect(faceValueLineTypeForClientBoQRow("General attendance on the above", "Bill 5 - Provisional Sums")).toBeNull();
-        expect(faceValueLineTypeForClientBoQRow("Profit on the above", "Prime Cost Sums")).toBeNull();
+    it.each([
+        ["General attendance on the above", "Bill 5 - Provisional Sums"],
+        ["Profit on the above", "Prime Cost Sums"],
+        ["Contractor fee on the above", "Provisional Sums"],
+        ["Installation of sanitaryware supplied under a PC sum", "Prime Cost Sums"],
+        ["Contractor fee on provisional sum", "Bill 5 - Provisional Sums"],
+    ])("never lets a sum-titled section turn the contractor-priced row %j into an allowance", (description, section) => {
+        expect(faceValueLineTypeForClientBoQRow(description, section)).toBeNull();
+    });
+
+    it("leaves the row as general whenever wording is uncertain, so the old marked-up behaviour is the fallback", () => {
+        expect(faceValueLineTypeForClientBoQRow("Sum for unforeseen works", "Groundworks")).toBeNull();
+        expect(faceValueLineTypeForClientBoQRow("Contingency", "Groundworks")).toBeNull();
     });
 
     it("only ever returns a type the money path carries at face value", () => {

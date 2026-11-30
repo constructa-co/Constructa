@@ -1,13 +1,13 @@
 ## D141 — 30 Nov 2026: client BoQ provisional and PC sums keep face value (A085)
 
-Imported client BoQ rows were all stored as `line_type: "general"`. A row the client's bill words as a provisional or PC sum was therefore marked up by the import's 10% overhead and 15% profit. The proposal showed it as priced work, and a client-BoQ estimate offers no line-type control to correct it. Rows with explicit wording now keep the face-value type the existing proposal path (#198) already carries unmarked, in its own "Provisional sums" / "Prime cost sums" block. Contractor-priced items against a sum (profit, overheads, attendance, %, dayworks) and totals, collections and exclusions stay general. Anything uncertain behaves as before. No schema, SQL, AI, settings or pricing-default change.
+Imported client BoQ rows were all stored as `line_type: "general"`. A row the client's bill words as a provisional or PC sum was therefore marked up by the import's 10% overhead and 15% profit. The proposal showed it as priced work, and a client-BoQ estimate offers no line-type control to correct it. A row whose wording names it as the allowance now keeps the face-value type the existing proposal path (#198) already carries unmarked, in its own "Provisional sums" / "Prime cost sums" block. That means the description opens with "Provisional sum…", "PC sum…" or "Include the provisional sum…", or the whole bill section is titled as provisional or PC sums. A row that only refers to an allowance ("Installation of sanitaryware supplied under a PC sum", "Contractor fee on provisional sum") is the contractor's priced work and stays general. So do the standard addition and carry rows that can open with the sum or sit under a sum heading: profit, overheads, attendance, %, "on the above", totals, collections. Anything uncertain behaves as before. No schema, SQL, AI, settings or pricing-default change.
 
 | File | Change | Intent |
 | --- | --- | --- |
-| `src/lib/estimate-line-type.ts` | `faceValueLineTypeForClientBoQRow` | Conservative wording/section classifier; null keeps "general" |
+| `src/lib/estimate-line-type.ts` | `faceValueLineTypeForClientBoQRow` | Row must open as the sum (or whole sum section); references stay "general" |
 | `src/app/dashboard/projects/costs/boq-import-action.ts` | Use classifier for `line_type` | Imported allowances are not marked up |
-| `src/lib/estimate-line-type.test.ts` | 40 classifier cases | Positives, contractor-priced and non-sum negatives, sections |
-| `src/app/dashboard/projects/costs/boq-import-face-value.test.ts` | Import → contract sum → snapshot → document | £21,505 before vs £19,650 after; allowances at face value |
+| `src/lib/estimate-line-type.test.ts` | 54 classifier cases | Opening positives, reference/addition negatives, sections |
+| `src/app/dashboard/projects/costs/boq-import-face-value.test.ts` | Import → contract sum → snapshot → document | £21,505 before vs £19,650 after; reference rows stay priced work |
 
 ## D137 — 29 Nov 2026: #289 normal update after #288
 

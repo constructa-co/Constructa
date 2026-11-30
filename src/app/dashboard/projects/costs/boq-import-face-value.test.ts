@@ -93,6 +93,20 @@ describe("client BoQ import keeps worded allowances at face value through to the
         expect(db.lines.map((line) => line.line_type)).toEqual(["provisional_sum", "general"]);
     });
 
+    it("imports rows that only refer to an allowance as the contractor's priced work", async () => {
+        const result = await createBoQEstimateAction(PROJECT_ID, {
+            filename: "references.xlsx",
+            sections: ["Sanitaryware"],
+            totalLines: 2,
+            lines: [
+                { ...row, client_ref: "3.1", section: "Sanitaryware", description: "Installation of sanitaryware supplied under a PC sum", quantity: 4, unit: "nr", unit_rate: 150, line_total: 600 },
+                { ...row, client_ref: "3.2", section: "Sanitaryware", description: "Contractor fee on provisional sum", quantity: 1, unit_rate: 250, line_total: 250 },
+            ],
+        });
+        expect(result.success).toBe(true);
+        expect(db.lines.map((line) => line.line_type)).toEqual(["general", "general"]);
+    });
+
     it("prices the imported estimate with the allowances unmarked and publishes them in their own blocks", async () => {
         await createBoQEstimateAction(PROJECT_ID, boq);
         const imported = db.estimates[0];

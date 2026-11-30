@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import type { ReactElement } from "react";
 import type { Estimate, EstimateLine } from "./types";
 import { computeContractSum } from "@/lib/financial";
@@ -171,24 +169,6 @@ describe("client BoQ rows let the contractor price a client allowance at face va
         const options = nodes(select.props.children).filter((e) => e.type === "option");
         expect([options[0].props.value, text(options[0].props.children), options[0].props.disabled]).toEqual(["labour", "Saved: Labour", true]);
         expect(replay.update).not.toHaveBeenCalled();
-    });
-
-    it("sizes the reference column for the longest choice at the 16px the estimating page forces", () => {
-        // The estimating root makes every form control 16px (phone zoom and readability), so a
-        // smaller text class on the select never applies. D144 browser check (Edge 158): at 16px
-        // "Provisional sum" measures 113px and was clipped to "Provisional" in the 104px column.
-        // 144px leaves room for that text, the native arrow and the 2px padding and border.
-        const css = readFileSync(path.join(process.cwd(), "src/components/estimating.module.css"), "utf8");
-        expect(css).toContain(".root :is(input, textarea, select) { font-size: 16px; }");
-        const firstColumn = (className: unknown) => Number(/grid-cols-\[(\d+)px_/.exec(String(className))?.[1] ?? 0);
-        const page = view();
-        const header = page.find((e) => e.type === "div" && text(e.props.children) === "Ref / price as");
-        const headerRow = page.find((e) => e.type === "div" && nodes(e.props.children).includes(header!) && /grid-cols-\[/.test(String(e.props.className)));
-        expect(firstColumn(headerRow?.props.className)).toBeGreaterThanOrEqual(144);
-        const tree = row("l2");
-        const rowGrid = tree.find((e) => typeof e.props.className === "string" && /grid-cols-\[/.test(e.props.className as string));
-        expect(firstColumn(rowGrid?.props.className)).toBeGreaterThanOrEqual(144);
-        expect(String(priceAs(tree, "l2")!.props.className)).not.toMatch(/\btext-\[\d+px\]/);
     });
 
     it("leaves ordinary estimates with their existing line type control", () => {

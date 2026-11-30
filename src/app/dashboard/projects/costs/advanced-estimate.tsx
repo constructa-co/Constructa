@@ -1921,6 +1921,11 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                                     <span className="font-bold text-sm text-slate-100">{formatGBP(sectionTotal)}</span>
                                 </div>
 
+                                {/* A client bill keeps its seven columns on a narrow screen: the table scrolls
+                                    sideways inside the card, so the description stays readable instead of
+                                    collapsing to a sliver. Ordinary estimates are unchanged. */}
+                                <div data-client-boq-table-scroll={currentEstimate.is_client_boq ? section : undefined} className={currentEstimate.is_client_boq ? "overflow-x-auto" : undefined}>
+                                <div className={currentEstimate.is_client_boq ? "min-w-[880px]" : undefined}>
                                 {/* Table header */}
                                 {currentEstimate.is_client_boq ? (
                                     <div className="grid grid-cols-[144px_1fr_80px_80px_100px_100px_40px] gap-2 px-5 py-2 bg-slate-900/30 border-b border-slate-700/50 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -2106,6 +2111,8 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                                         )}
                                     </div>
                                 ))}
+                                </div>
+                                </div>
 
                                 {/* Add line button */}
                                 <button

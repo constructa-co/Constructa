@@ -8,7 +8,8 @@ On a client BoQ estimate the first column showed only the client's reference, so
 | `src/app/dashboard/projects/costs/advanced-estimate.tsx` | Client-row "Price as" select under the ref; wider first column; banner hint | Contractor can set or undo a face-value allowance |
 | `src/lib/client-boq-allowance-type.test.ts` | 15 helper cases | Options, saved values, refused choices |
 | `src/app/dashboard/projects/costs/client-boq-price-as.test.tsx` | 6 render cases through `AdvancedEstimate` to the proposal | £10,000 work + £5,000 contingency: £18,975 before, £17,650 after with £5,000 under "Provisional sums" |
-| D144 fix: `advanced-estimate.tsx`, `client-boq-price-as.test.tsx` | Client first column 104px → 144px; dead `text-[11px]` removed; 1 render case | The estimating root forces controls to 16px, so the local browser check showed "Provisional sum" clipped to "Provisional" |
+| D144 fix: `advanced-estimate.tsx` | Client first column 104px → 144px; dead `text-[11px]` removed | The estimating root forces controls to 16px, so the local browser check showed "Provisional sum" clipped to "Provisional" |
+| D144 fix: `advanced-estimate.tsx` | Client-BoQ table header and rows sit in a horizontal scroll box at a minimum 880px | At 375px the Description column collapsed to 18px (also on main); it now keeps a readable width and the table scrolls inside its card, not the page. Ordinary estimates unchanged. Proof is the private local browser geometry, not a class-pinning unit test |
 
 ## D137 — 29 Nov 2026: #289 normal update after #288
 

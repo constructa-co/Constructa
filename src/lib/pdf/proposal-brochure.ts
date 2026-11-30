@@ -296,8 +296,12 @@ export function renderProposalBrochure(document: ProposalDocument, images: Image
             return (cell?.height ?? 0) + caption;
         }));
 
-    const priceRowHeight = (item: { description: string; quantity: string }) =>
-        wrap(item.description, PAGE.contentWidth - 42, STYLES.body).length * STYLES.body.lineHeight
+    // A client's item reference leads the description, so the client can match
+    // the line to their own bill; the row is measured with it.
+    const priceRowText = (item: { description: string; reference?: string }) =>
+        item.reference ? `${item.reference}  ${item.description}` : item.description;
+    const priceRowHeight = (item: { description: string; quantity: string; reference?: string }) =>
+        wrap(priceRowText(item), PAGE.contentWidth - 42, STYLES.body).length * STYLES.body.lineHeight
         + (item.quantity ? STYLES.small.lineHeight : 0) + 5;
 
     const paymentRowHeight = (row: { stage: string; when: string | null }) =>
@@ -509,7 +513,7 @@ export function renderProposalBrochure(document: ProposalDocument, images: Image
                     ruleAt(y);
                 }
                 const top = y;
-                const descriptionLines = wrap(item.description, PAGE.contentWidth - 42, STYLES.body);
+                const descriptionLines = wrap(priceRowText(item), PAGE.contentWidth - 42, STYLES.body);
                 let cursor = top + 2.5;
                 cursor += drawBlockLines(descriptionLines, PAGE.left, cursor, { ...STYLES.body, color: INK });
                 if (item.quantity) drawBlockLines([pdfText(item.quantity)], PAGE.left, cursor, STYLES.small);

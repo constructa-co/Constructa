@@ -220,7 +220,10 @@ function Block({ block, sectionId }: { block: DocBlock; sectionId: DocSectionId 
                                 {group.items.map((item, index) => (
                                     <li key={index} className="flex items-baseline justify-between gap-4 py-3">
                                         <span className="min-w-0">
-                                            <span className="block text-base text-stone-800">{item.description}</span>
+                                            <span className="block text-base text-stone-800">
+                                                {item.reference && <span className="mr-2 font-mono text-sm text-stone-500" data-doc-item-ref>{item.reference}</span>}
+                                                {item.description}
+                                            </span>
                                             {item.quantity && <span className="block text-sm text-stone-500">{item.quantity}</span>}
                                         </span>
                                         <span className="whitespace-nowrap text-base tabular-nums text-stone-900">{item.amount}</span>

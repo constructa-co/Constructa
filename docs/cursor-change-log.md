@@ -1,3 +1,17 @@
+## D143 — 30 Nov 2026: proposal keeps the client's item references on a priced client BoQ (A085)
+
+When a contractor prices a client's own bill of quantities, the proposal, the client portal and the PDF now show the client's item reference (for example "1.2") in front of each price line. The client can then match every price to an item of their bill. Before, the references were dropped on the way to the proposal.
+
+| File | Change |
+| --- | --- |
+| `src/lib/proposal-publication.ts` | Fee items carry `client_ref` for client-BoQ estimates only (trimmed, 50-character import limit). New snapshots are presentation version 7. The estimate read is `*, estimate_lines(*)`, cut down to the published line fields by `proposalEstimateFromRow`, so a schema without the client-bill columns still loads. |
+| `src/lib/proposal-document.ts` | From presentation 7 a price item has an optional `reference`. Snapshots issued at 1–6 render exactly as sent. |
+| `src/components/proposal/proposal-document-view.tsx`, `src/lib/pdf/proposal-brochure.ts` | Draw the reference before the description. The PDF row height includes it. |
+| `src/app/dashboard/projects/proposal/page.tsx`, `actions.ts` | Draft preview and publish read through the same normaliser, so the reviewed and sent fingerprints still match. |
+| Tests | New `src/lib/proposal-client-item-refs.test.ts`, one publish case in `actions.test.ts`; four "current presentation" pins move 6 to 7; the page test expects the normalised `estimate_lines`. |
+
+Figures, the money rule, ordinary estimates, schema, SQL, AI and settings are unchanged. No hosted, database or browser run.
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.

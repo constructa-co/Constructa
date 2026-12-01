@@ -1,3 +1,7 @@
+## D150 — 1 Dec 2026: /apply sign-in link underline (link-in-text-block)
+
+Offline browser QA of the real /apply page found one serious axe `link-in-text-block` issue: the sign-in link in `.signInNote` (both cohort and full variants) relied on colour alone (`text-decoration: none`). The link now has a persistent underline (`text-underline-offset: 3px`) using the existing palette; hover colour and the shared focus-visible outline are unchanged. No wording, route, form, field, terms or collection-guard change. Focused test `src/components/marketing/founding-cohort-apply-sign-in-link.test.tsx` reads the actual CSS module and renders both variants.
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.

@@ -1,3 +1,15 @@
+## D149 — 1 Dec 2026: /apply copy states 7 December as a target and says when applications are not collected
+
+Both /apply variants (cohort `founding-cohort-apply-page.tsx`, full `src/app/apply/page.tsx`) said "Founding cohort opens 7 December 2026." unconditionally and invited people to use the form even while the existing readiness check (`isPublicApplyFormCollectionReady`) keeps collection off.
+
+| File | Change |
+| --- | --- |
+| `src/components/marketing/founding-cohort-apply-page.tsx` | Shared target line: "Founding cohort planned for 7 December 2026, subject to readiness checks and release approval." Shared lede: with collection off it says applications are not being collected here yet and the form can't send anything; with collection ready it is exactly the previous wording. |
+| `src/app/apply/page.tsx` | Full variant uses the same target line and lede. |
+| `src/app/apply/apply-route.test.tsx` | Old date expectations updated; 6 new cases for target wording and collection off/ready in both variants (6 of 10 fail on main). |
+
+Copy only. No form, handler, schema, terms, field, submission, signup, payment, flag or setting change. The shared collection notice is unchanged.
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.

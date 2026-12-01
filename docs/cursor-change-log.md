@@ -1,3 +1,10 @@
+## D149 — 1 Dec 2026: A085 contradictory Save/Reset and deferred Reset retry tests (same branch)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/dashboard/library/phase1c-library-rate-outcomes-client.test.tsx` | D149 describe block | Four cases: contradictory `{ error, success: true }` for Save and Reset; deferred Reset refusal/non-true then single confirmed retry | Close Grok-readonly gaps without product or DOM claims |
+| `docs/cursor-change-log.md` | top | This entry | Receipt |
+
 ## D148 — 1 Dec 2026: A085 library kit and rate reliability limits (full profile; not a cohort route)
 
 The A085 register row kept five named limits in the library kit editor and the "Set my rate" rows. Checked against main `2d7b8c4a`: two were already fixed (the selected kit item stays named while filtered; the filter's keyboard handling passes navigation keys). Fixed here:

@@ -188,3 +188,52 @@ describe("RateOverrideItem confirmation, single Reset and accessible names (D148
         expect(actions.props.className).toContain("focus-within:opacity-100");
     });
 });
+
+// D149: contradictory server payloads and deferred Reset retry (mock-harness only; not DOM proof).
+describe("RateOverrideItem contradictory refusal and deferred Reset retry (D149)", () => {
+    const contradictory = { error: "permission denied", success: true } as const;
+
+    it("Save with error and success together refuses only: keeps editor and typed rate, no success toast", async () => {
+        vi.mocked(upsertRateOverrideAction).mockResolvedValue(contradictory as never);
+        const els = render([[0, true], [1, "42.5"]]);
+        await (saveButton(els).props.onClick as () => Promise<void>)();
+        expect(state()).toEqual({ editing: true, rateInput: "42.5", saving: false });
+        expect(toast.error).toHaveBeenCalledWith("permission denied");
+        expect(toast.success).not.toHaveBeenCalled();
+        expect(upsertRateOverrideAction).toHaveBeenCalledTimes(1);
+    });
+
+    it("Reset with error and success together refuses only: no benchmark write, no success toast", async () => {
+        vi.mocked(deleteRateOverrideAction).mockResolvedValue(contradictory as never);
+        const els = render();
+        await (resetButton(els).props.onClick as () => Promise<void>)();
+        expect(current.slots[1]).toBe("35");
+        expect(current.slots[3]).toBe(false);
+        expect(toast.error).toHaveBeenCalledWith("Couldn't reset to the benchmark rate: permission denied");
+        expect(toast.success).not.toHaveBeenCalled();
+        expect(deleteRateOverrideAction).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        { label: "explicit error", answer: { error: "permission denied" } },
+        { label: "success false", answer: { success: false } },
+    ])("after a deferred Reset refusal ($label) settles pending, a retry sends one new call and updates input only on confirmed success", async ({ answer }) => {
+        vi.mocked(deleteRateOverrideAction)
+            .mockResolvedValueOnce(answer as never)
+            .mockResolvedValueOnce({ success: true });
+        const firstClick = resetButton(render());
+        await (firstClick.props.onClick as () => Promise<void>)();
+        expect(current.slots[1]).toBe("35");
+        expect(current.slots[3]).toBe(false);
+        expect(deleteRateOverrideAction).toHaveBeenCalledTimes(1);
+        expect(toast.success).not.toHaveBeenCalled();
+
+        current.cursor = 0;
+        const retryTree = nodes((RateOverrideItem as (p: { item: typeof item }) => unknown)({ item }));
+        await (resetButton(retryTree).props.onClick as () => Promise<void>)();
+        expect(deleteRateOverrideAction).toHaveBeenCalledTimes(2);
+        expect(current.slots[1]).toBe("30");
+        expect(toast.success).toHaveBeenCalledTimes(1);
+        expect(toast.success).toHaveBeenCalledWith("Rate reset to benchmark");
+    });
+});

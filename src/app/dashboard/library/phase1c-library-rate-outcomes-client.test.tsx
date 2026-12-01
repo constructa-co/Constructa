@@ -214,26 +214,53 @@ describe("RateOverrideItem contradictory refusal and deferred Reset retry (D149)
         expect(deleteRateOverrideAction).toHaveBeenCalledTimes(1);
     });
 
-    it.each([
-        { label: "explicit error", answer: { error: "permission denied" } },
-        { label: "success false", answer: { success: false } },
-    ])("after a deferred Reset refusal ($label) settles pending, a retry sends one new call and updates input only on confirmed success", async ({ answer }) => {
+    type ResetRefusal = { error: string } | { success: false };
+
+    async function pendingResetThenRetryAfterRefusal(answer: ResetRefusal) {
+        let finishFirst: (value: ResetRefusal) => void = () => {};
+        let finishRetry: (value: { success: true }) => void = () => {};
         vi.mocked(deleteRateOverrideAction)
-            .mockResolvedValueOnce(answer as never)
-            .mockResolvedValueOnce({ success: true });
-        const firstClick = resetButton(render());
-        await (firstClick.props.onClick as () => Promise<void>)();
+            .mockImplementationOnce(() => new Promise<ResetRefusal>((resolve) => { finishFirst = resolve; }))
+            .mockImplementationOnce(() => new Promise<{ success: true }>((resolve) => { finishRetry = resolve; }));
+
+        const firstInFlight = (resetButton(render()).props.onClick as () => Promise<void>)();
+        expect(current.slots[3]).toBe(true);
         expect(current.slots[1]).toBe("35");
-        expect(current.slots[3]).toBe(false);
         expect(deleteRateOverrideAction).toHaveBeenCalledTimes(1);
+
+        current.cursor = 0;
+        const whilePending = nodes((RateOverrideItem as (p: { item: typeof item }) => unknown)({ item }));
+        expect(resetButton(whilePending).props.disabled).toBe(true);
+        await (resetButton(whilePending).props.onClick as () => Promise<void>)();
+        expect(deleteRateOverrideAction).toHaveBeenCalledTimes(1);
+
+        finishFirst(answer);
+        await firstInFlight;
+        expect(current.slots[3]).toBe(false);
+        expect(current.slots[1]).toBe("35");
         expect(toast.success).not.toHaveBeenCalled();
 
         current.cursor = 0;
-        const retryTree = nodes((RateOverrideItem as (p: { item: typeof item }) => unknown)({ item }));
-        await (resetButton(retryTree).props.onClick as () => Promise<void>)();
+        const retryInFlight = (resetButton(nodes((RateOverrideItem as (p: { item: typeof item }) => unknown)({ item }))).props.onClick as () => Promise<void>)();
         expect(deleteRateOverrideAction).toHaveBeenCalledTimes(2);
+        expect(current.slots[3]).toBe(true);
+        expect(current.slots[1]).toBe("35");
+
+        finishRetry({ success: true });
+        await retryInFlight;
+        expect(current.slots[3]).toBe(false);
         expect(current.slots[1]).toBe("30");
         expect(toast.success).toHaveBeenCalledTimes(1);
         expect(toast.success).toHaveBeenCalledWith("Rate reset to benchmark");
+    }
+
+    it("while a Reset is pending, a blocked second invoke stays at one call; after explicit error refusal settles, a retry updates input only on confirmed success", async () => {
+        await pendingResetThenRetryAfterRefusal({ error: "permission denied" });
+        expect(String(vi.mocked(toast.error).mock.calls[0][0])).toMatch(/permission denied/i);
+    });
+
+    it("while a Reset is pending, a blocked second invoke stays at one call; after success:false refusal settles, a retry updates input only on confirmed success", async () => {
+        await pendingResetThenRetryAfterRefusal({ success: false });
+        expect(String(vi.mocked(toast.error).mock.calls[0][0])).toMatch(/couldn.t confirm the rate was reset/i);
     });
 });

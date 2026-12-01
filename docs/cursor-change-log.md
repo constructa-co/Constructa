@@ -2,7 +2,8 @@
 
 | File | Area | Change | Intent |
 | --- | --- | --- | --- |
-| `src/app/dashboard/library/phase1c-library-rate-outcomes-client.test.tsx` | D149 describe block | Four cases: contradictory `{ error, success: true }` for Save and Reset; deferred Reset refusal/non-true then single confirmed retry | Close Grok-readonly gaps without product or DOM claims |
+| `src/app/dashboard/library/phase1c-library-rate-outcomes-client.test.tsx` | D149 describe block | Contradictory Save/Reset; pending Reset with controllable promises, blocked in-flight second invoke, settlement, then retry | Close Grok-readonly gaps without product or DOM claims |
+| same | D149 follow-up (R1) | Replace mockResolvedValueOnce deferred tests with `pendingResetThenRetryAfterRefusal` (two named cases: error vs success:false) | Honest pending/retry boundary per Grok R1 on 15734f50 |
 | `docs/cursor-change-log.md` | top | This entry | Receipt |
 
 ## D148 — 1 Dec 2026: A085 library kit and rate reliability limits (full profile; not a cohort route)

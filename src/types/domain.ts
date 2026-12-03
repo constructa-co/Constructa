@@ -282,8 +282,6 @@ export interface EstimateLineComponent {
     total_manhours?: number | null;
     line_total?: number | null;
     sort_order?: number | null;
-    /** D134: waste % on a material resource (0 = none). Internal only. */
-    waste_pct?: number | null;
 }
 
 export interface Estimate {

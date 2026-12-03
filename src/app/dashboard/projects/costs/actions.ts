@@ -18,7 +18,6 @@ import {
     HIGH_DISCOUNT_REASON_REQUIRED,
     highDiscountRequiresReason,
 } from "@/lib/discount-confirm";
-import { isWastePercentage, WASTE_PERCENTAGE_ERROR } from "@/lib/material-waste";
 
 const PERCENTAGE_ERROR = "Enter each percentage as a number between 0 and 100.";
 const DISCOUNT_PERCENTAGE_ERROR = "Enter the discount as a percentage between 0 and 100.";
@@ -382,14 +381,8 @@ export async function addComponentAction(
         unit_rate: number;
         manhours_per_unit: number;
         sort_order: number;
-        /** D134: material resources only; blank means the stored default 0. */
-        waste_pct?: number;
     }
 ): Promise<EstimateLineComponent | null> {
-    if (data.waste_pct !== undefined &&
-        (!isWastePercentage(data.waste_pct) || (data.waste_pct !== 0 && data.component_type !== "material"))) {
-        return null;
-    }
     let lineAccess: Awaited<ReturnType<typeof requireEstimateLineAccess>>;
     try {
         lineAccess = await requireEstimateLineAccess(lineId);
@@ -414,8 +407,7 @@ function isConfirmedResource(row: EstimateLineComponent | null, lineId: string):
     return !!row && typeof row.id === "string" && row.id.length > 0 && row.estimate_line_id === lineId &&
         typeof row.description === "string" && typeof row.unit === "string" &&
         [row.quantity, row.unit_rate, row.line_total, row.manhours_per_unit, row.total_manhours, row.sort_order]
-            .every(value => typeof value === "number" && Number.isFinite(value)) &&
-        (row.waste_pct === undefined || isWastePercentage(row.waste_pct));
+            .every(value => typeof value === "number" && Number.isFinite(value));
 }
 
 export async function updateComponentAction(
@@ -426,12 +418,8 @@ export async function updateComponentAction(
         unit: string;
         unit_rate: number;
         manhours_per_unit: number;
-        /** D134: material resources only. */
-        waste_pct: number;
     }>
 ): Promise<EstimateLineComponent> {
-    const wasteEdit = data.waste_pct !== undefined;
-    if (wasteEdit && !isWastePercentage(data.waste_pct)) throw new Error(WASTE_PERCENTAGE_ERROR);
     const access = await requireEstimateComponentAccess(componentId);
     const lock = await assertEstimateEditable(access.estimateId, access);
     if (!lock.ok) throw new Error(lock.error);
@@ -441,10 +429,7 @@ export async function updateComponentAction(
         .eq("id", componentId)
         .eq("estimate_line_id", access.lineId)
         .select("*").single();
-    // Waste applies to material resources only: the database CHECK refuses a non-zero
-    // value on any other resource, and only a stored material row is confirmed here.
-    if (error || !isConfirmedResource(saved, access.lineId) || saved.id !== componentId ||
-        (wasteEdit && (saved.component_type !== "material" || saved.waste_pct !== data.waste_pct))) {
+    if (error || !isConfirmedResource(saved, access.lineId) || saved.id !== componentId) {
         throw new Error("Resource save was not confirmed and may already have saved.");
     }
     return saved;
@@ -482,7 +467,7 @@ export async function saveRateBuildupAction(
     name: string,
     unit: string,
     tradeSection: string,
-    components: { type: string; description: string; quantity: number; unit: string; unit_rate: number; manhours_per_unit: number; waste_pct?: number }[],
+    components: { type: string; description: string; quantity: number; unit: string; unit_rate: number; manhours_per_unit: number }[],
     builtUpRate: number,
     totalManhoursPerUnit: number
 ): Promise<{ id: string; name: string }> {

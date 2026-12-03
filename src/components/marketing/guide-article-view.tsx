@@ -78,6 +78,9 @@ export function GuideArticleView({ article }: { article: GuideArticle }) {
             <Link href="/guides" className={ui.textLink}>
               All guides <ArrowRight size={16} aria-hidden="true" />
             </Link>
+            <Link href="/features#product-review-guide" className={ui.textLink}>
+              Product review guide <ArrowRight size={16} aria-hidden="true" />
+            </Link>
             <Link href="/pricing" className={ui.textLink}>
               How preview access works <ArrowRight size={16} aria-hidden="true" />
             </Link>

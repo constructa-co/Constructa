@@ -1,6 +1,6 @@
 # Founding-cohort onboarding pack
 
-D80 — Kimi K2.8 Preview draft, checked and corrected by R1. **DOCS ONLY · UNPUBLISHED · WELCOME EMAIL UNSENT.** Intended for use only after the approved release. Planned cohort:7December2026, conditional on release gates. Signup and Apply/Contact collection are OFF today. No customer, signup, payment, email delivery, support availability or verified PDF journey is claimed by this pack. Held227/228 and schema drafts are unchanged.
+D80 — Kimi K2.8 Preview draft, checked and corrected by R1. **DOCS ONLY · UNPUBLISHED · WELCOME EMAIL UNSENT.** Intended for use only after the approved release. Planned cohort: January 2027 (no exact day confirmed; D160 moved it from the original 7 December 2026 plan), conditional on release gates. Signup and Apply/Contact collection are OFF today. No customer, signup, payment, email delivery, support availability or verified PDF journey is claimed by this pack. Held227/228 and schema drafts are unchanged.
 
 ## Welcome email — future template, not sent
 
@@ -10,7 +10,7 @@ Hi [ROB TO CONFIRM: recipient first name from an authorised verified signup],
 
 Welcome to Constructa. We help UK construction contractors organise project briefs, estimates, programmes and proposals. Start with one project you know well and work through the checklist below. Check your own figures, dates and client-facing documents before relying on them.
 
-Your cohort opening date is [ROB TO CONFIRM: confirmed opening date; currently planned7December2026]. Your agreed offer is [ROB TO CONFIRM: founding price] [ROB TO CONFIRM: currency], billed [ROB TO CONFIRM: billing interval], with [ROB TO CONFIRM: discount amount] for [ROB TO CONFIRM: discount duration], ending [ROB TO CONFIRM: exact offer end date]. These are unverified draft fields, not a charge or offer made by this email.
+Your cohort opening date is [ROB TO CONFIRM: confirmed opening date; currently planned for January 2027, no exact day confirmed]. Your agreed offer is [ROB TO CONFIRM: founding price] [ROB TO CONFIRM: currency], billed [ROB TO CONFIRM: billing interval], with [ROB TO CONFIRM: discount amount] for [ROB TO CONFIRM: discount duration], ending [ROB TO CONFIRM: exact offer end date]. These are unverified draft fields, not a charge or offer made by this email.
 
 Find the checklist and help articles at [ROB TO CONFIRM: approved help link]. For questions, use [ROB TO CONFIRM: verified working inbox]. Describe the problem without sending private project data, passwords or tokens.
 

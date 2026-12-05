@@ -5,11 +5,11 @@ import { FoundingCohortApplyStorageNotice } from "./founding-cohort-apply-storag
 import styles from "./founding-cohort-apply.module.css";
 
 /**
- * 7 December is the target, not a promise: the cohort opens only after its readiness checks
+ * January 2027 is the target, not a promise (no exact day): the cohort opens only after its readiness checks
  * and release approval. Shared by both /apply variants.
  */
 export const FOUNDING_COHORT_TARGET_NOTE =
-  "Founding cohort planned for 7 December 2026, subject to readiness checks and release approval.";
+  "Founding cohort planned for January 2027, subject to readiness checks and release approval.";
 
 /**
  * The opening paragraph of /apply. While the existing readiness check says applications are

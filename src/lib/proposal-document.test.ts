@@ -8,6 +8,8 @@ import { programmeBasisNote } from "./relative-programme";
 import { renderProposalBrochure, type ImageMap } from "./pdf/proposal-brochure";
 import {
     buildProposalDocument,
+    CLARIFICATIONS_AND_QUALIFICATIONS_HEADING,
+    clarificationPrintItems,
     documentImageUrls,
     listItems,
     paymentRows,
@@ -140,6 +142,22 @@ describe("document order and content", () => {
         expect(textBlocks("  \n ")).toEqual([]);
     });
 
+    it("prints clarifications under Clarifications and qualifications as a numbered list", () => {
+        const scopeBlocks = blocksOf(document, "scope");
+        const headingIndex = scopeBlocks.findIndex(
+            (block) => block.type === "subheading" && block.text === CLARIFICATIONS_AND_QUALIFICATIONS_HEADING,
+        );
+        expect(headingIndex).toBeGreaterThanOrEqual(0);
+        expect(scopeBlocks[headingIndex + 1]).toEqual({
+            type: "numberedList",
+            items: clarificationPrintItems(snapshot.content.clarifications),
+        });
+        expect(scopeBlocks.some((block) => block.type === "subheading" && block.text === "Clarifications")).toBe(false);
+        expect(scopeBlocks.filter((block) => block.type === "bullets").every(
+            (block) => !block.items.includes("Water will be off for one working day"),
+        )).toBe(true);
+    });
+
     it("heads the document with the price, start, finish and duration", () => {
         expect(document.keyFacts).toEqual([
             { label: "Price including VAT", value: "£9,062.46" },
@@ -245,7 +263,7 @@ describe("price", () => {
         });
 
         it("stamps new snapshots with the current presentation", () => {
-            expect(snapshot.document_presentation_version).toBe(6);
+            expect(snapshot.document_presentation_version).toBe(7);
         });
 
         it.each([2, 3, 4, undefined] as const)("re-exports a snapshot issued under presentation %s with the grouping and wording it was issued with", (version) => {
@@ -384,6 +402,8 @@ describe("public page and PDF agree", () => {
     });
 
     it("state the same scope, terms, identity and case study", () => {
+        expect(html).toContain(CLARIFICATIONS_AND_QUALIFICATIONS_HEADING);
+        expect(pdf).toContain(CLARIFICATIONS_AND_QUALIFICATIONS_HEADING.toUpperCase());
         for (const text of [
             "Example Building Ltd", "Alex Client", "22222222-V1",
             "Strip out the existing bathroom and make good the walls.",
@@ -510,6 +530,26 @@ describe("D51 director's message is shown once", () => {
     });
 });
 
+describe("clarifications and qualifications", () => {
+    it("strips typed leading numbers before the document numbers items", () => {
+        expect(clarificationPrintItems("1. Assume sound joists\n2) Water off one day\n3- Client supplies tiles")).toEqual([
+            "Assume sound joists",
+            "Water off one day",
+            "Client supplies tiles",
+        ]);
+    });
+
+    it("uses the exact printed heading and numbered list in html and pdf without BoQ wording", () => {
+        const html = renderToStaticMarkup(createElement(ProposalDocumentView, { doc: document }));
+        expect(html).toContain(CLARIFICATIONS_AND_QUALIFICATIONS_HEADING);
+        expect(html).toContain("data-doc-clarifications");
+        const pdf = pdfStrings(document);
+        expect(pdf.toLowerCase()).not.toContain("boq");
+        expect(pdf).toMatch(/\b1\./);
+        expect(pdf).toMatch(/\b2\./);
+    });
+});
+
 describe("D51 programme stage names in the PDF", () => {
     const LONG_NAME = "First fix plumbing and electrics to the kitchen, utility and downstairs cloakroom including boxing in, pressure testing and sign off ENDMARKER";
     const input = representativeInput();
@@ -526,7 +566,7 @@ describe("D51 programme stage names in the PDF", () => {
     it("prints a long stage name in full and gives its row the room", () => {
         expect(longSnapshot.programme_plan!.stages[1].name).toBe(LONG_NAME);
         const doc = buildProposalDocument(longSnapshot);
-        expect(doc.presentationVersion).toBe(6);
+        expect(doc.presentationVersion).toBe(7);
         expect(pdfStrings(doc).replace(/\n/g, " ")).toContain(LONG_NAME);
         const rows = programmeRows(doc);
         expect(rows).toHaveLength(4);

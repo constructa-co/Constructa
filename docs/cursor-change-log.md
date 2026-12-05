@@ -18,11 +18,480 @@ The A085 register row kept five named limits in the library kit editor and the "
 
 `/dashboard/library` is not reachable in the cohort launch profile. No schema, SQL, server action, setting or launch-profile change.
 
+## D149 — 1 Dec 2026: /apply copy states 7 December as a target and says when applications are not collected
+
+Both /apply variants (cohort `founding-cohort-apply-page.tsx`, full `src/app/apply/page.tsx`) said "Founding cohort opens 7 December 2026." unconditionally and invited people to use the form even while the existing readiness check (`isPublicApplyFormCollectionReady`) keeps collection off.
+
+| File | Change |
+| --- | --- |
+| `src/components/marketing/founding-cohort-apply-page.tsx` | Shared target line: "Founding cohort planned for 7 December 2026, subject to readiness checks and release approval." Shared lede: with collection off it says applications are not being collected here yet and the form can't send anything; with collection ready it is exactly the previous wording. |
+| `src/app/apply/page.tsx` | Full variant uses the same target line and lede. |
+| `src/app/apply/apply-route.test.tsx` | Old date expectations updated; 6 new cases for target wording and collection off/ready in both variants (6 of 10 fail on main). |
+
+Copy only. No form, handler, schema, terms, field, submission, signup, payment, flag or setting change. The shared collection notice is unchanged.
+
+## D150 — 1 Dec 2026: /apply sign-in link underline (link-in-text-block)
+
+Offline browser QA of the real /apply page found one serious axe `link-in-text-block` issue: the sign-in link in `.signInNote` (both cohort and full variants) relied on colour alone (`text-decoration: none`). The link now has a persistent underline (`text-underline-offset: 3px`) using the existing palette; hover colour and the shared focus-visible outline are unchanged. No wording, route, form, field, terms or collection-guard change. Focused test `src/components/marketing/founding-cohort-apply-sign-in-link.test.tsx` reads the actual CSS module and renders both variants.
+
+## D143 — 30 Nov 2026: proposal keeps the client's item references on a priced client BoQ (A085)
+
+When a contractor prices a client's own bill of quantities, the proposal, the client portal and the PDF now show the client's item reference (for example "1.2") in front of each price line. The client can then match every price to an item of their bill. Before, the references were dropped on the way to the proposal.
+
+| File | Change |
+| --- | --- |
+| `src/lib/proposal-publication.ts` | Fee items carry `client_ref` for client-BoQ estimates only (trimmed, 50-character import limit). New snapshots are presentation version 7. The estimate read is `*, estimate_lines(*)`, cut down to the published line fields by `proposalEstimateFromRow`, so a schema without the client-bill columns still loads. |
+| `src/lib/proposal-document.ts` | From presentation 7 a price item has an optional `reference`. Snapshots issued at 1–6 render exactly as sent. |
+| `src/components/proposal/proposal-document-view.tsx`, `src/lib/pdf/proposal-brochure.ts` | Draw the reference before the description. The PDF row height includes it. |
+| `src/app/dashboard/projects/proposal/page.tsx`, `actions.ts` | Draft preview and publish read through the same normaliser, so the reviewed and sent fingerprints still match. |
+| Tests | New `src/lib/proposal-client-item-refs.test.ts`, one publish case in `actions.test.ts`; four "current presentation" pins move 6 to 7; the page test expects the normalised `estimate_lines`. |
+
+Figures, the money rule, ordinary estimates, schema, SQL, AI and settings are unchanged. No hosted, database or browser run.
+
+D144 fix: the local browser check (Edge 158) showed the web view's line text as "1.1Excavate and cart away" when copied or read aloud: the gap was margin only. `proposal-document-view.tsx` now puts a real space after the reference (`mr-2` → `mr-1`), and the view test checks the line text.
+
+## D155 — 3 Dec 2026: marketing audit story-film media abort (`codex/d155-film-audit-repair-20261203`)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `e2e/readonly-marketing-audit/story-film-media.mjs` | (new) | The one failing asset only, the 720p film (`STORY_FILM_ABORT_PATH`; 1080p and all other media still fail); `isStoryFilmAbortCandidate` (only `net::ERR_ABORTED`, resource type `media`, exactly that path, same origin as the audited page, no query/hash); `classifyStoryFilmAbort` (ignored only if the `<video>` playing that asset has metadata, a finite duration and no media error); `readStoryFilmReadiness` (bounded wait for metadata, then a snapshot) | Chromium cancels its own ranged media request for the autoplaying film; record that one expected abort with readiness evidence instead of failing home and landing |
+| `e2e/readonly-marketing-audit/run-production-marketing-audit.mjs` | `requestfailed` + console count | Film abort candidates are held, then decided against the film's readiness; rejected ones are counted as request failures with the reason. Limitation line added | No blanket ignore; every other failure, check and request guard unchanged |
+| `e2e/readonly-marketing-audit/story-film-media.test.ts` | (new) | Path is `StoryFilmHero`'s 720p source and exists, 1080p is not covered; candidate accepts/rejects (1080p, error text, resource type, asset, lookalike, query, origin); 1080p abort stays a failure end to end; readiness classification fails on media error, missing metadata, no duration, other asset, no video; timeout still snapshots; audit wiring | Regressions for the narrow classification |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
+## D145 — 30 Nov 2026: bundle 2 integration branch (client bills and estimating; not for merge)
+
+Local integration of held drafts on main `2d7b8c4a` so CI runs on the combined code. Normal `--no-ff` merges keep every original commit, in this order: #320 `0a8d12ed` → #321 `88e76b1f` → #322 `b6e6f168` (one stack) → #324 `98bb7cb4` → #325 `ee408a02` → #317 `34add99c`. The only conflicts were in this change log, resolved by keeping every entry from both sides. `boq-import-action.ts` (#320 stack + #324 classifier), `advanced-estimate.tsx` (#325 + #317 waste report) and `estimating.module.css` (#317) merged automatically and equal the sum of their sources. #317 carries its own held migration `20261129120000_d134_material_waste_pct.sql`; nothing here applies it. No new feature, source edit or test change.
+
+## D144 — 30 Nov 2026: BoQ import dialog offline a11y + Escape guard (`codex/d140-boq-dialog-phone-a11y-20261130`, PR322)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/dashboard/projects/costs/boq-import-dialog-a11y.test.tsx` | (new) | Modal `role`/`aria-*` wiring via element tree; Escape calls `onClose` when idle; Escape blocked when `stateRef` is `importing` | Close offline gap left by Playwright-only #322 coverage |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
+## D140 R1 — 30 Nov 2026: overflow walker sr-only exclusion + thead opacity predicate (`boq-intake.spec.ts`)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `e2e/local-phase1/boq-intake.spec.ts` | `assertZeroDialogHorizontalOverflow` | Skip `display:none`, `visibility:hidden`, and computed sr-only (absolute ≤1px + clip/overflow hidden); still walk visible `aria-hidden` abbreviations and `sm:not-sr-only` labels | Stop false overflow hits on accessibility-only header text |
+| same | `assertDialogLayoutAtNarrowWidth` | `theadBgAlpha === 1` from parsed `rgb`/`rgba`; keep right-edge and reason non-truncation checks | Semi-transparent sticky headers must fail; opaque sticky preserved |
+
+## D140 — 30 Nov 2026: all-tab import dialog phone layout and accessibility (`codex/d140-boq-dialog-phone-a11y-20261130`, stacked on #321)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/dashboard/projects/costs/boq-import.tsx` | dialog shell | `role="dialog"`, `aria-modal`, named by the title and described by the subtitle; focus moves in on open, Tab stays inside, focus returns to the opener on close | Proper modal semantics |
+| same | close button | `aria-label="Close client BoQ import"`, `type="button"`, icon hidden from screen readers | Named close control |
+| same | keyboard | Escape closes through the same `onClose` with no save; ignored while an import is in flight | Escape without saving |
+| same | per-tab table | Compact column labels below `sm` (full names kept for screen readers), tighter padding, long tab names wrap; opaque sticky header above the rows | No clipped columns or sideways scroll at 375px; no header overlap |
+| same | excluded/unresolved and over-limit lists | Rows wrap (location and reason, then the row preview) instead of `nowrap`/ellipsis | No clipped row reasons at 375px |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
+### D140 item 2 — Cursor offline browser assertions (`boq-intake.spec.ts`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `e2e/local-phase1/boq-intake.spec.ts` | `role="dialog"` / `aria-modal` / labelled close; zero inner horizontal overflow; table columns and row reasons inside panel; sticky opaque header; Escape closes with empty MOCK store; opener focus | Regression on #321 at 375 and 1280; no fake UI |
+
+Import payload, tab selection, acknowledgement and save behaviour are unchanged, as are the existing `data-boq-*` hooks, the checkbox names and the header/close-button structure. Checked with the existing offline 4-case fixture plus a private before/after probe at 375 and 1280; the new committed assertions are Cursor's (D140 item 2). Layout only: no schema, SQL, settings or pricing change.
+
+## D139 — 30 Nov 2026: BoQ all-tab import limit boundaries (offline, `codex/d139-import-limits-20261130`)
+
+| File | Lines / area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/lib/boq-import-limits.test.ts` | (new) | 2000/2001 lines, 100/101 sections, formula cached/uncached/error + blocker contract | D139 item2 extractor boundaries; no trim |
+| `src/app/dashboard/projects/costs/boq-import-limits-action.test.ts` | (new) | `totalLines` mismatch, line insert failure, partial insert count → prior `is_active` unchanged | D139 item2 action failures; fake Supabase only |
+| `docs/cursor-change-log.md` | top | This entry | Cursor change log |
+
+**Base:** #320 head `e5d55c1` (stacked held draft). **No push/PR** until R1 workflow review.
+
+### D139 R1 correction — action `is_active` update log + cached numeric formula row
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/dashboard/projects/costs/boq-import-limits-action.test.ts` | `estimateIsActiveUpdates`; zero `is_active` updates on failure; mock logs only (no in-memory flip) | Catch premature deactivate/activate false negatives |
+| `src/lib/boq-import-limits.test.ts` | Cached numeric qty/rate/total on formula cells | Complete formula disposition contract |
+
+**Merge:** normal merge `0a8d12ed` (#320 browser harness); both D139 changelog blocks retained.
+
+## D141 — 30 Nov 2026: client BoQ provisional and PC sums keep face value (A085)
+
+Imported client BoQ rows were all stored as `line_type: "general"`. A row the client's bill words as a provisional or PC sum was therefore marked up by the import's 10% overhead and 15% profit. The proposal showed it as priced work, and a client-BoQ estimate offers no line-type control to correct it. A row whose wording names it as the allowance now keeps the face-value type the existing proposal path (#198) already carries unmarked, in its own "Provisional sums" / "Prime cost sums" block. That means the description opens with "Provisional sum…", "PC sum…" or "Include the provisional sum…", or the whole bill section is titled as provisional or PC sums. A row that only refers to an allowance ("Installation of sanitaryware supplied under a PC sum", "Contractor fee on provisional sum") is the contractor's priced work and stays general. So do the standard addition and carry rows that can open with the sum or sit under a sum heading: profit, overheads, attendance, %, "on the above", totals, collections. Anything uncertain behaves as before. No schema, SQL, AI, settings or pricing-default change.
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/estimate-line-type.ts` | `faceValueLineTypeForClientBoQRow` | Row must open as the sum (or whole sum section); references stay "general" |
+| `src/app/dashboard/projects/costs/boq-import-action.ts` | Use classifier for `line_type` | Imported allowances are not marked up |
+| `src/lib/estimate-line-type.test.ts` | 54 classifier cases | Opening positives, reference/addition negatives, sections |
+| `src/app/dashboard/projects/costs/boq-import-face-value.test.ts` | Import → contract sum → snapshot → document | £21,505 before vs £19,650 after; reference rows stay priced work |
+
+## D142 — 30 Nov 2026: price a client BoQ row as a PC or provisional sum (A085)
+
+On a client BoQ estimate the first column showed only the client's reference, so a contractor could not mark a client allowance (for example "Contingency" or "Allow the sum of …") as a PC or provisional sum. It was marked up with the work. Each client row now has a "Price as" choice: Priced work, PC sum or Provisional sum. The choice saves `line_type` through the existing line update. The client's reference, description, quantity and unit are unchanged, and the money rule is unchanged.
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/client-boq-allowance-type.ts` | New helper: the three options, shown value, accepted change | Offer only priced work or the two face-value types on client rows |
+| `src/app/dashboard/projects/costs/advanced-estimate.tsx` | Client-row "Price as" select under the ref; wider first column; banner hint | Contractor can set or undo a face-value allowance |
+| `src/lib/client-boq-allowance-type.test.ts` | 15 helper cases | Options, saved values, refused choices |
+| `src/app/dashboard/projects/costs/client-boq-price-as.test.tsx` | 6 render cases through `AdvancedEstimate` to the proposal | £10,000 work + £5,000 contingency: £18,975 before, £17,650 after with £5,000 under "Provisional sums" |
+| D144 fix: `advanced-estimate.tsx` | Client first column 104px → 144px; dead `text-[11px]` removed | The estimating root forces controls to 16px, so the local browser check showed "Provisional sum" clipped to "Provisional" |
+| D144 fix: `advanced-estimate.tsx` | Client-BoQ table header and rows sit in a horizontal scroll box at a minimum 880px | At 375px the Description column collapsed to 18px (also on main); it now keeps a readable width and the table scrolls inside its card, not the page. Ordinary estimates unchanged. Proof is the private local browser geometry, not a class-pinning unit test |
+
+
+## D144 — 30 Nov 2026: PhaseOneHome newsletter composition offline (`codex/d141-newsletter-primary-a001-20261130`, PR323)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/marketing/phase-one-newsletter-home.test.tsx` | (new) | Enabled gate on real `PhaseOneHome`: `data-newsletter-signup-form`, ConvertKit action, cohort primary submit; preview `VERCEL_ENV` still suppresses `<form>` | Close gap where only isolated `NewsletterSignup` was tested |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
 ## D137 — 29 Nov 2026: #289 normal update after #288
 
 Merged authorised main c0fecaab into the existing #289 branch without rewriting history. Resolved only the shared offline compiler conflict by retaining both D124 brand and D127 layout scenarios, using the reviewed/tested D135 union. No pricing, dates, SQL, settings or publication changes. Fresh exact-candidate checks and local offline browser results are recorded privately by R1; no hosted acceptance claim.
 
+## D138 — 29 Nov 2026: all-tab spreadsheet import for review on main 2d7b8c4 (`codex/d138-all-tabs-review-20261129`)
+
+Brought the reviewed all-tab workbook intake (held #303, refresh of #274) and its regression coverage (held #304, refresh of #276) onto current main as two normal commits. Every non-log file is blob-identical to #304 and the original #276; main had not touched any of them since c7452b06. Change log merged three-way with main's entries kept. No schema, settings, SQL or pricing-engine change; not a claim of Rev04 costing parity. #303, #304, #274 and #276 left untouched.
+
+## D139 — 30 Nov 2026: offline browser test for the all-tab spreadsheet import dialog (#320 branch)
+
+Added an offline browser scenario (`boq-intake`) to the existing local-phase1 harness. It mounts the actual import dialog, uploads a made-up five-tab workbook through the dialog's own file input (read by the installed SheetJS and the real all-tab extractor), ticks and unticks tabs, opens the excluded and unresolved row lists with their reasons, uses the acknowledgement, cancels with nothing saved, then saves through a labelled MOCK action (real input schema, in-memory store only) and checks the exact selected lines. Runs at desktop and 375px; no network, Auth, database or server action. Test and harness files only; no application code changed.
+
 # Cursor change log
+
+## 2026-11-30 — D146 bundle5 merge PR #298 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Retained D134 cohort scope + A006 disciplines entries | Changelog-only conflict |
+
+## 2026-11-29 — D134 cohort scope statement (docs only)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/delivery/2026-11-29/d134-cohort-scope.md` | New | Plain statement of what the 7 Dec cohort gets, what is held or decided but not on main, and what it does not get (hire Gantt, off-hire reminders, client risk register, Rev04-equivalence claim) |
+
+## 2026-11-15 — A006 UK disciplines research decision (cursor/a006-uk-disciplines-20261115)
+
+| File | Lines (approx.) | Change | Intent |
+|------|-----------------|--------|--------|
+| `docs/delivery/2026-11-15/a006-uk-disciplines-research-decision.md` | (new) | ONS-ranked first-wave discipline catalogue, domestic/commercial job priorities, taxonomy gaps, ordered next steps | Close A006 ranking gap; docs-only; no product/register change |
+| `docs/evidence/a006-20261115/source-extract.json` | (new) | Dated primary-source URLs and Q3 2024 IDBR firm counts from ONS Tables 3.7–3.8 | Machine-readable evidence for coordinator review |
+
+## 2026-11-30 — D146 bundle4 merge PR #308 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Retained D130 Growth + D129 reports truth entries | Changelog-only conflict |
+
+## 2026-11-28 — D130 admin Growth tab period/funnel truth (N5.1 residual)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/admin/tabs/growth-tab.tsx` | 30d partial funnel uses `dailySignups` sum; lifetime funnel labels; prior-week unavailable without series; drop lifetime→period proposal % | Honest Growth tab labels without mislabelled month-as-30d |
+| `src/app/admin/revenue.test.tsx` | GrowthTab render regression | Lock D130 funnel/30d labelling |
+
+## 2026-11-29 — D133 refresh PR #290 onto main c745 (`codex/d133-refresh-290-20261129`)
+
+## 2026-11-28 — D129 admin report period-activity truth (N5.1 residual)
+
+| File | Lines (approx) | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/admin/tabs/reports-tab.tsx` | daily/weekly/annual generators | Remove `/30`, `/4`, `/52` lifetime→period fabrications; label Unavailable; drop PMF/margin-target narrative | Honest admin emailed reports without inferred daily/weekly activity |
+| `src/app/admin/revenue.test.tsx` | report truth describe | Assert no fabricated period splits; annual has no PMF copy | Lock D129 behaviour in existing Vitest suite |
+
+## 2026-11-30 — D146 bundle3 merge PR #316 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D144 PR #316 qualifications numbering entries | Changelog-only conflict |
+
+## 2026-11-30 — D146 bundle3 merge PR #305 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Inserted D133 #277 / D121 client BoQ export entries | Changelog-only conflict |
+
+## 2026-11-30 — D146 bundle3 merge PR #311 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D133 #279/D122 entries below prior bundle3 receipts | Changelog-only conflict |
+
+## 2026-11-30 — D146 bundle3 merge PR #307 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D133 #271 + D117 entries and D133 #280 receipt | Both intended receipts |
+
+## 2026-11-29 — D133 refresh PR #271 onto main c745 (`codex/d133-refresh-271-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/dashboard/projects/schedule/client-page.tsx` | from PR #271 | Person-days KPI copy |
+| `src/app/dashboard/projects/schedule/schedule-control-palette.test.tsx` | from PR #271 | A061 regression |
+| `docs/cursor-change-log.md` | prepend D117 receipt | D133 bounded rebase |
+
+**Checks:** pending R1.
+
+## 2026-11-27 — D117 A061 programme manhours KPI person-days copy
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/app/dashboard/projects/schedule/client-page.tsx` | Manhours KPI sublabel ~L932 | Person-days of labour; crew note via `title` |
+| `src/app/dashboard/projects/schedule/schedule-control-palette.test.tsx` | KPI copy regression | A061 |
+
+## 2026-11-29 — D133 refresh PR #280 onto main c745 (`codex/d133-refresh-280-20261129`)
+
+**Checks:** pending R1.
+
+## 2026-11-29 — D133 refresh PR #279 full merge-tree on c745 (`codex/d133-refresh-279-20261129`)
+
+**Scope:** automatic merge-tree(c745, original) non-log product + D133 changelog line.
+
+## 2026-11-28 — D122 F2792 local integration gate (no false PASS)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-local-regression.local.test.ts` | Single `skipIf(!env)` integration; uncaught load on missing path | Exit 1 when path set but absent |
+| `src/lib/boq-local-regression.ts` | Validate FILE tab counts + 64-hex digest | `expectation_missing` on bad shapes |
+
+## 2026-11-28 — D122 pack R1 (#279): FILE tab expectations + manifest gate
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-local-regression.ts` | FILE requires 4 tab fields; `expectation_missing`; `selected`/`hidden` codes | No thin private PASS |
+| `src/lib/boq-local-regression.local.test.ts` | Missing path FAIL; unset skip NOT_RUN | Env gate |
+| `src/lib/boq-local-regression.synth.test.ts` | Known digest pin + thin/wrong negatives | CI controls |
+| `src/lib/__fixtures__/boq-local-manifest.synth.example.json` | Full numeric fields | Example matches contract |
+| `docs/delivery/2026-11-28/d122-local-boq-regression-manifest-contract.md` | Required FILE fields + codes | R1 contract |
+
+## 2026-11-29 — D133 refresh PR #277 onto main c745 (`codex/d133-refresh-277-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| Client-safe BoQ export paths | from PR #277 | Explicit file carry |
+| `docs/cursor-change-log.md` | receipt | D133 |
+
+## 2026-11-28 — D121 R1 follow-ups L1/O2 (PR 277)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/client-boq-export.ts` | Forbidden margin scan on summary label col only (L1) | Legit descriptions with “Overhead …” |
+| `src/lib/client-boq-export.test.ts` | Positive + negative summary label scan | Regression |
+| `docs/help/import-reconciliation-client-boq-export.md` | Estimate’s contract sum wording (O2) | No publication gate |
+
+## D144 — 30 Nov 2026: ProposalDocumentView clarifications list offline (`codex/d134-qualifications-numbering-20261129`, PR316)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/proposal/proposal-document-view-clarifications.test.tsx` | (new) | HTML `ol[data-doc-clarifications]` items match stripped `clarificationPrintItems`; no duplicate leading ordinals in span text | View-layer gap beyond `proposal-document.test.ts` structure checks |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
+## 2026-11-29 — D134 clarifications and qualifications numbering (draft, R1 review)
+
+| File | Lines / area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/lib/proposal-document.ts` | `DocBlock`, `clarificationPrintItems`, `scopeSection` | `numberedList` block; heading `Clarifications and qualifications`; print-only renumber | Decision 4: qualifications share clarifications storage; cohort print has no BoQ refs |
+| `src/components/proposal/proposal-document-view.tsx` | `NumberedList`, `Block` switch | Render numbered clarifications in preview | Match canonical document |
+| `src/lib/pdf/proposal-brochure.ts` | `numberedList`, layout height | PDF numbered items | Preview/PDF parity |
+| `src/lib/proposal-document.test.ts` | new cases | Heading, numbering, BoQ absent | Focused regression |
+| `e2e/local-phase1/reader-styled.spec.ts` | scope part navigation test | Part label + heading + `data-doc-clarifications` | Align reader e2e with printed heading |
+
+## 2026-11-29 — D133 refresh PR #276 onto main c745 (`codex/d133-refresh-276-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| BoQ workbook fixtures + regression tests + shared import paths | from PR #276 | Test-all-tab intake |
+| `docs/cursor-change-log.md` | D120 receipts | D133 bounded rebase |
+
+**Checks:** pending R1.
+
+## 2026-11-28 — D120 source parser R1 regression repairs
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-workbook.ts` | R1 formula v:"" blank; R2 empty desc unresolved; R3 split total classification | Claude targeted verification |
+| `src/lib/boq-workbook.contract.test.ts` | Referenced blank desc; mixed bill Σ; cached "" formula | Regression |
+
+## 2026-11-28 — D120 source branch parser repairs (274/276 review)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-workbook.ts` | M1 uncached formula malformed; M2 ref/desc/unit errors; M3 priced ref total rows; L2 TBC unresolved | Bounded Claude review on source branch |
+| `src/lib/boq-workbook.contract.test.ts` | Focused regression cases | M1–M3 + L2 |
+
+## 2026-11-28 — D120 merge R1–R3 repairs into test branch
+
+| Action | Detail |
+| --- | --- |
+| Merge `f070995e` | into `codex/d120-boq-workbook-tests-20261127` after Claude targeted verification |
+
+## 2026-11-28 — D120 merge parser repairs into test branch
+
+| Action | Detail |
+| --- | --- |
+| Merge `a5592e18` | into `codex/d120-boq-workbook-tests-20261127`; changelog conflict resolved (both entries kept) |
+
+## 2026-11-27 — D120 unbalanced-ledger blocker test fix
+
+| `src/lib/boq-workbook-intake.regression.test.ts` | Fault-inject `balanced: false`; assert blocker unconditionally | R1 review: dead `if (!balanced)` branch |
+
+## 2026-11-27 — D120 phase 2 intake regression (post-merge 8dfecac7)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/boq-workbook-intake.regression.test.ts` | (new) 17 tests on SYNTH fixtures | All-tab, >200, NRM continuation, over-limit, formula, blockers |
+| Merge `8dfecac7` | into test branch | Real `boq-workbook.ts` + contract tests (no worker prod edits) |
+
+## 2026-11-27 — D120 BOQ workbook synthetic fixtures (pause before intake module tests)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/__fixtures__/boq-workbook.ts` | Scenario factory, XLSX/CSV encoding, >200 rows, empty tab, merged headers, mismatch rows | TEST/FIXTURE lane for all-tab BOQ intake; no production edits |
+| `src/lib/__fixtures__/boq-workbook-test-contract.md` | Test contract + proposed API paths; R1 clarification: source row coverage vs line total_mismatch | Pause gate for Claude module contract |
+| `src/lib/__fixtures__/boq-workbook-fixtures.test.ts` | Factory smoke only | Not import regression acceptance |
+
+**Receipt:** `39bdcab9` — build + typecheck + 10 fixture self-checks. Phase 2 waits on API; no PR.
+
+| R1 pause | Removed `boq-workbook.d.ts` + skipped `src` regression | No typecheck scaffolding without impl |
+| `temp-files/backup/d120-boq-workbook-intake.regression.test.ts.off` | Pending regression (provenance ≠ text dedupe) | Enable as `src/lib/boq-workbook-intake.regression.test.ts` after transfer |
+
+## 2026-11-29 — D134 material wastage (held; migration before code)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `supabase/migrations/20261129120000_d134_material_waste_pct.sql` | New, held, not applied | `estimate_line_components.waste_pct` NUMERIC(5,2) NOT NULL DEFAULT 0, CHECK 0–100 and material only; no new grant or policy |
+| `src/lib/material-waste.ts` | New | Waste % validation, build-up cost/rate with each material's waste added once, internal waste report |
+| `src/app/dashboard/projects/costs/build-up-panel.tsx` | Waste % column (materials only, blank = 0) | Saved through the reviewed number draft; folded into the built-up rate only on Apply rate; library copy keeps it |
+| `src/app/dashboard/projects/costs/actions.ts` | Validate and confirm `waste_pct` | Finite 0–100 at stored precision; material only; exact stored acknowledgement |
+| `src/app/dashboard/projects/costs/waste-report.tsx`, `advanced-estimate.tsx` | New internal report | Base material, waste % and £ allowance per material; flags lines not yet re-applied |
+| `src/lib/proposal-publication.ts` | Forbid `waste_pct` | Client publication can never carry it |
+| `src/lib/deployment/review-editable.ts` | Allow `waste_pct` | Review deployment can save it like other resource fields |
+| `types.ts`, `domain.ts`, `estimating.module.css` | Optional field; column alignment | No behaviour change without waste |
+| `docs/delivery/2026-11-29/d133-release-order-plan.md` | Copy of #300 (`be1e04ae`) plus stage 8 | Migration before code; Markdown only |
+| Tests: `material-waste*.test.ts`, `waste-save.test.ts`, `build-up-waste.test.tsx`, `waste-report.test.tsx`, `review-editable.test.ts` | New/extended | Blank/0, multiple materials, penny rounding, non-material unchanged, reload without double count, totals, client output unchanged |
+
+## 2026-11-30 — D146 bundle1 merge PR #328 (changelog conflict)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D145 bundle receipts; appended D143 A085 guide link entry | Changelog-only conflict |
+
+## 2026-11-30 — D145 bundle1 merge PR #323 (conflict resolution)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D144 top entry + inserted D141 after D135 block | Changelog-only conflict |
+
+## 2026-11-30 — D145 bundle1 merge PR #318 (conflict resolution)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Inserted D135 cohort copy entry after D142 block | Changelog-only conflict |
+
+## 2026-11-30 — D145 bundle1 merge PR #326 (conflict resolution)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Kept D142 A085 entry below prior bundle entries | Changelog-only conflict |
+
+## 2026-11-30 — D145 bundle1 merge PR #302 (conflict resolution)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `docs/cursor-change-log.md` | Combined D133 #165 and D115 spacing entries | Both intended changelog receipts preserved |
+
+## 2026-11-29 — D133 refresh of #165 on main c7452b06 (codex/d133-refresh-165-20261129)
+
+| File | Change | Intent |
+|------|--------|--------|
+| all #165 files | Re-applied from original head `049dd03c` onto current main | Same intended story-film change; original branch and PR untouched |
+| `src/components/marketing/phase-one.tsx` | Keeps main's `HomeReviewCaptures` and `MarketingMobileMenu` imports, adds `StoryFilmHero`; hero `ProposalIllustration` → `StoryFilmHero` | Conflict resolved without dropping main's later home work |
+| `src/components/marketing/home-business-visual.test.tsx` | Keeps main's story-section-only `about-hero`/`<img` check (#191), adds the film poster assertion | Main's captures add images elsewhere on the page |
+| `docs/cursor-change-log.md` | Re-added the two original #165 entries below | Change-log rule |
+
+## 2026-11-15 — Story film #165 audio + LCP evidence (codex/story-film-storyboard-20261115)
+
+| File | Lines (approx.) | Change | Intent |
+|------|-----------------|--------|--------|
+| `marketing/story-film/scripts/compose-story-film-audio.mjs` | (new) | Original restrained 38s AAC score | Sound track for unmuted playback |
+| `marketing/story-film/scripts/mux-story-film-audio.mjs` | (new) | Mux audio into 1080p/720p; codec report | h264+aac under 6 MB |
+| `marketing/story-film/scripts/measure-home-lighthouse-lcp.mjs` | (new) | Matched mobile Lighthouse vs ae6a53d baseline | Real Next pages, guarded e2e env |
+| `marketing/story-film/scripts/verify-story-film-playback.mjs` | (new) | Playwright Apply/reduced-motion/keyboard checks | Cloud browser evidence |
+| `src/components/marketing/story-film-hero.tsx` | watchWithSound | Restart at 0 when enabling sound | Align sound control with full story |
+| `package-lock.json` | restore | Reverted to ae6a53d lockfile | Scripts-only package.json delta |
+| `public/marketing/story-film/*.mp4` | replace | Re-muxed with AAC | Audible story when user unmutes |
+
+## 2026-11-15 — Story film #165 first cut (cloud / codex/story-film-storyboard-20261115)
+
+| File | Lines (approx.) | Change | Intent |
+|------|-----------------|--------|--------|
+| `marketing/story-film/source/scenes.ts`, `story-film-frame.css`, `preview/index.html` | (new) | Editable 38s scene copy + CSS timeline | Original film source per storyboard |
+| `marketing/story-film/scripts/render-story-film.mjs` | (new) | Playwright + ffmpeg cloud render | 1080p/720p MP4 under 6 MB + poster |
+| `marketing/story-film/scripts/measure-story-film-lcp.mjs` | (new) | Synthetic mobile LCP delta | ≤0.3s regression evidence |
+| `public/marketing/story-film/*` | (new) | Rendered MP4s + poster | Committed marketing artifacts |
+| `src/components/marketing/story-film-hero.tsx`, `story-film-hero.module.css` | (new) | Muted hero, sound control, optional intro | Homepage playback per storyboard |
+| `src/components/marketing/phase-one.tsx` | hero | `ProposalIllustration` → `StoryFilmHero` | Cohort home hero film slot |
+| `package.json` | scripts | `story-film:render`, `story-film:lcp` | Regenerate film + evidence |
+| `src/components/marketing/*.test.tsx` | expectations | Poster/film hero assertions | Test alignment |
+
+## 2026-11-29 — D133 refresh PR #269 onto main c745 (`codex/d133-refresh-269-20261129`)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| Product spacing CSS/components + evidence README | from PR #269; PNG binaries excluded (not restaged) | D115 polish without new uploads |
+| `docs/cursor-change-log.md` | D115 receipt | D133 bounded rebase |
+
+**Checks:** pending R1.
+
+## 2026-11-26 — D115 product page vertical spacing (blank-band polish)
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/components/marketing/product-page-spacing.module.css` | NEW `productFlow`, `pageIntroTight`; **repair** `:global(#product-review-guide)` / `:global(#product-screenshots)` | CSS modules hashed raw `#id` selectors on commit `a92b2c44` — spacing rules never matched DOM |
+| `src/components/marketing/product-screenshots.module.css` | Viewport ratio 56%, transform tweaks, mobile gaps / hide `zoomNote` | Less letterbox blank on desktop; shorter mobile tail |
+| `src/components/marketing/product-screenshots.tsx` | `introTight` class | Smaller intro margin under screenshots heading |
+| `src/components/marketing/phase-one.tsx` | `productFlow` + `pageIntroTight` on `PhaseOneFeatures` | Scope spacing fix to product route bundle |
+| `src/components/marketing/product-screenshots.test.tsx` | Updated transform assertions | Match CSS |
+
+**Checks:** `npm run build`, `npx tsc --noEmit`, vitest product-screenshots + phase-one; Playwright before/after metrics (hosted vs local synthetic).
+
+**Evidence (PR269 review):** `docs/evidence/d115-product-spacing/` — lossless before/after PNG comparisons at 375 and 1440, metrics JSON, `README.md`.
+
+## D142 — 30 Nov 2026: home journey links to product review guide (A085)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/marketing/phase-one.tsx` | `Journey` section | textLink to `/features#product-review-guide` after the four steps | Truthful marketing path to proposal workflow detail without duplicating the guide on home |
+| `src/components/marketing/phase-one.test.tsx` | home journey test | Expect anchor link; guide section id still absent | A085 navigation regression |
+| `src/components/marketing/product-review-guide.test.tsx` | home isolation test | Home may link to guide; embedded guide markup still forbidden | Preserve single guide instance on product |
+
+## 2026-11-29 — D135 cohort copy against the #315 scope statement
+
+Copy only. Two cohort-visible lines referred to features the cohort profile switches off.
+
+| File | Change | Intent |
+| --- | --- | --- |
+| `src/lib/marketing-guides.ts` | "entered or imported yourself" → "entered yourself" | Client BoQ import is off in the cohort profile |
+| `src/app/dashboard/settings/profile/profile-form.tsx` | Financial-year help no longer cites Job P&L reports | Job P&L (Live Projects) is off in the cohort profile |
+
+## D141 — 30 Nov 2026: cohort newsletter submit uses approved primary (A001)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/marketing/newsletter-signup.tsx` | enabled ConvertKit branch | `founding-cohort-apply.module.css` `.input` / `.submit` + phase-one section shell | Same charcoal/green primary as apply when list is explicitly enabled |
+| `src/components/marketing/landing-apply-intake.test.tsx` | enabled env case | Assert `submit` / `input` module classes on gated form | Bounded A001 regression; no gate or endpoint change |
+
+## D143 — 30 Nov 2026: guide articles link to product review checklist (A085)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/components/marketing/guide-article-view.tsx` | article footer nav | Link to `/features#product-review-guide` | Guides referenced the checklist but offered no route to it (unlike held PR #326 home journey link) |
+| `src/lib/marketing-guides.ts` | `review-brief-and-price` intro | Point readers at the footer link | Align copy with Product nav destination without duplicating guide markup |
+| `src/app/guides/guides-routes.test.tsx` | article render test | Expect product-review anchor on every article | Bounded A085 navigation regression |
 
 ## 2026-11-28 — D124 N2.6 home contract value (estimate-first)
 
@@ -1280,3 +1749,8 @@ D78 R1: actual disposable journey reached estimating and found first-line save r
 ## 22 November — D92/D94 combined contractor critique
 
 Sonnet source critique plus independently reproduced pricing mismatch, top-down contractor pricing and programme metric maps, graded findings and reuse recommendations. Only must-fix is held schema draft #238. No new original-Grok closure or runtime/release claims. Existing detailed programme features explicitly reused rather than rebuilt.
+
+
+## 3 December 2026 — release exclusion required by Rob
+
+Removed the held #317 material-wastage runtime changes and migration from release bundle #338 by reversing its exact product patch. The client-bill importer work remains; import stays disabled. Original held commits and private source evidence are preserved. No SQL was run.

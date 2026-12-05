@@ -19,8 +19,9 @@ import {
     hashProposalAccessToken,
     hashProposalContent,
     hashProposalPublication,
+    PROPOSAL_ESTIMATE_SELECT,
+    proposalEstimateFromRow,
     safeImageUrl,
-    type ProposalPublicationEstimateInput,
     type ProposalPublicationSnapshot,
 } from "@/lib/proposal-publication";
 import { evaluateProposalReadiness } from "@/lib/proposal-readiness";
@@ -477,7 +478,7 @@ export async function publishProposalAction(
 
     const { data: estimates, error: estimateError } = await supabase
         .from("estimates")
-        .select("*, estimate_lines(id, trade_section, description, quantity, unit, line_total, line_type)")
+        .select(PROPOSAL_ESTIMATE_SELECT)
         .eq("project_id", projectId)
         .eq("is_active", true);
     if (estimateError || !estimates || estimates.length !== 1) {
@@ -496,7 +497,7 @@ export async function publishProposalAction(
         return { success: false, error: "Complete your company profile before publishing." };
     }
 
-    const estimate = estimates[0] as ProposalPublicationEstimateInput;
+    const estimate = proposalEstimateFromRow(estimates[0]);
     let terms: ProposalTermsClause[];
     try {
         terms = resolveProposalTerms(project.tc_overrides as ProposalTermsClause[] | null);

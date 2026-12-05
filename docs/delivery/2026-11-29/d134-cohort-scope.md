@@ -1,6 +1,8 @@
-# What the 7 December founding cohort gets
+# What the January 2027 founding cohort gets
 
 DRAFT. This is a documentation-only scope statement, written by Claude Sonnet 5.5 for D134 on 29 November 2026 and based on Rob's decisions 1 to 6 of 29 November (09:20 UAE).
+
+D160 (5 December 2026): the founding cohort moved from the original 7 December 2026 plan to January 2027. No exact day is published.
 
 Main baseline: `c7452b06`.
 

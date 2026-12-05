@@ -4,6 +4,7 @@
 **Author:** Kimi (offline pass, 2026-11-14), branch `kimi/a102-social-20261114`
 **Purpose:** Channel-ready draft posts for human review and manual posting only. Nothing here has been posted, sent, scheduled or published anywhere.
 **Packaging:** Saved tracked for Codex review and draft-PR packaging. No commit, push or PR by Kimi.
+**D160 update (5 December 2026):** the founding cohort no longer opens on 7 December 2026. Cohort wording below now says "planned for January 2027, subject to release approval" to match the source; no exact day is published.
 
 ---
 
@@ -13,7 +14,7 @@ The merged batch-1 file `docs/delivery/2026-11-13/kimi-a102-social-drafts.md` (m
 
 - No re-use of the guides' "what to add / what to check" checklist framing.
 - New angle A: the **one connected work-winning journey** (Company → Price → Programme → Proposal) from the approved phase-one marketing pages.
-- New angle B: the **founding cohort announcement** (opens 7 December 2026), stated exactly as the approved page states it.
+- New angle B: the **founding cohort announcement** (planned for January 2027, subject to release approval), stated exactly as the approved page states it.
 
 ## Source copy (approved public site content — cited, not invented)
 
@@ -32,7 +33,7 @@ Exact approved phrases used, with their source:
 - "One connected work-winning journey. Company profile, brief, price, programme and proposal, with room for your own experience and judgement." — `PhaseOneFeatures` intro, `phase-one.tsx`
 - Journey steps (titles and descriptions): "Make it your business." / "Put a price to the work." / "Give the job a plan." / "Present the whole picture." — `Journey` data, `phase-one.tsx`
 - "This phase-one preview brings together company profiles, estimating, programmes and proposals. It is a working review, not a claim that every part is ready for release." — `Scope`, `phase-one.tsx`
-- "Founding cohort opens 7 December 2026. Apply is separate from sign-in. This preview does not take a payment." — `Invitation`, `phase-one.tsx`
+- "Founding cohort planned for January 2027, subject to release approval. Apply is separate from sign-in. This preview does not take a payment." — `Invitation`, `phase-one.tsx`
 - "Phase one review · Built for domestic and commercial contractors" — hero review note, `phase-one.tsx`
 - "This page does not sell a subscription, promise a free trial or take payment for later-phase features." — `PhaseOnePricing` intro, `phase-one.tsx`
 
@@ -40,7 +41,7 @@ Exact approved phrases used, with their source:
 
 - This is a **phase-one review for people using an existing review account**. Do not imply general sign-up is open; the only public access route named in the source is applying to the founding cohort.
 - **Held back — do not imply available:** live AI chat assistance, payments/checkout, complete photo or consent journeys, release for live customer jobs.
-- No testimonials, adoption stats, savings figures, price quotes, security certification or launch dates — none exist in the source. The only date used is the approved "Founding cohort opens 7 December 2026".
+- No testimonials, adoption stats, savings figures, price quotes, security certification or launch dates — none exist in the source. The only date used is the approved "Founding cohort planned for January 2027, subject to release approval" (month only, no exact day).
 
 ## Canonical links used in posts (no UTMs, no short links, no new paths)
 
@@ -94,7 +95,7 @@ More: https://www.constructa.co/features
 
 **Status: DRAFT · NOT APPROVED · NOT PUBLISHED**
 
-Constructa's founding cohort opens 7 December 2026.
+Constructa's founding cohort is planned for January 2027, subject to release approval.
 
 The phase-one preview brings together company profiles, estimating, programmes and proposals — the work-winning essentials, not a catalogue of add-ons. It is a working review, not a claim that every part is ready for release.
 
@@ -116,7 +117,7 @@ How preview access works: https://www.constructa.co/pricing
 
 **Status: DRAFT · NOT APPROVED · NOT PUBLISHED**
 
-Constructa's founding cohort opens 7 December 2026.
+Constructa's founding cohort is planned for January 2027, subject to release approval.
 
 Phase one brings company profiles, estimating, programmes and proposals into one work-winning journey for domestic and commercial contractors.
 
@@ -131,7 +132,7 @@ See the application preview: https://www.constructa.co/apply
 Before any manual posting, confirm each item against the cited source files — not against memory or live site behaviour:
 
 - [ ] Every post keeps the **phase-one review / existing review account** framing; no promise that general sign-up is open.
-- [ ] The founding cohort date appears exactly as "7 December 2026" and only as stated in `phase-one.tsx`.
+- [ ] The founding cohort timing appears exactly as "planned for January 2027, subject to release approval" (no exact day) and only as stated in `phase-one.tsx`.
 - [ ] "Apply is separate from sign-in. This preview does not take a payment." is preserved where the cohort is mentioned.
 - [ ] No **live AI assistance** or AI capability claims anywhere.
 - [ ] No testimonials, stats, savings claims, price quotes, security certification or launch dates (none in source).

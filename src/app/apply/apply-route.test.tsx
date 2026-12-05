@@ -18,7 +18,8 @@ describe("/apply founding cohort route", () => {
   it("renders the minimal application form with collection-off notice", () => {
     const html = renderToStaticMarkup(<ApplyPage />);
     expect(html).toContain("Apply for the");
-    expect(html).toContain("Founding cohort planned for 7 December 2026, subject to readiness checks and release approval.");
+    expect(html).toContain("Founding cohort planned for January 2027, subject to readiness checks and release approval.");
+    expect(html).not.toContain("7 December");
     expect(html).toContain('id="apply-name"');
     expect(html).toContain('id="apply-email"');
     expect(html).toContain('id="apply-company"');
@@ -52,7 +53,8 @@ describe("/apply founding cohort route", () => {
     launch.profile = "full";
     const html = renderToStaticMarkup(<ApplyPage />);
     expect(html).toContain("Apply to the founding cohort");
-    expect(html).toContain("Founding cohort planned for 7 December 2026, subject to readiness checks and release approval.");
+    expect(html).toContain("Founding cohort planned for January 2027, subject to readiness checks and release approval.");
+    expect(html).not.toContain("7 December");
     expect(html).toContain("not the same as signing in");
     expect(html).toContain('href="/login"');
     expect(html).toContain("are not collected yet.");
@@ -68,9 +70,9 @@ describe("/apply founding cohort route", () => {
     expect(nameIndex).toBeGreaterThan(noticeIndex);
   });
 });
-// D149: 7 December is a target, not a promise, and a form that cannot send anything is not offered as one.
+// D149/D160: January 2027 is a target (no exact day), not a promise, and a form that cannot send anything is not offered as one.
 describe("/apply wording follows the existing collection readiness (D149)", () => {
-  const TARGET = "Founding cohort planned for 7 December 2026, subject to readiness checks and release approval.";
+  const TARGET = "Founding cohort planned for January 2027, subject to readiness checks and release approval.";
   const collectionOn = () => {
     vi.stubEnv("CONSTRUCTA_PUBLIC_FORM_COLLECTION_ENABLED", "1");
     vi.stubEnv("CONSTRUCTA_PUBLIC_APPLY_FORM_DESTINATION", "https://apply.example.invalid/intake");
@@ -83,7 +85,8 @@ describe("/apply wording follows the existing collection readiness (D149)", () =
   it.each(["cohort", "full"] as const)("%s: states the date as a target and never as an opening", (profile) => {
     for (const html of [render(profile), (collectionOn(), render(profile))]) {
       expect(html).toContain(TARGET);
-      expect(html).not.toMatch(/opens 7 December/i);
+      expect(html).not.toContain("7 December");
+      expect(html).not.toMatch(/opens (in )?January/i);
     }
   });
 

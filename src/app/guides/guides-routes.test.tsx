@@ -90,6 +90,8 @@ describe('guides hub and articles', () => {
       expect((markup.match(/<main\b/g) ?? []).length).toBe(1);
       expect(markup).toContain('href="/guides"');
       expect(markup).toContain('Back to guides');
+      expect(markup).toContain('href="/features#product-review-guide"');
+      expect(markup).toContain('Product review guide');
       expect(markup).toContain('href="/pricing"');
       expect(markup).toContain('How preview access works');
       expect(markup).toContain('held back from this preview');

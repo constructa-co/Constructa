@@ -332,6 +332,32 @@ describe("publishProposalAction", () => {
         expect(mocks.sendProposalEmail).not.toHaveBeenCalled();
     });
 
+    it("publishes a priced client bill with the client's item references and nothing else from its lines", async () => {
+        const { db } = setup();
+        const estimate = db.tables.estimates[0];
+        estimate.is_client_boq = true;
+        estimate.estimate_lines = (estimate.estimate_lines as Array<Record<string, unknown>>).map((line, index) => ({
+            ...line, client_ref: `3.${index + 1}`, unit_rate: 99, pricing_mode: "buildup", estimate_line_components: [{ id: `c${index}`, unit_rate: 55 }],
+        }));
+        // The screen's fingerprint and the server's rebuild agree, so the send goes through.
+        const result = await publishAsReviewed("acknowledgement", false);
+        expect(result).toMatchObject({ success: true, versionNumber: 1 });
+
+        expect(db.selects.filter((select) => select.table === "estimates").map((select) => select.columns)).toEqual(["*, estimate_lines(*)"]);
+        const snapshot = publishedSnapshot(db);
+        expect(snapshot.document_presentation_version).toBe(7);
+        expect(snapshot.commercial.contract_sum_ex_vat).toBe(7552.05);
+        expect(snapshot.commercial.fee_items.map((item) => [item.client_ref, item.description])).toEqual([
+            ["3.1", "Strip out bathroom and dispose"],
+            ["3.2", "First and second fix plumbing"],
+            ["3.3", "Board and tank shower area"],
+            ["3.4", "Wall and floor tiling"],
+            ["3.5", "Fit sanitaryware supplied by client"],
+        ]);
+        // A line's cost build-up never reaches the client.
+        expect(JSON.stringify(snapshot)).not.toMatch(/unit_rate|estimate_line_components|pricing_mode/);
+    });
+
     it("publishes a non-binding intention under the acknowledgement mode", async () => {
         const { db } = setup();
         await publishAsReviewed("non_binding_intent", false);

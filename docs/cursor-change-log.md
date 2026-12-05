@@ -1,3 +1,7 @@
+## D150 — 1 Dec 2026: /apply sign-in link underline (link-in-text-block)
+
+Offline browser QA of the real /apply page found one serious axe `link-in-text-block` issue: the sign-in link in `.signInNote` (both cohort and full variants) relied on colour alone (`text-decoration: none`). The link now has a persistent underline (`text-underline-offset: 3px`) using the existing palette; hover colour and the shared focus-visible outline are unchanged. No wording, route, form, field, terms or collection-guard change. Focused test `src/components/marketing/founding-cohort-apply-sign-in-link.test.tsx` reads the actual CSS module and renders both variants.
+
 ## D143 — 30 Nov 2026: proposal keeps the client's item references on a priced client BoQ (A085)
 
 When a contractor prices a client's own bill of quantities, the proposal, the client portal and the PDF now show the client's item reference (for example "1.2") in front of each price line. The client can then match every price to an item of their bill. Before, the references were dropped on the way to the proposal.

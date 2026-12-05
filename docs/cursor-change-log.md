@@ -1754,3 +1754,7 @@ Sonnet source critique plus independently reproduced pricing mismatch, top-down 
 ## 3 December 2026 — release exclusion required by Rob
 
 Removed the held #317 material-wastage runtime changes and migration from release bundle #338 by reversing its exact product patch. The client-bill importer work remains; import stays disabled. Original held commits and private source evidence are preserved. No SQL was run.
+
+## 6 December 2026 — D168 Rank1a pure quote-contract foundation
+
+Added an unused pure boundary module for safe signed GBP pence, explicitly selected v2 decimal rounding, confirmed price meaning (missing stays UNKNOWN), explicit hours basis and a legacy adapter that returns unchanged `financial.ts` GBP totals. No production consumer, default, UI, persistence or calculator was changed. Focused boundary and legacy-golden regression tests are prepared but **NOT RUN locally**: fresh disk is below 16 GiB. Cloud CI and independent review are pending; no build or runtime QA pass is claimed.

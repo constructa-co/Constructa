@@ -2,7 +2,7 @@
 
 This slice implements an unused pure API, not a runtime switch or a migration. `financial.ts` and all existing consumers/defaults stay unchanged. Initial cloud head `adce4a57` deliberately delegated to the legacy cascade and returned `legacy_baseline`; CI47583638910 recorded two numerical failures and a passing legacy golden. The current implementation uses the same API and unchanged first two tests, returning `basis: explicit` / `decimal-pence-v2`. Fresh cloud verification is pending; no local test/build was run below the 16 GiB disk floor.
 
-## Contract and next implementation
+## Implemented contract
 
 - Input money is signed safe-integer GBP pence; `decimal-pence-v2` must be explicitly selected. No string coercion, nonfinite value or unsafe intermediate/output is accepted.
 - Construction = measured direct + supplied programme costs + prelims. Face-value sums are excluded from all markup bases and added once at the end. These supplied programme aggregates do not prove how dates/crews generated them.
@@ -13,6 +13,8 @@ This slice implements an unused pure API, not a runtime switch or a migration. `
 
 ## Proof and limits
 
-The two initial synthetic tests require direct-base domestic OH/risk/profit and construction-base commercial risk/profit. Their calls and expectations are unchanged from actual cloud RED. Additional prepared tests cover ordered/named bases, fixed amounts, mark-up versus margin, phase rounding, signed credits, zero, invalid choices/references and overflow. A separate unchanged legacy golden check protects the existing authorised default and negative tie behaviour.
+The two initial synthetic tests require direct-base domestic OH/risk/profit and construction-base commercial risk/profit. Their calls and expectations are unchanged from actual cloud RED. Additional tests cover ordered/named bases, fixed amounts, mark-up versus margin, phase rounding, signed credits, zero, invalid choices/references and overflow. Explicit scale coverage uses a wholly synthetic 150,000,000p (£1.5M) package; no private workbook figures are used. A runtime wrong-version case verifies the explicit version boundary. A separate unchanged legacy golden check protects the existing authorised default and negative tie behaviour.
 
 Required exact-head cloud CI and independent Cursor review with at least ten commercial/domestic attacks follow. No main merge, UI wiring, database/persistence/atomic replace, hosted write, VAT calculation or complete-programme claim is authorised by this draft.
+
+Runtime requirement: the unused calculator uses native BigInt internally and requires Node24 or a browser with BigInt before any future consumer is connected; TS ES2017 emit does not polyfill it. Returned ledger/output values are ordinary JSON-safe numbers.

@@ -52,6 +52,20 @@ describe("explicit cascade validation and penny arithmetic", () => {
         id: "oh", kind: "overhead", order: 10, base: { kind: "direct" }, rateBps: 1000, ...overrides,
     }) as MarkupAdjustment;
 
+    it("calculates a synthetic £1.5M package in pence without changing legacy defaults", () => {
+        const result = calculateExplicitMarkup(ledger({
+            directPence: 100_000_000, programmePence: 15_000_000, prelimsPence: 5_000_000,
+            adjustments: [{ id: "profit", kind: "profit", order: 10, base: { kind: "construction" }, rateBps: 2500, profitMode: "cost_markup" }],
+        }));
+        expect(result.adjustments[0]).toMatchObject({ basePence: 120_000_000, amountPence: 30_000_000 });
+        expect(result.contractSumExVatPence).toBe(150_000_000);
+        expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+    });
+
+    it("rejects a runtime request for another calculation version", () => {
+        expect(() => calculateExplicitMarkup(ledger({ calculationVersion: "legacy-v1" as "decimal-pence-v2" }))).toThrow(TypeError);
+    });
+
     it("uses the validated own fixed amount even when an inherited rate is present", () => {
         const fixed = Object.assign(Object.create({ rateBps: 5000 }), {
             id: "fixed", kind: "overhead", order: 10, base: { kind: "direct" }, fixedPence: 123,

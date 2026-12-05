@@ -3,6 +3,7 @@
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
+import * as XLSX from "xlsx";
 
 type KeyHandler = (event: { key: string; preventDefault: () => void; shiftKey?: boolean }) => void;
 
@@ -129,6 +130,42 @@ beforeEach(() => {
 });
 
 describe("BoQ import dialog accessibility and Escape handling", () => {
+    it("shows a visible hidden-tab skip notice and disables its import checkbox after reading a workbook", async () => {
+        const { tree } = renderImport();
+        const workbook = XLSX.utils.book_new();
+        const rows = [
+            ["Ref", "Description", "Qty", "Unit", "Rate", "Total"],
+            ["A", "Synthetic item", 1, "nr", 10, 10],
+            ["", "Section subtotal", "", "", "", 5],
+            ["", "Grand total", "", "", "", 999],
+        ];
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Visible");
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Hidden");
+        workbook.Workbook = { Sheets: [{ name: "Visible", Hidden: 0 }, { name: "Hidden", Hidden: 2 }] };
+        const bytes = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+        const file = new File([bytes], "SYNTH-hidden.xlsx");
+        const dropZone = nodes(tree).find((node) => typeof node.props.onDrop === "function")!;
+        await (dropZone.props.onDrop as (event: unknown) => Promise<void>)({
+            preventDefault: vi.fn(), dataTransfer: { files: [file] },
+        });
+        let preview: ReactNode;
+        await vi.waitFor(() => {
+            replay.cursor = 0;
+            preview = BoQImport({ projectId: "11111111-1111-4111-8111-111111111111", onClose: vi.fn(), onImported: vi.fn() });
+            expect(nodes(preview).some((node) => "data-boq-hidden-tabs-notice" in node.props)).toBe(true);
+        });
+        const notice = nodes(preview).find((node) => "data-boq-hidden-tabs-notice" in node.props);
+        expect(notice).toBeDefined();
+        expect(notice!.props.role).toBe("status");
+        expect(String(notice!.props.children)).toContain("hidden tab(s) skipped. Only visible tabs can be imported.");
+        expect(nodes(preview).find((node) => node.props["aria-label"] === "Import tab Hidden")?.props).toMatchObject({ disabled: true, checked: false });
+        expect(nodes(preview).find((node) => node.props["aria-label"] === "Import tab Visible")?.props).toMatchObject({ disabled: false, checked: true });
+        const totals = nodes(preview).filter((node) => "data-boq-client-total-comparison" in node.props);
+        expect(totals.map((node) => node.props["data-boq-client-total-comparison"])).toEqual(["unreconciled", "mismatch"]);
+        expect(String(totals[0].props.children)).toContain("not reconciled");
+        expect(String(totals[1].props.children)).toContain("file £999.00 differs from line sum £10.00");
+    });
+
     it("exposes modal dialog semantics with labelled title and description", () => {
         const { tree } = renderImport();
         const dialog = nodes(tree).find((n) => n.props.role === "dialog");

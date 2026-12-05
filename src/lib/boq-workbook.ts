@@ -17,7 +17,7 @@
  * imported and never dropped silently.
  *
  * Tabs are read in workbook order. By default every visible tab with a column
- * header is selected; the caller may choose another set (`includeSheets`), and
+ * header is selected; the caller may choose another visible set (`includeSheets`), and
  * the rows of a tab left out are listed as excluded `sheet_not_selected`.
  *
  * Values are the cached values saved in the file. Nothing here evaluates
@@ -107,7 +107,7 @@ export const BOQ_ROW_REASON_LABEL: Record<BoQRowReason, string> = {
     note_text: "Note or specification text",
     merged_continuation: "Merged-cell continuation",
     sheet_not_selected: "Tab not selected for import",
-    hidden_sheet: "Hidden tab with no column header",
+    hidden_sheet: "Hidden tab skipped",
     non_boq_sheet: "Cover, notes or contents tab",
     marked_excluded: "Marked Excluded / Not used / By others in the file",
     no_header_row: "Tab has no recognisable column header",
@@ -174,6 +174,17 @@ export interface BoQWorkbookReconciliation {
     /** Number of tabs that contributed at least one item. */
     contributingSheets: number;
     balanced: boolean;
+    /** Preview-only evidence; client total rows never become estimate lines. */
+    clientTotalComparisons?: BoQClientTotalComparison[];
+}
+
+export interface BoQClientTotalComparison {
+    sheet: string;
+    row: number;
+    label: string;
+    stated: number | null;
+    computed: number | null;
+    status: "match" | "mismatch" | "unreconciled";
 }
 
 export interface BoQImportLine extends ClientBoQLine {
@@ -283,7 +294,7 @@ const TOTAL_PHRASE_ALWAYS =
     /\b(carried (forward|to|over)|brought forward|to collection|to (main )?summary|total carried|total brought)\b/i;
 /** Leading patterns that are totals unless the row is a priced line item (ref + amount). */
 const TOTAL_LEADING_STRICT =
-    /^(sub[\s-]*total|grand total|page total|section total|carried\b|brought\b|c\s*\/\s*f\b|b\s*\/\s*f\b|vat\b)/i;
+    /^(sub[\s-]*total|grand total|bill total|page total|section (?:sub[\s-]*)?total|carried\b|brought\b|c\s*\/\s*f\b|b\s*\/\s*f\b|vat\b)/i;
 
 function isPricedReferencedRow(row: RowInfo): boolean {
     return (
@@ -312,6 +323,8 @@ const EXCLUDED_MARKER = /^(excluded|excl\.?|not used|not required|by others|omit
 /** Bullet characters used in place of a reference on note paragraphs. */
 const BULLET_REF = /^[•·▪●◦*\-–—]+$/;
 const SUMMARY_SHEET = /\b(summary|collection|form of tender)\b/i;
+// A section/page/carried total may cover only part of a bill. Never guess its scope.
+const WHOLE_BILL_TOTAL = /^(grand|bill)\s+total(?:\s*(?:\((?:ex|excluding|exclusive of)\.?\s+vat\)|(?:ex|excluding|exclusive of)\.?\s+vat))?$/i;
 const NON_BOQ_SHEET = /\b(cover|notes?|contents|index|instructions?|preambles?|read ?me|front sheet|title)\b/i;
 const HEADING_UNITS = new Set(["heading", "section", "header"]);
 const MAX_HEADING_LENGTH = 120;
@@ -452,6 +465,7 @@ export function extractBoQWorkbook(input: BoQWorkbookInput, options: BoQWorkbook
     const lines: BoQImportLine[] = [];
     const rows: BoQRowDisposition[] = [];
     const sheetsOut: BoQSheetReconciliation[] = [];
+    const clientTotalComparisons: BoQClientTotalComparison[] = [];
     const chosen = options.includeSheets ? new Set(options.includeSheets) : null;
 
     input.sheets.forEach((sheet, index) => {
@@ -462,6 +476,14 @@ export function extractBoQWorkbook(input: BoQWorkbookInput, options: BoQWorkbook
         const width = grid.reduce((w, r) => Math.max(w, r.length), 0);
         const hidden = Boolean(sheet.hidden);
         const counts = ZERO_COUNTS();
+        const clientTotals: { row: number; label: string; stated: number | null }[] = [];
+        const recordClientTotal = (row: RowInfo, index: number) => {
+            clientTotals.push({
+                row: firstRow + index + 1,
+                label: (row.description || row.lead).trim(),
+                stated: row.total.malformed ? null : row.total.value,
+            });
+        };
         counts.sourceRows = grid.length;
         for (const r of grid) {
             for (const c of r) {
@@ -492,7 +514,9 @@ export function extractBoQWorkbook(input: BoQWorkbookInput, options: BoQWorkbook
             : !hit
               ? NON_BOQ_SHEET.test(sheet.name) ? "non_boq" : "unmapped"
               : SUMMARY_SHEET.test(sheet.name) ? "summary" : "mapped";
-        const selected = Boolean(hit) && (chosen ? chosen.has(sheet.name) : status === "mapped" && !hidden);
+        // Hidden and very-hidden tabs are evidence only, never importable, even
+        // when a caller explicitly includes their names.
+        const selected = !hidden && Boolean(hit) && (chosen ? chosen.has(sheet.name) : status === "mapped");
 
         // Dispositions are decided per row; items may span rows, so fill by index.
         const disp: { kind: BoQRowKind; reason?: BoQRowReason; lineIndex?: number }[] = new Array(grid.length);
@@ -596,15 +620,20 @@ export function extractBoQWorkbook(input: BoQWorkbookInput, options: BoQWorkbook
                 lastBlank = true;
                 continue;
             }
+            if (hidden) { set(i, "excluded", "hidden_sheet"); continue; }
             if (!hit) {
-                if (hidden) set(i, "excluded", "hidden_sheet");
-                else if (status === "non_boq") set(i, "excluded", "non_boq_sheet");
+                if (status === "non_boq") set(i, "excluded", "non_boq_sheet");
                 else set(i, "unresolved", "no_header_row");
                 continue;
             }
             if (i < headerIndex) { set(i, "excluded", "above_header"); continue; }
             if (i === headerIndex) { set(i, "excluded", "repeated_header"); continue; }
-            if (!selected) { set(i, "excluded", "sheet_not_selected"); continue; }
+            if (!selected) {
+                const candidate = readRow(cells, map, width);
+                if (isTotalDispositionRow(candidate)) recordClientTotal(candidate, i);
+                set(i, "excluded", "sheet_not_selected");
+                continue;
+            }
 
             const again = headerHit(cells);
             if (again) {
@@ -623,6 +652,7 @@ export function extractBoQWorkbook(input: BoQWorkbookInput, options: BoQWorkbook
                 close();
                 noteDepth = null;
                 set(i, "excluded", "total_row");
+                recordClientTotal(row, i);
                 continue;
             }
 
@@ -731,6 +761,23 @@ export function extractBoQWorkbook(input: BoQWorkbookInput, options: BoQWorkbook
         const columns: Partial<Record<BoQColumnRole, string>> = {};
         if (hit) for (const [role, col] of Object.entries(hit.map)) columns[role as BoQColumnRole] = columnLetter(firstCol + (col as number));
         const accounted = counts.itemRows + counts.continuationRows + counts.headingRows + counts.excludedRows + counts.unresolvedRows + counts.blankRows;
+        const sheetLines = lines.filter((line) => line.source_sheet === sheet.name);
+        const linePennies = sheetLines.map((line) => Math.round(line.line_total * 100));
+        const sumPennies = linePennies.reduce((sum, pennies) => sum + pennies, 0);
+        const wholeBillTotals = clientTotals.filter((total) => WHOLE_BILL_TOTAL.test(total.label));
+        for (const total of clientTotals) {
+            const canCompare = selected && status === "mapped" && sheetLines.length > 0
+                && counts.unresolvedRows === 0 && counts.warningRows === 0
+                && wholeBillTotals.length === 1 && WHOLE_BILL_TOTAL.test(total.label)
+                && total.stated !== null && Number.isSafeInteger(Math.round(total.stated * 100))
+                && linePennies.every(Number.isSafeInteger) && Number.isSafeInteger(sumPennies);
+            clientTotalComparisons.push({
+                sheet: sheet.name,
+                ...total,
+                computed: canCompare ? sumPennies / 100 : null,
+                status: !canCompare ? "unreconciled" : Math.round(total.stated! * 100) === sumPennies ? "match" : "mismatch",
+            });
+        }
         sheetsOut.push({
             sheet: sheet.name,
             index,
@@ -790,6 +837,7 @@ export function extractBoQWorkbook(input: BoQWorkbookInput, options: BoQWorkbook
             totals,
             contributingSheets: contributing.size,
             balanced: sheetsOut.every((s) => s.balanced) && rows.length === totals.sourceRows && itemRowsMatchLines,
+            ...(clientTotalComparisons.length ? { clientTotalComparisons } : {}),
         },
     };
 }

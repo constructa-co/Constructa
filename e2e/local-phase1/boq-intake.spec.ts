@@ -63,6 +63,48 @@ function syntheticWorkbook(): Buffer {
     return XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
 }
 
+/** D164/D167: wholly synthetic multi-tab commercial shape; no real tender data. */
+function robustnessWorkbook(kind: "commercial" | "domestic", totalMode: "match" | "mismatch" | "ambiguous" = "match"): Buffer {
+    const wb = XLSX.utils.book_new();
+    const header = ["Ref", "Description", "Qty", "Unit", "Rate", "Total"];
+    const visible = kind === "commercial" ? 16 : 1;
+    let next = 1;
+    for (let tab = 0; tab < visible; tab++) {
+        const count = kind === "commercial" ? (tab < 7 ? 4 : 3) : 12;
+        const rows: (string | number)[][] = [["TEST DATA ONLY — synthetic bill"], header, ["", "Synthetic section"]];
+        for (let line = 0; line < count; line++, next++) {
+            const duplicateRef = kind === "commercial" && next <= 2;
+            rows.push([duplicateRef ? "DUPLICATE" : `S${next}`, `Synthetic ${kind} activity ${next}`, "2", ["m2", "m²", "nr", "no"][(next - 1) % 4], "£3.50", 7]);
+        }
+        rows.push([], ["", "Grand total", "", "", "", tab === 0 && totalMode === "mismatch" ? count * 7 + 74 : count * 7]);
+        if (tab === 0 && totalMode === "ambiguous") rows.push(["", "Grand total", "", "", "", count * 7 + 74]);
+        const sheet = XLSX.utils.aoa_to_sheet(rows);
+        sheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+        // A real cached formula, not a formula string mistaken for a quantity.
+        sheet.F4 = { t: "n", f: "C4*3.5", v: 7 };
+        XLSX.utils.book_append_sheet(wb, sheet, kind === "commercial" ? `Visible ${String(tab + 1).padStart(2, "0")}` : "Domestic bill");
+    }
+    if (kind === "commercial") {
+        for (let tab = 0; tab < 19; tab++) {
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([header, [`H${tab}`, "HIDDEN TEST ROW — must never import", 1, "item", 74, 74]]), `Hidden ${String(tab + 1).padStart(2, "0")}`);
+        }
+        wb.Workbook = { Sheets: wb.SheetNames.map((name, index) => ({ name, Hidden: index < 16 ? 0 : index === 34 ? 2 : 1 })) };
+    }
+    return XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
+}
+
+async function uploadRobustnessWorkbook(page: Page, kind: "commercial" | "domestic", totalMode: "match" | "mismatch" | "ambiguous" = "match") {
+    await openButton(page).focus();
+    await page.keyboard.press("Enter");
+    await assertDialogA11yShell(page);
+    await page.locator('input[type="file"]').setInputFiles({
+        name: `synthetic-${kind}-${totalMode}.xlsx`,
+        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        buffer: robustnessWorkbook(kind, totalMode),
+    });
+    await expect(page.locator("[data-boq-reconciliation]")).toBeVisible();
+}
+
 /** Exactly what the save must receive once Build-up is unticked: Bill 1 and Bill 2 items only. */
 const EXPECTED_LINES = [
     { client_ref: "1.1", section: "Bill 1 Groundworks", description: "Excavate topsoil to reduce levels", quantity: 120, unit: "m2", unit_rate: 4.5, line_total: 540 },
@@ -275,7 +317,7 @@ test.afterEach(async ({ page }, info) => {
     await info.attach("scope", { body: JSON.stringify({ ...scope, ...await snapshot(page), requests, pageErrors }), contentType: "application/json" });
 });
 
-for (const [viewport, size] of [["desktop", { width: 1280, height: 900 }], ["phone375", { width: 375, height: 812 }]] as const) {
+for (const [viewport, size] of [["desktop", { width: 1440, height: 900 }], ["phone375", { width: 375, height: 812 }]] as const) {
     test.describe(viewport, () => {
         test.use({ viewport: size });
 
@@ -339,6 +381,101 @@ for (const [viewport, size] of [["desktop", { width: 1280, height: 900 }], ["pho
             await page.getByRole("button", { name: "Go to Estimate" }).click();
             await expect(dialogTitle(page)).toHaveCount(0);
             expect((await snapshot(page)).hostEvents).toEqual(["opened", `imported:mock-estimate-1:${FILE}`, "closed"]);
+        });
+    });
+}
+
+
+for (const [viewport, size] of [["desktop1440", { width: 1440, height: 900 }], ["phone375", { width: 375, height: 812 }]] as const) {
+    test.describe(`D164 A1 ${viewport}`, () => {
+        test.use({ viewport: size });
+
+        test("35 synthetic tabs: 19 hidden cannot be selected, 55 visible lines save exactly once with keyboard access", async ({ page }) => {
+            await uploadRobustnessWorkbook(page, "commercial");
+            await expect(page.locator("[data-boq-sheet]")).toHaveCount(35);
+            await expect(page.locator("[data-boq-hidden-tabs-notice]")).toHaveText("19 hidden tab(s) skipped. Only visible tabs can be imported.");
+            await expect(importButton(page)).toHaveText("Import 55 items");
+            for (let n = 1; n <= 19; n++) {
+                const hidden = tabBox(page, `Hidden ${String(n).padStart(2, "0")}`);
+                await expect(hidden).toBeDisabled();
+                await expect(hidden).not.toBeChecked();
+            }
+            // Native Space toggles a visible tab; the skipped hidden rows never return.
+            const first = tabBox(page, "Visible 01");
+            await first.focus();
+            await page.keyboard.press("Space");
+            await expect(importButton(page)).toHaveText("Import 51 items");
+            await page.keyboard.press("Space");
+            await expect(importButton(page)).toHaveText("Import 55 items");
+            await page.keyboard.press("Tab");
+            await expect(tabBox(page, "Visible 02")).toBeFocused();
+            // Capture before the geometry assertion as well, so a regression leaves visible evidence.
+            await page.screenshot({ path: path.join(output, `a1-commercial-${viewport}-hidden-skipped.png`), fullPage: true });
+            await assertZeroDialogHorizontalOverflow(page);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
+            await importButton(page).click();
+            await expect(page.locator("[data-boq-imported-count]")).toHaveText("BoQ imported successfully — 55 of 55 lines saved");
+            const saved = await snapshot(page);
+            expect(saved.actionCalls).toHaveLength(1);
+            expect(saved.refusedCalls).toEqual([]);
+            expect(saved.store.estimateLines).toHaveLength(55);
+            expect(saved.store.estimateLines.reduce((sum, line) => sum + line.line_total, 0)).toBe(385);
+            expect(saved.store.estimateLines.filter((line) => line.client_ref === "DUPLICATE")).toHaveLength(2);
+            expect(saved.store.estimateLines.every((line) => line.quantity === 2 && line.unit_rate === 3.5 && line.line_total === 7)).toBe(true);
+            expect(saved.store.estimateLines.some((line) => line.description.includes("HIDDEN") || line.client_ref?.startsWith("H") || line.line_total === 74)).toBe(false);
+            expect(saved.store.estimateLines.map((line) => line.description)).toEqual(Array.from({ length: 55 }, (_, i) => `Synthetic commercial activity ${i + 1}`));
+            await page.screenshot({ path: path.join(output, `a1-commercial-${viewport}-saved.png`), fullPage: true });
+        });
+
+        test("a mismatching client grand total is visible and never replaces the 12 computed line totals", async ({ page }) => {
+            await uploadRobustnessWorkbook(page, "domestic", "mismatch");
+            const comparison = page.locator('[data-boq-client-total-comparison="mismatch"][data-boq-client-total-sheet="Domestic bill"]');
+            await expect(comparison).toContainText("file £158.00 differs from line sum £84.00");
+            await expect(comparison).toContainText("Total rows are not imported.");
+            await expect(page.locator('[data-boq-client-total-comparison="match"]')).toHaveCount(0);
+            await expect(importButton(page)).toBeEnabled();
+            await comparison.scrollIntoViewIfNeeded();
+            await assertZeroDialogHorizontalOverflow(page);
+            await page.screenshot({ path: path.join(output, `a1-grand-total-mismatch-${viewport}.png`), fullPage: true });
+            await importButton(page).click();
+            await expect(page.locator("[data-boq-imported-count]")).toHaveText("BoQ imported successfully — 12 of 12 lines saved");
+            const saved = await snapshot(page);
+            expect(saved.actionCalls).toHaveLength(1);
+            expect(saved.store.estimateLines).toHaveLength(12);
+            expect(saved.store.estimateLines.reduce((sum, line) => sum + line.line_total, 0)).toBe(84);
+            expect(saved.store.estimateLines.every((line) => line.line_total === 7)).toBe(true);
+            expect(saved.actionCalls[0].boq).not.toHaveProperty("clientTotalComparisons");
+            expect(saved.store.estimateLines.some((line) => /grand total/i.test(line.description))).toBe(false);
+        });
+
+        test("duplicate grand totals stay explicitly unreconciled rather than displaying a false match", async ({ page }) => {
+            await uploadRobustnessWorkbook(page, "domestic", "ambiguous");
+            const unknown = page.locator('[data-boq-client-total-comparison="unreconciled"][data-boq-client-total-sheet="Domestic bill"]');
+            await expect(unknown).toHaveCount(2);
+            for (const row of await unknown.all()) await expect(row).toContainText("not reconciled");
+            await expect(page.locator('[data-boq-client-total-comparison="match"]')).toHaveCount(0);
+            await expect(page.locator('[data-boq-client-total-comparison="mismatch"]')).toHaveCount(0);
+            await expect(importButton(page)).toHaveText("Import 12 items");
+            await assertZeroDialogHorizontalOverflow(page);
+            await unknown.first().scrollIntoViewIfNeeded();
+            await page.screenshot({ path: path.join(output, `a1-grand-total-ambiguous-${viewport}.png`), fullPage: true });
+            expect((await snapshot(page)).actionCalls).toEqual([]);
+        });
+
+        test("domestic 12-line bill preserves quantities and rates in the mock save", async ({ page }) => {
+            await uploadRobustnessWorkbook(page, "domestic");
+            await expect(importButton(page)).toHaveText("Import 12 items");
+            await expect(page.locator('[data-boq-client-total-comparison="match"][data-boq-client-total-sheet="Domestic bill"]')).toHaveCount(1);
+            await expect(importButton(page)).toBeEnabled();
+            await assertZeroDialogHorizontalOverflow(page);
+            await page.screenshot({ path: path.join(output, `a1-domestic-${viewport}-ready.png`), fullPage: true });
+            await importButton(page).click();
+            await expect(page.locator("[data-boq-imported-count]")).toHaveText("BoQ imported successfully — 12 of 12 lines saved");
+            const saved = await snapshot(page);
+            expect(saved.actionCalls).toHaveLength(1);
+            expect(saved.store.estimateLines).toHaveLength(12);
+            expect(saved.store.estimateLines.reduce((sum, line) => sum + line.line_total, 0)).toBe(84);
+            expect(saved.store.estimateLines.every((line) => line.quantity === 2 && line.unit_rate === 3.5)).toBe(true);
         });
     });
 }

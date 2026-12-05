@@ -1754,3 +1754,11 @@ Sonnet source critique plus independently reproduced pricing mismatch, top-down 
 ## 3 December 2026 — release exclusion required by Rob
 
 Removed the held #317 material-wastage runtime changes and migration from release bundle #338 by reversing its exact product patch. The client-bill importer work remains; import stays disabled. Original held commits and private source evidence are preserved. No SQL was run.
+
+## 5 December 2026 — D167 A1 hidden-tab import guard (Codex author)
+
+Hidden and very-hidden workbook tabs are now always skipped, including an explicit caller selection. The preview shows a hidden-tab skip notice and disables their import checkboxes; excluded rows retain their reconciliation evidence. The cohort import capability remains off.
+
+Client total rows remain preview-only: an unambiguous selected bill's grand/bill total is compared with its line sum in pennies, and a disagreement is shown. Section/page/carried, summary, VAT-inclusive and repeated grand totals are explicitly not reconciled rather than assigned an invented scope. Section subtotal wording is excluded from items.
+
+Node 24.19.0 regressions: an XLSX fixture with 35 tabs (16 visible, 19 hidden) previously imported 74 instead of 55 items when all tabs were selected; the fix imports only the 55 visible items. Grand-total comparison tests also failed before the change. Six focused suites pass (51 tests), including the actual dialog file-drop notices/checkbox check, a domestic 12-line penny fixture and unchanged authorised aggregate defaults. Independent review and draft PR packaging are pending. No merge, settings, schema or hosted-data change.

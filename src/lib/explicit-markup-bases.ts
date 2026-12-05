@@ -139,7 +139,7 @@ export function calculateExplicitMarkup(input: ExplicitMarkupInput): ExplicitMar
             }
         }
         let amountPence: number;
-        if (Object.prototype.hasOwnProperty.call(entry, "rateBps")) {
+        if (Object.prototype.hasOwnProperty.call(entry, "rateBps") && entry.rateBps !== undefined) {
             const denominator = entry.profitMode === "sell_margin" ? BPS - BigInt(entry.rateBps) : BPS;
             const share = BigInt(entry.phaseShare?.shareBps ?? 10_000);
             amountPence = roundedRatio(BigInt(basePence) * BigInt(entry.rateBps) * share, denominator * BPS);

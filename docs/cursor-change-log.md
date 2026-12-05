@@ -1754,3 +1754,7 @@ Sonnet source critique plus independently reproduced pricing mismatch, top-down 
 ## 3 December 2026 — release exclusion required by Rob
 
 Removed the held #317 material-wastage runtime changes and migration from release bundle #338 by reversing its exact product patch. The client-bill importer work remains; import stays disabled. Original held commits and private source evidence are preserved. No SQL was run.
+
+## 6 December 2026 — D170 explicit markup-base draft and RED baseline
+
+Prepared an unused pure pence API and bounded design for selectable adjustment bases. The initial API honestly labels its unchanged legacy-cascade delegation as `legacy_baseline`; selected bases are not implemented yet. Two synthetic selected-base tests are intended to establish numerical cloud RED before implementation, alongside existing legacy goldens. Local tests/builds are NOT RUN under the 16 GiB disk floor. No runtime consumer, financial default, UI, persistence, schema or hosted action changes.

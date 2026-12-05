@@ -1,0 +1,194 @@
+# A quote-building system for small and large contractors
+
+Design draft · 5 December 2026 · D168 · Codex author · Independent review pending
+
+**Outcome:** a contractor can build, explain and revise a defensible quote, from an £8–15k driveway to a £60–120k extension or a £1.5m builders-works package. One calculation engine serves all three. Small jobs get fewer questions, not a different or less trustworthy calculator.
+
+This is a product and calculation design, not implementation or release approval. Source observations are pinned to main `3991e81b633fc591c73e6fc83dc05d363fde6704`. A1 import hardening is a separate draft, #346 at `7bd91a5472ace47c3ecb9bbf67353de6292b1b5d`, not part of that main. Proposed records below are contracts to design against, **not authorised schemas or migrations**. Existing defaults, cohort import OFF and the six-stage cohort limit stay unchanged. No form, signup, payment, publication, settings, live database or held #317 change follows from this document.
+
+## 1. What the contractor is trying to do
+
+The central question is “What must I do, what will it cost me, when can I do it, and what should I charge?” Reproducing one spreadsheet's final number is a useful check, not the product's purpose. A quote can be honest with some missing detail if that uncertainty is visible; it cannot invent a labour split or quietly present a suggested price as verified.
+
+| Reference job | Minimum useful input | Additional detail only when needed | What a completed quote should explain |
+|---|---|---|---|
+| Driveway, approximately £8–15k | Location, dimensions/area and finish, existing surface, excavation/disposal assumptions, access, drainage, contractor's rate or prices, expected crew and working days | Material depth and quantities, supplier delivery/disposal quote, excavator hire, weather/access allowance | Scope and exclusions, lump sum or a few measured lines, VAT treatment, start assumption and short programme; internal cost/profit check without a commercial-workbook screen |
+| Single-storey extension, approximately £60–120k | Scope/drawings and revision, measured trade quantities or contractor allowances, own trade rates/build-ups, subcontract quotes, known duration and crew availability | Ground conditions, temporary works, scaffold/hire, weekly welfare/supervision, client selections and PC/provisional sums, dependencies and lead times | Trade-by-trade price, explicit allowances and qualifications, realistic six-stage cohort programme, internal labour/prelims and margin explanation |
+| Builders-works package, approximately £1.5m | Client BoQ and revision, locked client quantities/references, drawing/legend scope, master programme and permitted windows, verified L/P/M/S inputs, contractor commercial rules | Multiple day/night crews, paid gang minimum, shift supervision, airside access/passes, split deliveries, standing plant, off-hire rules, separated work windows and phased fluctuation | Client all-in rates or agreed lump sum, qualifications, programme, and a fully traceable internal cascade from measured work through programme costs and risk to sell |
+
+The ranges are examples of scale, not recommended prices. The private issued Shoreline Rev 0 is the large-job acceptance case; its originals and derived line/resource data must never enter a PR, CI fixture, screenshot or model conversation.
+
+### Inputs and the easiest capture route
+
+| Input | Small job | Extension | Large package | Suggestion versus contractor decision |
+|---|---|---|---|---|
+| Scope and evidence | Guided questions and optional photos/drawing reference | Questions grouped by trade; attach or reference drawing revisions | Upload/refer to authorised BoQ/drawings/programme, then review an intake ledger | Suggestions may organise scope and flag omissions. Contractor confirms scope, revision, exclusions and measured quantities. No automatic drawing measurement is assumed available. |
+| Quantities | Enter area/length/count or one lump-sum item | Measurements and reusable trade assemblies | Deterministic all-visible-tab import; headers, merged cells and totals reconciled; retain original references/units | Contractor confirms measurements. Imported client quantities remain locked unless an explicit revised-quantity version is made; never alter them to make money tie. |
+| Rates/build-up | Own saved rate or explicit job amount | Own cost library and labour/material/plant/subcontract build-up | Import/map components and link supplier/subcontract quotations to their scope | Suggest own-library matches with source/date/unit. No invented split percentages or live web-price lookup. A supplier quote, contractor-entered assumption and verified rate remain visibly different evidence. |
+| Labour | Crew size, hours per working day, planned days, contractor rate | Productivity/hours by trade and stage; shared crews where relevant | Hours/output rates, day/night rates and crews, active windows, paid minimum and supervision rules | Suggestions can propose a stage order. Contractor chooses crew, productive hours, availability, shift rules and rates. Missing hours means “duration not derived”, not a confident five-day promise. |
+| Plant and subcontract | Job amount or declared hire basis | Quote amount; hire periods and delivery/collection | Supplier billing calendar, minimum periods, off-hire/notice basis, mobilisation/logistics and subcontract inclusions | No inferred off-hire or part-period rule. Supplier whole-week hire is distinct from a labour paid-minimum rule. |
+| Commercial choices | Existing defaults shown, with a simple internal check | Explicit prelims, OH, risk, profit/discount and VAT treatment | Inspectable bases, phase-specific fluctuation, internal embedded buffers and agreed client presentation | Contractor verifies tax treatment and price choices. Templates can suggest checklist items, never silently add cost or set profit. |
+
+Use one New Project entry. Quick Quote currently redirects there; do not resurrect a competing template-first app. A starter template fills editable activities/units/checklist questions inside that journey. Selecting “driveway” must not create hidden rates, a second calculator or a compulsory labour model.
+
+For import, preview all tabs and account for every row. Hidden tabs stay skipped with a visible notice. Let the contractor map an unrecognised header; retain duplicate references as separate source rows. Show cached-formula limitations, line-total disagreements and ambiguous subtotal scopes. Import the reviewed items, not a client's subtotal as a priced item. Capture the file/revision and mapping provenance in the working design; persistent provenance requires an approved storage design, not an assumed new column.
+
+## 2. One engine, with explicit price meaning
+
+**Direct cost is what the contractor expects to spend on measured work. Client sell is what the customer is charged. They are never interchangeable fields.** Today simple amount/rate entry and component build-up exist, but an imported client's already marked-up rate must not quietly enter a cost cascade and receive profit again.
+
+At capture, identify each amount as one of:
+
+- **Cost build-up:** labour, plant, materials/consumables, subcontract and other existing component types; hours have an explicit per-bill-unit or whole-job basis.
+- **Contractor-entered cost allowance:** a known cost with an incomplete split; preserve it and show that hours/capacity cannot yet be derived.
+- **Client sell amount/rate:** a deliberately fixed selling price. Preserve that sell commitment; show any internal cost separately. Do not reverse-engineer cost from a guessed margin or mark it up again.
+- **Face-value PC/provisional sum:** apply the existing face-value rule. Price attendance or contractor work as separate measured work, not a hidden uplift on that allowance.
+
+Existing estimates keep their current arithmetic. New explicit semantics need a versioned compatibility adapter and approved persistence before rollout; this document does not relabel saved estimates or change defaults.
+
+```mermaid
+flowchart TD
+    A[Scope and source evidence] --> B[Reviewed quantities and price meaning]
+    B --> C[Measured direct costs and labour hours]
+    C --> D[Stages, crews, calendars and permitted windows]
+    D --> E[Derived paid labour, supervision, hire and prelims]
+    C --> F[One versioned cost cascade]
+    E --> F
+    F --> G[Explicit OH, phased fluctuation, risk and profit bases]
+    G --> H[Approved sell, VAT and penny allocation]
+    H --> I[Client projection]
+    H --> J[Internal projection]
+    I --> K[Proposal, client Excel and PDF]
+    J --> L[Cost build-up and internal Excel]
+```
+
+### Calculation pipeline and required distinctions
+
+1. **Normalise, without guessing.** Parse quantities/units/rates and identify price meaning. Calculate each cost component once. For a per-unit labour input, job hours = bill quantity × hours per unit; a whole-job hours input is not multiplied by quantity again. Missing inputs remain unknown. Do not count a subcontract quote both as a package and as the labour/materials it includes.
+2. **Derive a proposed programme.** For one homogeneous crew, stage duration = ceiling of required labour hours / (crew size × productive hours per working shift). Multiple crews/shifts use their actual available capacity on eligible windows, not a blanket factor of two. Explicit manual durations remain visible overrides with a reason; show the implied capacity shortfall. Dependencies, permitted weekdays, regional holidays, blocked dates and night windows determine placement.
+3. **Calculate programme costs from that proposal.** Use the union of unique worked date × shift windows. Overlapping stages must not pay the same gang or supervisor twice; a shared crew cannot supply its full capacity to both. Idle windows cost £0 under the active-window gang rule. Do not top up a partial working week to five shifts. A separately agreed standing weekly cost is its own declared rule, not an accidental side effect.
+4. **Separate duration from the paid minimum.** A minimum paid gang is a cost floor. Its uplift is the extra paid operatives beyond labour already costed in each eligible window, at the declared shift rate. It does not add productive capacity or shorten dates. Supervision counts the declared supervisors per worked shift, separately from operatives; where current code supports one rate per unique shift, preserve that basis rather than imply arbitrary supervisor counts are delivered.
+5. **Add prelims and hire on their actual bases.** Job-fixed, mobilisation, per-delivery, per-active-shift and weekly costs are separate rules. Show delivery/collection as logistics/prelims where that is the agreed allocation. Apply supplier minimum hire, calendar and off-hire notice/collection terms explicitly. A supplier whole-week charge does not authorise a labour part-week top-up.
+6. **Apply commercial adjustments in a visible ordered cascade.** Each OH/risk/profit adjustment names its rate, base and calculated amount: measured direct; direct plus specified prelims/programme costs; or a stated running subtotal. Phased fluctuation names the dated work-window share, rate, base and amount. Contingency follows its selected base. No default escalation is inserted. Preserve embedded direct-cost buffers as internal provenance, and warn about possible duplicate risk; do not silently remove them or implement held material-wastage code.
+7. **Choose mark-up or sell-margin explicitly.** A 25% mark-up on cost gives a 20% margin on sell: `sell = cost × 1.25`; a chosen 25% sell-margin instead gives `sell = cost / 0.75`. Label the difference. Do not switch existing estimates to a new interpretation. Discount and face-value sums retain their explicit ordered treatment. VAT is calculated after the ex-VAT selling amount, using the contractor's configured treatment; no new tax determination is inferred.
+8. **Allocate and round once for the approved revision.** Derive client lines, an inspectable rounding ledger, VAT and totals from the same calculated result. Every displayed/exported total must use that revision. Nothing recomputes a different financial rule in a PDF template, spreadsheet button or final server check.
+
+**Break the price/programme feedback loop deliberately.** Changing crew/dates proposes a new cost comparison: previous versus proposed labour, prelims, sell and finish. The contractor accepts or rejects it; a date drag never silently reprices an accepted estimate. Record the input revision the programme costs used, detect stale results and require review after a material change. Reapplying the same proposal updates its own derived entries, not a second set of uplift lines. The quote is marked stale until the linked revision is confirmed.
+
+### Proposed logical records, not database changes
+
+| Record | Essential meaning | Reuse and boundary |
+|---|---|---|
+| Quote revision | Job, source revisions, currency, input version, compatibility/calculation version and approval state | Reuse project/estimate versions and existing save/readback protections. A durable immutable calculation snapshot and its exact storage contract are proposed, not assumed present. |
+| Bill item | Stable item identity, client reference, description, original quantity/unit, quantity lock, section, source locator and cost/sell/allowance meaning | Reuse `estimate_lines`, current client refs/types and library links. Keep provenance and original values distinct from a computed client sell rate. New persistent fields need separate approval. |
+| Cost component | Existing component type, quantity basis, rate/source/date, cost and labour hours basis | Reuse `estimate_line_components` and saved build-ups. Preserve existing labour/plant/material/consumable/temp-works/subcontract/consultancy types; grouping into L/P/M/S must not discard their identity. |
+| Stage and crew assignment | Required hours, selected crews/shifts, planned/manual duration, dependencies, active windows and calendar | Reuse saved programme phases, working-pattern v2 and existing crew inputs. Add only missing contracts such as stage crew-duration linkage, lag or blocked dates. Cohort remains six stages. |
+| Time-related cost rule | Scope of dates/shifts, declared billing basis, rate, anchor, minimum and evidence | Reuse programme-cost inputs and hire/off-hire anchors; do not build another hire engine. Existing note-backed settings are not blanket permission to persist arbitrary new schemas. |
+| Adjustment | Named kind/order/base, percentage or fixed amount, eligible phase share, provenance and rounding rule | Adapt `financial.ts`; introduce a pure explicit cascade result while retaining the legacy default adapter. Phase fluctuation and internal buffer provenance are missing/partial work, not delivered capabilities. |
+| Calculation result | Input/version signature, cost ledger, hours/windows, ordered adjustments, VAT, sell allocation, warnings and rounding ledger | One in-memory contract first. Approved persistence and hosted server parity are separate work if existing storage cannot safely carry it. Never promise a notes-only workaround supplies revision integrity. |
+| Output projection | Client allowlist or internal detail, both bound to the same result/version | Reuse publication/document and fresh client-workbook builders. Templates format a projection; they never own pricing rules. |
+
+Money outputs are whole pence. Keep quantities, percentages and unit rates at explicit fixed precision, and retain the unrounded calculation basis until the agreed rounding boundary; do not use binary floating-point differences to move a contractor's quote. A decimal/fixed-point implementation must be introduced with compatibility tests, not a silent replacement of existing totals. Record a signed penny adjustment when allocation needs it.
+
+```mermaid
+flowchart LR
+    Q[Quote revision] --> B[Bill items]
+    B --> C[Cost components and evidence]
+    B --> S[Stage assignments]
+    S --> P[Crews and calendar windows]
+    P --> T[Time-related cost rules]
+    C --> R[Calculation result]
+    T --> R
+    A[Ordered commercial adjustments] --> R
+    R --> O[Client and internal projections]
+```
+
+## 3. What the contractor and client receive
+
+| Output | Driveway | Extension | Large package |
+|---|---|---|---|
+| Client quote/proposal | Short scope, lump sum or a few measured lines, exclusions, VAT and indicative sequence | Trade sections, PC/provisional sums, numbered qualifications, programme and payment-stage wording | Original client refs/locked quantities, all-in selling rates or agreed lump sum, numbered qualifications and permitted-window programme |
+| Internal build-up | Known costs, missing-cost warnings, expected cost/profit and simple labour check | Components, subcontract inclusions, crew/time-related costs, price cascade and assumptions | Measured L/P/M/S plus derived windows, paid-floor uplift, supervision, hire/logistics, prelims, phased fluctuation, embedded buffers, contingency and profit bases |
+| Programme | One bar or a few stages; no forced shift editor | Six-stage cohort summary with detail disclosed when needed | Full-profile detailed plan/windows where authorised; cohort summary must not imply that it proves a detailed airside plan |
+| Exports | Client PDF and optional client Excel; internal Excel clearly labelled | Same figures in screen, quote, Excel and PDF | Reviewed client-rate crosswalk and internal cost ledger; every output tied to the approved revision and penny ledger |
+
+### All-in rates without disclosing the contractor's costs
+
+Offer a client lump sum or an itemised sell schedule; that is a presentation choice over the same approved sell. For a locked client BoQ, distribute eligible internal allowances/uplifts across the priced client items using a declared allocation basis, initially pro-rata measured direct cost. Keep face-value allowances and fixed sell commitments outside that pool unless explicitly configured otherwise. A zero-cost or negative item requires a chosen allocation treatment; never divide by zero or silently spread to excluded items.
+
+Keep the original client quantities and references. Store the internal cost-to-client-sell crosswalk privately in the calculation result. The client sees quantity, unit, all-in rate and amount, not a factor, OH/risk/profit rows, buffer notes or supplier rates. The contractor may choose separate client prelims only where the client's schedule permits them; absorbed allowances must not also appear as extra client lines.
+
+There may be no two-decimal unit rate that reproduces an allocated penny amount for a locked quantity. Preserve the quantity; use a stated higher rate precision where the schedule permits, or an agreed total-authoritative/lump-sum presentation. Show any residual explicitly for contractor approval. Do not silently alter quantities, invent an unapproved client rounding line or claim a two-decimal-rate schedule ties when it cannot. An issued external schedule can retain its accepted rate-rounding result alongside the model result; the reconciliation explains that difference rather than modifying source inputs.
+
+Build a **fresh** client workbook from allowlisted client fields. Never hide internal sheets inside it. Check cells, hidden sheets, names, comments and properties for margin/resource leakage. Internal Excel is labelled “Internal — not for client” and exposes its bases. Proposal/PDF/client Excel totals, VAT and approved item amounts must agree to the penny; an internal cost total is intentionally different from client sell and must be labelled accordingly.
+
+## 4. The journey, screen by screen
+
+```mermaid
+flowchart LR
+    A[1 Job] --> B[2 Scope and evidence]
+    B --> C[3 Price the work]
+    C --> D[4 Plan the work]
+    D --> E[5 Review time-related costs]
+    E --> F[6 Set the selling price]
+    F --> G[7 Check the quote]
+    G --> H[8 Preview and export]
+    D -. Review proposed cost change .-> E
+    G -. Resolve a specific missing input .-> C
+```
+
+| Screen | Simple default | Depth on demand and acceptance behaviour |
+|---|---|---|
+| 1 Job | Name, customer/site, job type; one route into a saved job | No obligation to classify contract size. A template suggests activities/questions, never prices. Existing drafts/resume remain visible. |
+| 2 Scope and evidence | “What are you doing?” plus measurements and exclusions | Add drawing revision, quotation evidence or a BoQ only in the allowed profile. Review imported rows/totals before accepting them; retain uncertain inputs rather than guessing. |
+| 3 Price the work | Amount or quantity × rate, clear cost/sell meaning; use own saved rate | Open a line's build-up, select a verified library match or enter components/quote amount. Show “not split” and “hours missing”. No compulsory resource editor for a driveway. |
+| 4 Plan the work | Crew size/productive hours and days, one bar or a few stages | Expand crew/shift assignment, dependencies, calendars and blocked windows. Show calculated versus overridden duration and capacity warnings. Do not use paid gang minimum as planned crew. |
+| 5 Time-related costs | A short relevant checklist: hire, supervision, welfare, access/deliveries | Explain changed window counts and resulting cost deltas. Review/apply a derived-cost proposal once. An unchanged simple job can pass through without a new form. |
+| 6 Selling price | Contractor-only cost, adjustments, sell, VAT and profit/margin labels | Expand each base/order, phase fluctuation, internal buffers and absorption choice. Existing defaults visible and unchanged until the contractor deliberately chooses an alternative. |
+| 7 Check the quote | Plain-language checklist, missing assumptions and stale-save warnings | Click a warning to the input that caused it. Cost/programme sense checks warn, never silently edit figures or block an otherwise valid save. A failed/stale save or unresolved arithmetic/output inconsistency does prevent claiming an approved current export. |
+| 8 Preview and export | Client view with scope, price, programme and qualifications | Switch between client and clearly marked internal outputs; show revision and rounding reconciliation before export. Export/download is not permission to publish, email or enable payments. |
+
+**Three walkthroughs:** driveway uses a scope checklist, a handful of priced lines, crew/days, a short hire/prelims check and one client price; the extension expands trade build-ups, PC sums and stage sequencing; the large job starts with intake reconciliation, then cost mapping, crews/windows, commercial bases and a client-rate crosswalk. All return to the same review and export steps. No separate “enterprise calculator”.
+
+**Mobile:** use a single-column task flow, a compact sticky ex-VAT total/save state, large labelled touch targets and clear keyboard focus. Open one line/build-up at a time. Preserve reference/description text with wrapping; do not require horizontal scrolling to discover an error or total. Use a readable stage/date list at 375px and a Gantt at desktop, with equivalent information. Tables may disclose detail, but no essential action belongs only in hover. Retain unsaved entries and retry state; do not show a successful total before the save is acknowledged. Compare the same 375px and 1440px screens before/after UI changes.
+
+## 5. Keep what exists; close the actual gaps
+
+The earlier full-build architecture is useful design history, not an integration checkout. Its 27 November note described gang/hire/client-export work as missing then. Current source below takes precedence: several of those modules are now on main. Do not rebuild them or copy a stale app. A source function or unit pass is also not evidence that a contractor has completed the live journey.
+
+| Current capability / evidence | Keep | Change or remaining limit |
+|---|---|---|
+| [Simple price entry](../../src/lib/simple-estimate.ts), [financial cascade](../../src/lib/financial.ts), [cost/component types](../../src/app/dashboard/projects/costs/types.ts) | One amount is already representable as one item; shared financial functions and existing components/library links | Add explicit cost versus fixed sell meaning, imported component/hour mapping, versioned bases and calculation-result contract. Preserve current compounded defaults. |
+| [All-tab intake](../../src/lib/boq-workbook.ts) and [import action](../../src/app/dashboard/projects/costs/boq-import-action.ts) | Deterministic parsing, cached values, row ledger, limits and protected saves | Main3991 still allows explicitly selected hidden tabs. A1 draft346 hardens this and reports client totals; not yet released. Persistent source crosswalk and locked-quantity policy still require design/approval. |
+| [Launch profiles](../../src/lib/launch-profile.ts) and [simple programme](../../src/lib/simple-programme.ts) | Default cohort, import OFF, six-stage summary; full-profile capability separation | Do not solve large-job depth by changing cohort flags/limits. Full-profile detailed-window usability and capabilities must be evidenced separately. |
+| [Planner derivation](../../src/lib/planner-phases.ts), [calendar](../../src/lib/job-working-pattern.ts), [dependencies](../../src/lib/programme-phase-dependencies.ts) | Labour hours, manual durations, regional holidays, timezone/overnight intervals, weekday selection, existing FS/cycle checks | Current derived days assume one operative; no priced hours gives a five-day placeholder. Add crew-capacity duration, explicit unknown-hours status, only missing lag/blocked-date support and calendar-correct reconciliation. |
+| [Programme costs](../../src/lib/programme-costs.ts), [crew checks](../../src/lib/programme-crew.ts), [off-hire](../../src/lib/programme-off-hire.ts) | Unique date×shift floor/supervision, separate planned crew feasibility, supplier hire basis and review/apply model | Prove screens and input-derived costs end to end. Add only missing weekly/phase rules or supervisor-count expressions; do not claim current one-per-window supervision is every possible staffing model. |
+| [Client workbook](../../src/lib/client-boq-export.ts), [proposal snapshot](../../src/lib/proposal-publication.ts), [document projection](../../src/lib/proposal-document.ts) | Fresh client fields, face-value handling, existing all-in output and rate/rounding safeguards; numbered qualifications/client refs | Current export can show separate prelims and a bounded rounding reconciliation; it is not the large-job locked-quantity pro-rata absorption design. Unify approved output revision and all formats; never reuse the internal workbook as a client file. |
+| [Earlier pricing critique](../reviews/d92-d94-contractor-pricing-programme-critique-20261122.md) | Retain the evidenced server/publication parity warning and its dated scope | Held #238/schema work is not released authority. This source-only design cannot establish hosted publication parity or override recovery/live-write holds. |
+
+## 6. Ranked delivery plan replacing the list of isolated features
+
+Size is engineering effort for a bounded slice, not elapsed delivery or release permission: **S** up to one working day; **M** roughly 1–2; **L** roughly 3–5 including focused tests. Dates below are the existing draft targets, which must be reconciled against actual review capacity; they are not a claim that every L slice fits between consecutive deadlines. One small item per draft PR, at most three new drafts open, independent author/reviewer tools. No merge without Rob's exact per-PR yes.
+
+| Rank | Deliverable and acceptance evidence | Size / existing work | Order and target |
+|---|---|---|---|
+| 0 — finish, do not restart | Trustworthy intake: visible tabs/rows, messy structures, client totals and locked-source meaning | S remaining review/integration for A1; draft346 exists | Continue now; original Sun6Dec14:00 draft target. Import stays OFF for cohort. |
+| 1 — foundation | Explicit cost/sell/allowance and hours basis; imported L/P/M/S mapping with unknowns retained; common calculation-result contract and legacy adapter | M, refines A2; persistence uncertainty separated from pure source work | Design review by Mon7Dec10:00; A2 draft target Sun6Dec22:00 remains an implementation checkpoint, not permission to guess a split. |
+| 2 — make time cost real | Crew-derived duration plus reviewable programme cost delta; union windows, idle£0, no labour part-week top-up, supervision and supplier hire/logistics traced to inputs | L across A4 + A6; reuse existing cost/calendar modules | A4 Mon7Dec20:00, A6 Tue8Dec20:00 draft targets. This removes the biggest gap between measured work and a viable commercial quote. |
+| 3 — explain the selling price | Explicit ordered bases, cost mark-up/sell-margin, phased fluctuation and preserved defaults | M A3 plus M A9 | A3 pure cascade can proceed in parallel against the agreed input/result contract, Mon7Dec12:00 target; A9 Tue8Dec18:00. Integrate after programme inputs are real, not injected benchmark totals. |
+| 4 — one approved answer everywhere | Client/internal projections; locked-quantity all-in rate allocation, explicit rounding and penny parity across screen/Excel/PDF/proposal | L, refines A7 | Wed9Dec12:00 draft target. Prioritise output integrity over adding more pricing controls. |
+| 5 — warn about a quote that does not add up | Missing costs/hours/programme, capacity and stale-result warnings, duplicate buffer/risk provenance | M A8 + S A10 | A10 Thu10Dec10:00; A8 Thu10Dec12:00. Warnings only; no automatic financial adjustments or held wastage changes. |
+| 6 — extend only the missing planning logic | Optional lag/overlap, blocked dates, readable dependency failures; do not replace existing FS/cycle/calendar functions | M, narrows A5 | Original Tue8Dec12:00 checkpoint should first establish the minimum missing slice. If capacity conflicts, prioritise input/cost/output correctness above additional planner controls and report the moved scope to CTO. |
+| Across these slices | Progressive-disclosure journey and client/internal hierarchy; Claude visual review or authorised independent fallback | M review, fixes sized separately | Mon7Dec08:00 review start uses this journey; Tue8Dec18:00 findings, P0/P1 fixes Wed–Thu. A calculation failure goes to its owning build slice, not a cosmetic patch. |
+
+The dependency chain is **capture meaning → derive hours/time → derive cost → apply explicit commercial rules → allocate client sell → freeze and export**. A3 can be developed as a pure cascade alongside A4/A6; nobody should defer the programme gap by typing its answer into a generic prelims amount. A5 is narrower because useful dependency/calendar code already exists. A9/A10 remain needed; the benchmark's buffers and phased fluctuation revealed general quoting requirements, not special-case constants to hard-code.
+
+### Acceptance means an end-to-end quote, not a chosen test count
+
+1. **Issued commercial benchmark, private status only.** Use the authorised issued Rev0 inputs and actual engine modules through the private offline runner. Explain measured cost, programme-derived labour adjustment/supervision, prelims, phase fluctuation, contingency, mark-up and the locked-rate sell allocation. Each step is Match / Partial / Missing with a private reconciliation and a safe aggregate report. Do not inject the expected result. The £50 overall tolerance is one accepted comparison check; it never waives unexplained step errors or the penny parity required between Constructa's own outputs. Historical Rev04 is a different revision, not a substitute input set.
+2. **Domestic synthetic acceptance.** A roughly 12-line extension and six-week programme: confirmed quantities/costs, a subcontract/allowance, crew/hire/prelims, a reviewed commercial cascade and qualifications. Change a duration/crew and a rate, review the proposed deltas, save/refresh and export. Screen/client Excel/PDF/proposal agree to the penny; internal cost/profit remains private. Reopen/retry without duplicate derived costs or silent loss of inputs.
+3. **Driveway usability check.** A contractor can reach the same trustworthy result with a few questions/lines and a short programme, using lump sum or measured price, without visiting commercial shift/import screens. Missing detail is visible rather than invented. This is a third UX case, not a replacement for the two principal acceptance cases.
+
+Use synthetic fixtures only in CI and screenshot evidence. Required CI on each exact candidate must succeed; hosted write jobs that are skipped remain **SKIPPED**, never “passed”. Independent review includes adversarial prices/quantities/rounding, imported structures, dates/windows, stale/double saves, 375px and keyboard use. Existing unit/browser evidence does not establish a full hosted save-to-proposal journey or publication permission. If an approved persistence/server change is required, isolate that dependency and report it; do not quietly make a schema change to satisfy the source-only plan.
+
+**Review decision sought:** is this one-engine journey and ordering sufficient to let a contractor build a quote of each size, and are the remaining gaps and approval boundaries explicit? Review the product and arithmetic contracts first. The next build decision follows the accepted design, not the convenience of copying a benchmark spreadsheet.

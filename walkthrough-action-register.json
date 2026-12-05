@@ -25,7 +25,7 @@
       "prCiResult": "PASS",
       "sonnetReview": "PASS (source only)",
       "hostedStorageVerification": "NOT_RUN",
-      "registerCrosswalk": "A038 — Retain up to three photos and optional AI enhancement within the improved case-study journey."
+      "registerCrosswalk": "A038 \u2014 Retain up to three photos and optional AI enhancement within the improved case-study journey."
     },
     "mergePr226FormsCon053Con013D64": {
       "pullRequest": 226,
@@ -33,8 +33,8 @@
       "featureHead": "20c7683b89c57abb9c0ba1506289cdd34964c181",
       "mainPrCiSecretsSonnetProduction": "PASS (20 Nov receipts; production dpl_E4LshfA8ymmuGyYzseiCEQKnUTxn READY at 134e27b)",
       "collectionEnabled": false,
-      "destinationRouting": "held — Rob gates; not register A013",
-      "registerCrosswalk": "A109 — Provide one clear Apply to the founding cohort entry separate from existing-user sign-in; CON053 contact on same D64 source lane (no A053 — that ID is estimate quantity aid, Complete)."
+      "destinationRouting": "held \u2014 Rob gates; not register A013",
+      "registerCrosswalk": "A109 \u2014 Provide one clear Apply to the founding cohort entry separate from existing-user sign-in; CON053 contact on same D64 source lane (no A053 \u2014 that ID is estimate quantity aid, Complete)."
     },
     "d68SchemaDraftsOnMain531": {
       "pullRequests": [
@@ -44,7 +44,7 @@
         223,
         224
       ],
-      "state": "DRAFT/OPEN — prepared green per D66/D68; unmerged beyond current main product merges; SQL unapplied",
+      "state": "DRAFT/OPEN \u2014 prepared green per D66/D68; unmerged beyond current main product merges; SQL unapplied",
       "claim": "Main at 53167bc does not include applied production schema from these drafts"
     }
   },
@@ -208,7 +208,8 @@
       "id": "A025",
       "phase": "Later",
       "requested": "Scope future regional/discipline pricing and programme benchmarks and reconcile the existing benchmark checkbox.",
-      "status": "Partial"
+      "status": "Partial",
+      "evidence20261115": "cursor/a025-benchmark-scope-20261115: docs-only scope at docs/delivery/2026-11-15/a025-benchmark-scope-decision.md + a025-benchmark-audit-evidence.json; audit confirms single profile data_consent (default false) gates fn_benchmark_on_archive \u2192 project_benchmarks only; no estimate/programme checkboxes; rate/programme/variation tables schema-only. No collection/settings/SQL/deploy. Push/PR held for Codex workflow preflight."
     },
     {
       "id": "A026",
@@ -289,7 +290,7 @@
       "status": "Partial",
       "evidence20261107": "cursor/a038-photo-checks-20261107 (e41e09c, d833dea, c1c45e0): all material checks pass; legacy save refuses >3 photos (Cursor cloud). Library wire photos/AI enhance still off; photos migration unapplied. Stays Partial.",
       "evidence20261113": "#116 added offline photo save refusal coverage. Hosted photo evidence is open.",
-      "evidence20261120": "PR #225 merged at main 53167bc (CON-061 / D63): case-study photo ordering, content-hash dedupe, legacy tail display — docs/delivery/2026-11-20/d63-con061-case-study-photo-behaviour.md. PR CI 44736308386 PASS; Sonnet PASS (source only). Hosted storage NOT_RUN; library wire and photos migration unchanged. Stays Partial."
+      "evidence20261120": "PR #225 merged at main 53167bc (CON-061 / D63): case-study photo ordering, content-hash dedupe, legacy tail display \u2014 docs/delivery/2026-11-20/d63-con061-case-study-photo-behaviour.md. PR CI 44736308386 PASS; Sonnet PASS (source only). Hosted storage NOT_RUN; library wire and photos migration unchanged. Stays Partial."
     },
     {
       "id": "A039",
@@ -425,7 +426,7 @@
         "qualification": "Original Gantt/date/week/duration/proposal alignment closed with real save/reopen/proposal parity. Known v2 parallel/gap totals, overscan latency and P3 limits retained, not declared fixed. No AI/Production acceptance.",
         "packaging": "Post-acceptance register metadata only, intentionally uncommitted for the next genuine source package; do not reuse dfbf build after this metadata change or make an empty documentation backup."
       },
-      "delivery": "28Oct: Kimi ONE new refresh-after-successful-push failure/retry case independently accepted;48line addition exact. Composer explicitly conditions newer-edits warning and fixes actual leaving-state test slot. Actual2affected mounted cases PASS/17NOT_SELECTED, lintPASS. Grok SAMEsession: promise finding rejected against actual AppRouter void API; conditional-copy clarity accepted, held-consent scopedsourceNNF only. Exact originalbuild/scans/normalbackup PENDING at metadata freeze; no new Complete or hosted acceptance. 30Oct ROB2315 ROOT: frozen Claude ROB2228 grant SQL+5case source test only (patch 9bbcdc396f…); Grok2246 SCOPED_NNF on exact hunks; parent actual QA grant applied once readback authenticatedExecute true anon false; programme Saved/freshreopen/proposal parity and new-job/closing journeys PASS on umq; SQL header still says SOURCE ONLY/unapplied for repo history — superseded for runtime by parent evening2300 receipt not by rewriting frozen migration bytes; no SQL replay this integration; A059 status unchanged Partial pending parent scope closure.",
+      "delivery": "28Oct: Kimi ONE new refresh-after-successful-push failure/retry case independently accepted;48line addition exact. Composer explicitly conditions newer-edits warning and fixes actual leaving-state test slot. Actual2affected mounted cases PASS/17NOT_SELECTED, lintPASS. Grok SAMEsession: promise finding rejected against actual AppRouter void API; conditional-copy clarity accepted, held-consent scopedsourceNNF only. Exact originalbuild/scans/normalbackup PENDING at metadata freeze; no new Complete or hosted acceptance. 30Oct ROB2315 ROOT: frozen Claude ROB2228 grant SQL+5case source test only (patch 9bbcdc396f\u2026); Grok2246 SCOPED_NNF on exact hunks; parent actual QA grant applied once readback authenticatedExecute true anon false; programme Saved/freshreopen/proposal parity and new-job/closing journeys PASS on umq; SQL header still says SOURCE ONLY/unapplied for repo history \u2014 superseded for runtime by parent evening2300 receipt not by rewriting frozen migration bytes; no SQL replay this integration; A059 status unchanged Partial pending parent scope closure.",
       "evidence": [
         "evening2300-ready-qa-and-overnight-20261030.json",
         "grok2246-a059-independent-disposition-20261030.json",
@@ -769,7 +770,7 @@
       "status": "Partial",
       "evidence20261107": "cursor/a109-apply-cta-20261107 (73cfa64): /apply page + header/hero/footer CTAs, no-op submission adapter; 60 tests pass (Cursor cloud). Needs Rob: where applications go; nothing activated. Not started -> Partial.",
       "evidence20261113": "#117 shipped cohort wording and #123 removed applicant logging and clarified that applications are not collected. Live destination is open.",
-      "evidence20261120": "PR #226 at 134e27b (CON013 apply + CON053 contact / D64): shared minimal fields, collection default-off, destination routing not implemented — docs/delivery/2026-11-20/d64-con053-con013-contact-apply-minimal-forms.md. Main/PR CI, secrets, Sonnet, and production PASS; collection OFF and destinations Rob-held. Not register A013 (first-proposal tile). Stays Partial."
+      "evidence20261120": "PR #226 at 134e27b (CON013 apply + CON053 contact / D64): shared minimal fields, collection default-off, destination routing not implemented \u2014 docs/delivery/2026-11-20/d64-con053-con013-contact-apply-minimal-forms.md. Main/PR CI, secrets, Sonnet, and production PASS; collection OFF and destinations Rob-held. Not register A013 (first-proposal tile). Stays Partial."
     },
     {
       "id": "A110",

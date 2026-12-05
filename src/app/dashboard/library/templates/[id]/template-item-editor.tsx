@@ -69,6 +69,10 @@ export default function TemplateItemEditor({ templateId, libraryItems }: Props) 
     selectedItemIdRef.current = selectedItemId;
     quantityRef.current = quantity;
 
+    // Stable ids so each visible label names its control (the placeholder is never the only name).
+    const libraryItemId = `kit-library-item-${templateId}`;
+    const quantityId = `kit-standard-quantity-${templateId}`;
+
     const normalizedFilter = filterQuery.trim().toLowerCase();
     const visibleLibraryItems = normalizedFilter === ""
         ? libraryItems
@@ -124,9 +128,9 @@ export default function TemplateItemEditor({ templateId, libraryItems }: Props) 
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase text-slate-400">Library Item</Label>
+                    <Label htmlFor={libraryItemId} className="text-xs font-bold uppercase text-slate-400">Library Item</Label>
                     <Select value={selectedItemId} onValueChange={setSelectedItemId}>
-                        <SelectTrigger className="bg-white">
+                        <SelectTrigger id={libraryItemId} className="bg-white">
                             <SelectValue placeholder="Search library...">
                                 {selectedLibraryItem ? (
                                     <div className="flex flex-col">
@@ -141,6 +145,7 @@ export default function TemplateItemEditor({ templateId, libraryItems }: Props) 
                                 <Search className="w-3 h-3 mr-2 text-slate-400" />
                                 <input
                                     name="library-kit-filter"
+                                    aria-label="Filter library items by description or category"
                                     placeholder="Filter..."
                                     value={filterQuery}
                                     onChange={(e) => setFilterQuery(e.target.value)}
@@ -164,8 +169,9 @@ export default function TemplateItemEditor({ templateId, libraryItems }: Props) 
                 </div>
 
                 <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase text-slate-400">Standard Quantity</Label>
+                    <Label htmlFor={quantityId} className="text-xs font-bold uppercase text-slate-400">Standard Quantity</Label>
                     <Input
+                        id={quantityId}
                         type="number"
                         value={quantity}
                         onChange={(e) => setQuantity(parseFloat(e.target.value) || 0)}

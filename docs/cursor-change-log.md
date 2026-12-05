@@ -1,3 +1,23 @@
+## D149 — 1 Dec 2026: A085 contradictory Save/Reset and deferred Reset retry tests (same branch)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `src/app/dashboard/library/phase1c-library-rate-outcomes-client.test.tsx` | D149 describe block | Contradictory Save/Reset; pending Reset with controllable promises, blocked in-flight second invoke, settlement, then retry | Close Grok-readonly gaps without product or DOM claims |
+| same | D149 follow-up (R1) | Replace mockResolvedValueOnce deferred tests with `pendingResetThenRetryAfterRefusal` (two named cases: error vs success:false) | Honest pending/retry boundary per Grok R1 on 15734f50 |
+| `docs/cursor-change-log.md` | top | This entry | Receipt |
+
+## D148 — 1 Dec 2026: A085 library kit and rate reliability limits (full profile; not a cohort route)
+
+The A085 register row kept five named limits in the library kit editor and the "Set my rate" rows. Checked against main `2d7b8c4a`: two were already fixed (the selected kit item stays named while filtered; the filter's keyboard handling passes navigation keys). Fixed here:
+
+| File | Change |
+| --- | --- |
+| `src/app/dashboard/library/rate-override-client.tsx` | Save and Reset report success only on an explicit `success: true`; anything else says the change could not be confirmed. Reset runs one at a time (disabled while in flight) and shows the server's reason when refused. The rate field and the icon-only Save, Cancel and Reset buttons have accessible names, and the row's actions also show on keyboard focus. |
+| `src/app/dashboard/library/templates/[id]/template-item-editor.tsx` | "Library Item" and "Standard Quantity" labels are tied to their controls (`htmlFor`/`id`); the filter field has an accessible name instead of relying on its placeholder. |
+| Tests | 12 new rate cases, 1 new kit case (they fail on main); the refused-Reset message expectation now includes the server's reason. |
+
+`/dashboard/library` is not reachable in the cohort launch profile. No schema, SQL, server action, setting or launch-profile change.
+
 ## D149 — 1 Dec 2026: /apply copy states 7 December as a target and says when applications are not collected
 
 Both /apply variants (cohort `founding-cohort-apply-page.tsx`, full `src/app/apply/page.tsx`) said "Founding cohort opens 7 December 2026." unconditionally and invited people to use the form even while the existing readiness check (`isPublicApplyFormCollectionReady`) keeps collection off.

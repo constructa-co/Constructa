@@ -6,6 +6,8 @@ Written 29 Nov 2026 by Claude Sonnet 5.5 for D133. It was read from main `c7452b
 
 **Revision 2.** This corrects revision 1 (`a3e5bdfc`), which wrongly described #176 → #185 → #222 → #223 → #224 as an exact stack in which each PR adds one feature. That is false; see section 1.
 
+**D134 addendum (29 Nov 2026, Claude Sonnet 5.5).** This copy is the plan as of `be1e04ae` (held draft #300), unchanged except that it slots in the held D134 material-wastage migration and code: one row in section 2, coupling 5, blocker 11, stage 8 and section 7. It is Markdown only and carries none of the held product code or history. Where this copy and #300 differ, the only differences are those D134 additions.
+
 ## 0. What is known, and what is not
 
 - **The current applied state of every database is UNKNOWN.** That covers production, QA and any isolated target. No database was read for this plan.
@@ -60,6 +62,7 @@ Each row is `git merge-tree` of main and the head. All six merge into main with 
 | con018 VAT columns | **None** | VAT reads and writes, gated by `CONSTRUCTA_PROFILE_VAT_SETTINGS=1` | Yes while the gate is off |
 | con073 `project_pipeline_stage_events` | **None** | `pipeline-stage-history.ts` | Yes: `42P01` is treated as a schema gate |
 | con068 `estimate_lines.included` | **None**, and dropping it loses contractors' choices | `simple-actions.ts` inserts and selects `included` unconditionally | **No.** Line save and reload fail. |
+| D134 `estimate_line_components.waste_pct` (`20261129120000_d134_material_waste_pct.sql`) | **None** as a script. The migration header states the drop and its data loss; prefer a forward fix | The D134 build-up panel saves `waste_pct` on material resources (`costs/actions.ts` `updateComponentAction`) | **Partly.** Reading tolerates a missing column (waste reads as 0, rates unchanged). **Saving a waste % fails** until the column exists, so the code must not release first. |
 
 ### Couplings
 1. **Schema before the code that writes it.**
@@ -71,6 +74,7 @@ Each row is `git merge-tree` of main and the head. All six merge into main with 
    - Suppose M1, M2 and #238 are applied while main code is live. M2 stamps new graph-created estimates `on_net`, main code prices compound, and #238 honours on_net, so publication can be refused where the rounded canonical total differs from the submitted total.
    - Before M2, the old function leaves the column NULL, which reads as compound everywhere.
 4. **Packaging, not history, decides the order.** No head contains another, but each of #185 to #224 contains D36. Merging any of them is a D36 release.
+5. **D134 wastage: its migration before its code.** The column has a constant default of 0 and a CHECK (0–100, material resources only), so applying it alone changes no price or behaviour on main. The D134 code needs it to save a waste %. It is independent of D36, VAT, CON-073 and CON-068, and it sorts after every held file, so it does not depend on their order. It still must not be applied by `db push` (section 0).
 
 ## 3. Release blockers (all open)
 
@@ -95,6 +99,7 @@ Each row is `git merge-tree` of main and the head. All six merge into main with 
     - whether main's own held migrations (`20261114032000`, `20261114201500`, `20261118003000`) are applied anywhere;
     - whether the D68 fixture sequence assumes any of them;
     - whether #185's CON-025 interview tolerance and CON-026 cover changes depend on any schema not listed here. I found none in source; none is confirmed by a database.
+11. **D134 wastage is held like the rest:** no rollback script, applied state UNKNOWN, no isolated rehearsal yet, and its code must wait for its own column (coupling 5).
 
 ## 4. Staged order (only for SQL and for code packaged as in section 5)
 
@@ -147,6 +152,16 @@ SQL `20261120032000`, after its rollback is drilled → code. The code is schema
 ### Stage 7: CON-068
 SQL `20261120040000`, after its rollback is drilled → code. **The code requires the column.**
 
+### Stage 8: D134 material wastage
+- **Approval:** Rob, separately for the SQL and for the code merge. Approving any earlier stage does not approve this one, and this one does not need D36 or any earlier stage.
+- **SQL first:** `20261129120000_d134_material_waste_pct.sql` only, applied by hand after readback, never by `db push`. Rehearse it in isolation first, and write and drill a rollback script before applying.
+  - **Readback:** the column exists with default 0 and the CHECK; every existing row reads 0; owner isolation on `estimate_line_components` is unchanged.
+  - **Effect on main code:** none. All built-up rates are unchanged.
+- **Then code:** the exact D134 head, only after the SQL readback on production.
+  - **Undo:** Vercel instant rollback. Saved waste percentages stay in the column and price nothing until code reads them again. Line prices already applied with waste keep their stored rate, as any applied rate does.
+  - **Failure:** "Resource save was not confirmed" on a waste % save means the column is missing. Roll back the app and check the SQL readback.
+- **Never:** a separate client line for waste, or waste in the client PDF, Excel BoQ export, publication or portal. The D134 tests pin that.
+
 The con044 migration and code are already on main. Applying `20261118003000` is main's own held SQL, a separate yes, and outside this sequence.
 
 ## 5. Repackaging options for Rob (decisions, not executed)
@@ -178,3 +193,10 @@ R1 verified each against the automatic merge of its original head into current m
 The D36/VAT/CON-025/026/D68 overlap remains; #314 also carries CON-073, and #309 carries CON-073 and CON-068. These are not isolated single-feature approvals. #176 (`d85bf23b`) and #238 (`0ee85f6d`) remain the original held candidates. All schema-order, applied-state, backup/restore, rollback and commercial decisions above still apply. No database has been inspected or changed for this update.
 
 The refreshed code heads passed R1's exact-head Node 24 build, typecheck, affected tests and source/history secret scans. Individual GitHub checks are tracked separately in the decision pack; those checks are not a tested combined release or approval. No original PR was closed, no merge was performed, and no settings or hosted writes were enabled.
+
+## 7. D134 material wastage (held draft, 29 Nov, Claude)
+
+- **Branch:** `codex/d134-material-wastage-20261129`, one normal commit on main `c7452b06213af7d853e26735b0533586458036a4`. Not pushed. R1 owns the review, the backup and the held draft PR.
+- **SQL:** `supabase/migrations/20261129120000_d134_material_waste_pct.sql`. It adds the column only, with no new table, policy, function or grant. It has never been applied anywhere by this work.
+- **Code:** waste % on material resources in the rate build-up, blank by default. It is folded into the built-up rate once, when the contractor applies the rate. There is an internal waste report in Advanced estimating. Nothing changes in the client PDF, Excel BoQ export, publication or portal.
+- **Order:** stage 8 above. Migration first, then code.

@@ -29,9 +29,15 @@ describe('phase-one product review guide', () => {
   });
 
   it('stays off the home and pricing pages', () => {
-    for (const Page of [PhaseOneHome, PhaseOnePricing]) expect(renderToStaticMarkup(<Page />)).not.toContain(GUIDE_MARKER);
+    const home = renderToStaticMarkup(<PhaseOneHome />);
+    expect(home).not.toContain(GUIDE_MARKER);
+    expect(home).toContain('href="/features#product-review-guide"');
+    expect(renderToStaticMarkup(<PhaseOnePricing />)).not.toContain(GUIDE_MARKER);
     vi.stubEnv('NEXT_PUBLIC_CONSTRUCTA_LAUNCH_PROFILE', 'cohort');
-    for (const Page of [Home, Pricing]) expect(renderToStaticMarkup(<Page />)).not.toContain(GUIDE_MARKER);
+    const cohortHome = renderToStaticMarkup(<Home />);
+    expect(cohortHome).not.toContain(GUIDE_MARKER);
+    expect(cohortHome).toContain('href="/features#product-review-guide"');
+    expect(renderToStaticMarkup(<Pricing />)).not.toContain(GUIDE_MARKER);
   });
 
   it('follows the cohort default on the routes that render PhaseOneFeatures, and never the full profile', () => {

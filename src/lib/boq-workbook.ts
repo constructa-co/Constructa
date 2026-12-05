@@ -497,13 +497,51 @@ export function extractBoQWorkbook(input: BoQWorkbookInput, options: BoQWorkbook
             for (let r = m.s.r + 1; r <= m.e.r; r++) for (let c = m.s.c; c <= m.e.c; c++) coveredFromAbove.add(`${r}:${c}`);
         }
 
+        // A vertically merged column label may sit above the row containing
+        // Qty/Unit/Rate/Total. Carry only declared header labels for header
+        // recognition; never fill or change the source data grid.
+        const headerMerges = (sheet.merges ?? []).filter((m) => {
+            if (![m.s.r, m.s.c, m.e.r, m.e.c].every(Number.isInteger)
+                || m.s.c !== m.e.c || m.e.r <= m.s.r
+                || m.s.r < firstRow || m.e.r >= firstRow + grid.length
+                || m.s.c < firstCol || m.s.c >= firstCol + width) return false;
+            const anchor = grid[m.s.r - firstRow]?.[m.s.c - firstCol];
+            return anchor && !anchor.error && typeof anchor.value === "string" && roleOf(anchor.text) !== null;
+        });
+        const headerCellsForRow = (rowIndex: number): Cell[] => {
+            const cells = grid[rowIndex];
+            // Numeric data below a merged description is not a column header.
+            if (cells.some((cell) => numberCell(cell).value !== null)) return cells;
+            const virtual = [...cells];
+            for (const m of headerMerges) {
+                const row = firstRow + rowIndex;
+                const col = m.s.c - firstCol;
+                if (row > m.s.r && row <= m.e.r && isEmpty(virtual[col] ?? EMPTY_CELL)) {
+                    virtual[col] = grid[m.s.r - firstRow][col];
+                }
+            }
+            return virtual;
+        };
+
         let headerIndex = -1;
         let hit: HeaderHit | null = null;
         for (let i = 0; i < grid.length; i++) {
-            const found = headerHit(grid[i]);
+            const found = headerHit(headerCellsForRow(i));
             if (found) {
                 headerIndex = i;
                 hit = found;
+                // Prefer a fuller row within this declared merged header band
+                // over a partial upper heading; do not scan unrelated data.
+                const bandEnd = Math.max(i, ...headerMerges
+                    .filter((m) => m.s.r <= firstRow + i && m.e.r >= firstRow + i)
+                    .map((m) => m.e.r - firstRow));
+                for (let next = i + 1; next <= bandEnd; next++) {
+                    const candidate = headerHit(headerCellsForRow(next));
+                    if (candidate && Object.keys(candidate.map).length > Object.keys(hit.map).length) {
+                        headerIndex = next;
+                        hit = candidate;
+                    }
+                }
                 break;
             }
         }
@@ -635,7 +673,7 @@ export function extractBoQWorkbook(input: BoQWorkbookInput, options: BoQWorkbook
                 continue;
             }
 
-            const again = headerHit(cells);
+            const again = headerHit(headerCellsForRow(i));
             if (again) {
                 close();
                 if (!sameMap(again.map, map)) map = again.map;

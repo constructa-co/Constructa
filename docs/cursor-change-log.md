@@ -14,6 +14,15 @@ Figures, the money rule, ordinary estimates, schema, SQL, AI and settings are un
 
 D144 fix: the local browser check (Edge 158) showed the web view's line text as "1.1Excavate and cart away" when copied or read aloud: the gap was margin only. `proposal-document-view.tsx` now puts a real space after the reference (`mr-2` → `mr-1`), and the view test checks the line text.
 
+## D155 — 3 Dec 2026: marketing audit story-film media abort (`codex/d155-film-audit-repair-20261203`)
+
+| File | Area | Change | Intent |
+| --- | --- | --- | --- |
+| `e2e/readonly-marketing-audit/story-film-media.mjs` | (new) | The one failing asset only, the 720p film (`STORY_FILM_ABORT_PATH`; 1080p and all other media still fail); `isStoryFilmAbortCandidate` (only `net::ERR_ABORTED`, resource type `media`, exactly that path, same origin as the audited page, no query/hash); `classifyStoryFilmAbort` (ignored only if the `<video>` playing that asset has metadata, a finite duration and no media error); `readStoryFilmReadiness` (bounded wait for metadata, then a snapshot) | Chromium cancels its own ranged media request for the autoplaying film; record that one expected abort with readiness evidence instead of failing home and landing |
+| `e2e/readonly-marketing-audit/run-production-marketing-audit.mjs` | `requestfailed` + console count | Film abort candidates are held, then decided against the film's readiness; rejected ones are counted as request failures with the reason. Limitation line added | No blanket ignore; every other failure, check and request guard unchanged |
+| `e2e/readonly-marketing-audit/story-film-media.test.ts` | (new) | Path is `StoryFilmHero`'s 720p source and exists, 1080p is not covered; candidate accepts/rejects (1080p, error text, resource type, asset, lookalike, query, origin); 1080p abort stays a failure end to end; readiness classification fails on media error, missing metadata, no duration, other asset, no video; timeout still snapshots; audit wiring | Regressions for the narrow classification |
+| `docs/cursor-change-log.md` | top | This entry | Change log |
+
 ## D145 — 30 Nov 2026: bundle 2 integration branch (client bills and estimating; not for merge)
 
 Local integration of held drafts on main `2d7b8c4a` so CI runs on the combined code. Normal `--no-ff` merges keep every original commit, in this order: #320 `0a8d12ed` → #321 `88e76b1f` → #322 `b6e6f168` (one stack) → #324 `98bb7cb4` → #325 `ee408a02` → #317 `34add99c`. The only conflicts were in this change log, resolved by keeping every entry from both sides. `boq-import-action.ts` (#320 stack + #324 classifier), `advanced-estimate.tsx` (#325 + #317 waste report) and `estimating.module.css` (#317) merged automatically and equal the sum of their sources. #317 carries its own held migration `20261129120000_d134_material_waste_pct.sql`; nothing here applies it. No new feature, source edit or test change.

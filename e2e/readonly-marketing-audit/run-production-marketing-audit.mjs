@@ -18,6 +18,11 @@ import {
   KNOWN_TELEMETRY_IGNORES,
   matchKnownTelemetryIgnore,
 } from "./known-telemetry-ignores.mjs";
+import {
+  classifyStoryFilmAbort,
+  isStoryFilmAbortCandidate,
+  readStoryFilmReadiness,
+} from "./story-film-media.mjs";
 
 const MOBILE_WIDTH = 390;
 const MOBILE_HEIGHT = 844;
@@ -208,6 +213,7 @@ async function main() {
       "Sign-in and dashboard links may appear in chrome but those destinations are not fetched.",
       "Third-party assets (fonts, images CDN) are allowed when request method is GET/HEAD.",
       "No product or schema changes; findings are evidence for a follow-up source-fix PR.",
+      "A net::ERR_ABORTED media request for the exact 720p story film asset (only) is recorded as ignored only when that page's <video> shows metadata, a finite duration and no media error; otherwise it fails.",
     ],
     summary: {
       pagesAudited: 0,
@@ -283,6 +289,7 @@ async function main() {
     const consoleIgnored = [];
     const pageErrors = [];
     const requestFailures = [];
+    const storyFilmAborts = [];
 
     page.on("console", (msg) => {
       if (msg.type() !== "error") return;
@@ -314,6 +321,18 @@ async function main() {
           ignoreId: ignore.id,
           ignoreReason: ignore.reason,
         });
+        return;
+      }
+      if (
+        isStoryFilmAbortCandidate({
+          url: req.url(),
+          errorText: failure?.errorText,
+          resourceType: req.resourceType(),
+          pageUrl: url,
+        })
+      ) {
+        // Decided below against the film's readiness; counted as a failure unless proven loaded.
+        storyFilmAborts.push({ url: req.url(), error: failure.errorText, text });
         return;
       }
       requestFailures.push({ url: req.url(), error: failure?.errorText ?? "failed" });
@@ -465,6 +484,23 @@ async function main() {
       skipped,
       failures,
     };
+
+    if (storyFilmAborts.length) {
+      const videos = await readStoryFilmReadiness(page).catch(() => []);
+      for (const abort of storyFilmAborts.splice(0)) {
+        const decision = classifyStoryFilmAbort(abort, videos);
+        if (decision.ignore) {
+          consoleIgnored.push({
+            text: abort.text,
+            ignoreId: decision.id,
+            ignoreReason: decision.reason,
+            evidence: decision.evidence,
+          });
+        } else {
+          requestFailures.push({ url: abort.url, error: `${abort.error} (${decision.reason})` });
+        }
+      }
+    }
 
     const countedConsole = [...consoleErrors];
     for (const rf of requestFailures) {

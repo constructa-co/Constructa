@@ -8,6 +8,7 @@ import { requireLaunchCapability } from "@/lib/launch-profile";
 import { batchSectionHeadings } from "@/lib/estimate-batch-sections";
 import { normalizeClientBoQLines } from "@/lib/client-boq-normalize";
 import { reconcileBoQLineTotal, type BoQTotalMismatch } from "@/lib/boq-number";
+import { faceValueLineTypeForClientBoQRow } from "@/lib/estimate-line-type";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -186,7 +187,9 @@ export async function createBoQEstimateAction(
             unit_rate: l.unit_rate || 0,
             line_total,
             pricing_mode: "simple",
-            line_type: "general",
+            // A row the client's bill words as a provisional or PC sum keeps that
+            // type, so the proposal carries it at face value instead of marking it up.
+            line_type: faceValueLineTypeForClientBoQRow(l.description, l.section) ?? "general",
         };
     });
 

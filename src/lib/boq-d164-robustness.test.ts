@@ -12,7 +12,7 @@ import {
 const HEADER = ["Ref", "Description", "Qty", "Unit", "Rate", "Total"];
 const UNITS = ["m2", "m²", "nr", "no"];
 
-function commercialWorkbook(): BoQWorkbookInput {
+function commercialWorkbook(splitHeaders = false): BoQWorkbookInput {
     const workbook = XLSX.utils.book_new();
     for (let tab = 0; tab < 35; tab++) {
         const hidden = tab >= 16;
@@ -32,8 +32,18 @@ function commercialWorkbook(): BoQWorkbookInput {
             [],
             ["", "Subtotal carried forward", "", "", "", count * 20.5],
         ];
+        if (splitHeaders && tab >= 7 && !hidden) {
+            // The description/ref headings span two rows; value headings are below them.
+            rows.splice(1, 1, ["Ref", "Description"], ["", "", "Qty", "Unit", "Rate", "Total"]);
+        }
         const sheet = XLSX.utils.aoa_to_sheet(rows);
         sheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+        if (splitHeaders && tab >= 7 && !hidden) {
+            sheet["!merges"].push(
+                { s: { r: 1, c: 0 }, e: { r: 2, c: 0 } },
+                { s: { r: 1, c: 1 }, e: { r: 2, c: 1 } },
+            );
+        }
         if (tab === 0) sheet.F5 = { t: "n", v: 20.5, f: "C5*E5" };
         XLSX.utils.book_append_sheet(workbook, sheet, `SYNTH Bill ${tab + 1}`);
     }
@@ -46,6 +56,49 @@ function commercialWorkbook(): BoQWorkbookInput {
 }
 
 describe("D164 A1 commercial and domestic importer boundaries", () => {
+    it("reads every visible bill when later tabs use vertically merged two-row column headers", () => {
+        const input = commercialWorkbook(true);
+        const extraction = extractBoQWorkbook(input);
+        expect(input.sheets).toHaveLength(35);
+        expect(input.sheets.filter((sheet) => sheet.hidden)).toHaveLength(19);
+        expect(extraction.reconciliation.contributingSheets).toBe(16);
+        expect(extraction.lines).toHaveLength(55);
+        expect(extraction.lines.reduce((sum, line) => sum + Math.round(line.line_total * 100), 0)).toBe(112750);
+        expect(extraction.lines.some((line) => input.sheets.find((sheet) => sheet.name === line.source_sheet)?.hidden)).toBe(false);
+        expect(extraction.reconciliation.sheets.slice(7, 16).every((sheet) => sheet.selected && sheet.status === "mapped")).toBe(true);
+        expect(extraction.reconciliation.balanced).toBe(true);
+    });
+
+    it("reads a domestic 12-line bill's split header at B3 without changing source coordinates or penny amounts", () => {
+        const workbook = XLSX.utils.book_new();
+        const sheet = XLSX.utils.aoa_to_sheet([]);
+        XLSX.utils.sheet_add_aoa(sheet, [
+            ["Ref", "Description"],
+            ["", "", "Qty", "Unit", "Rate", "Total"],
+            ...Array.from({ length: 12 }, (_, index) => [
+                `D-${index + 1}`, `Synthetic domestic item ${index + 1}`, 3, "nr", 0.17, 0.51,
+            ]),
+            ["", "Grand total", "", "", "", 6.12],
+        ], { origin: "B3" });
+        sheet["!merges"] = [
+            { s: { r: 2, c: 1 }, e: { r: 3, c: 1 } },
+            { s: { r: 2, c: 2 }, e: { r: 3, c: 2 } },
+        ];
+        XLSX.utils.book_append_sheet(workbook, sheet, "Domestic bill");
+        const bytes = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+        const reread = XLSX.read(bytes, { type: "buffer", ...BOQ_SHEETJS_READ_OPTIONS });
+        const extraction = extractBoQWorkbook(workbookInputFromSheetJS("SYNTH-domestic-split-header.xlsx", reread));
+        expect(extraction.lines).toHaveLength(12);
+        expect(extraction.lines[0]).toMatchObject({ client_ref: "D-1", source_row: 5, quantity: 3, unit_rate: 0.17, line_total: 0.51 });
+        expect(extraction.lines.at(-1)).toMatchObject({ client_ref: "D-12", source_row: 16 });
+        expect(extraction.lines.reduce((sum, line) => sum + Math.round(line.line_total * 100), 0)).toBe(612);
+        expect(extraction.reconciliation.sheets[0]).toMatchObject({
+            headerRow: 4, selected: true,
+            columns: { ref: "B", description: "C", quantity: "D", unit: "E", rate: "F", total: "G" },
+        });
+        expect(extraction.reconciliation.balanced).toBe(true);
+    });
+
     it("reports a client's grand-total disagreement without importing that amount or guessing a subtotal's scope", () => {
         const extraction = extractBoQWorkbook({
             filename: "SYNTH-total-disagreement.xlsx",

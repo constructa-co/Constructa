@@ -37,13 +37,15 @@ export interface DocFact {
 export interface DocPriceGroup {
     /** Null when the price is one unnamed group. */
     title: string | null;
-    items: Array<{ description: string; quantity: string; amount: string }>;
+    /** `reference` is the client's own item reference, present only on a priced client bill. */
+    items: Array<{ description: string; quantity: string; amount: string; reference?: string }>;
 }
 
 export type DocBlock =
     | { type: "paragraphs"; paragraphs: string[] }
     | { type: "subheading"; text: string }
     | { type: "bullets"; items: string[] }
+    | { type: "numberedList"; items: string[] }
     | { type: "facts"; items: DocFact[] }
     | { type: "quote"; paragraphs: string[]; attribution: string | null }
     | { type: "photos"; photos: Array<{ url: string; caption: string | null }> }
@@ -153,6 +155,20 @@ export function publicationClientDisplayName(project: {
 /** A list field: one item per line, with any typed bullet mark removed. */
 export function listItems(text: string | null | undefined): string[] {
     return lines(text).map((line) => line.replace(BULLET, "").trim()).filter(Boolean);
+}
+
+/** A leading "1." / "2)" the contractor typed; stripped before the document numbers items. */
+const LEADING_ITEM_NUMBER = /^\s*\d+[\.\):\-]\s+/;
+
+/** Printed heading for saved clarifications (qualifications share the same field). */
+export const CLARIFICATIONS_AND_QUALIFICATIONS_HEADING = "Clarifications and qualifications";
+
+/**
+ * Clarifications as the client document lists them: one row per saved line,
+ * renumbered for print without BoQ or estimate cross-references.
+ */
+export function clarificationPrintItems(text: string | null | undefined): string[] {
+    return listItems(text).map((item) => item.replace(LEADING_ITEM_NUMBER, "").trim()).filter(Boolean);
 }
 
 /**
@@ -354,8 +370,13 @@ function scopeSection(snapshot: ProposalPublicationSnapshot): DocSection | null 
 
     const exclusions = listItems(snapshot.content.exclusions);
     if (exclusions.length > 0) blocks.push({ type: "subheading", text: "Not included" }, { type: "bullets", items: exclusions });
-    const clarifications = listItems(snapshot.content.clarifications);
-    if (clarifications.length > 0) blocks.push({ type: "subheading", text: "Clarifications" }, { type: "bullets", items: clarifications });
+    const clarifications = clarificationPrintItems(snapshot.content.clarifications);
+    if (clarifications.length > 0) {
+        blocks.push(
+            { type: "subheading", text: CLARIFICATIONS_AND_QUALIFICATIONS_HEADING },
+            { type: "numberedList", items: clarifications },
+        );
+    }
 
     if (blocks.length === 0) return null;
     return { id: "scope", title: "Scope of works", blocks };
@@ -472,7 +493,12 @@ const PRELIMINARIES_SECTION = "Preliminaries";
  * shown between the named work and the preliminaries at the face value the
  * snapshot carries. Snapshots issued at 5 or earlier never carry the type,
  * so they keep rendering exactly as issued.
+ *
+ * From 7: a line priced from the client's own bill carries the client's item
+ * reference, so the client can match every price to an item of their bill.
  */
+const CLIENT_REFERENCE_PRESENTATION_VERSION = 7;
+
 const FACE_VALUE_GROUP_TITLES: Record<FaceValueLineType, string> = {
     pc_sum: "Prime cost sums",
     provisional_sum: "Provisional sums",
@@ -483,6 +509,10 @@ function priceGroups(snapshot: ProposalPublicationSnapshot): DocPriceGroup[] {
     const presentation = documentPresentationVersion(snapshot);
     const regroup = presentation >= 5;
     const separateAllowances = presentation >= 6;
+    const reference = (item: ProposalPublicationSnapshot["commercial"]["fee_items"][number]) =>
+        presentation >= CLIENT_REFERENCE_PRESENTATION_VERSION && typeof item.client_ref === "string" && item.client_ref.trim()
+            ? { reference: item.client_ref.trim() }
+            : {};
     const sameSection = (title: string | null, section: string) =>
         regroup ? title?.trim().toLowerCase() === section.trim().toLowerCase() : title === section;
 
@@ -500,6 +530,7 @@ function priceGroups(snapshot: ProposalPublicationSnapshot): DocPriceGroup[] {
                 description: item.description,
                 quantity: quantityLabel(item.quantity, item.unit, presentation),
                 amount: formatGbp(item.amount_ex_vat),
+                ...reference(item),
             });
             continue;
         }
@@ -512,6 +543,7 @@ function priceGroups(snapshot: ProposalPublicationSnapshot): DocPriceGroup[] {
             description: item.description,
             quantity: quantityLabel(item.quantity, item.unit, presentation),
             amount: formatGbp(item.amount_ex_vat),
+            ...reference(item),
         });
     }
     // The lone named group is titled the same whether or not allowances are

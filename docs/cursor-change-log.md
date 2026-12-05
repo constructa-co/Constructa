@@ -1766,3 +1766,8 @@ Node 24.19.0 regressions: an XLSX fixture with 35 tabs (16 visible, 19 hidden) p
 ## 6 December 2026 — D169 all-tab merged-header recovery
 
 All-tab extraction now recognises declared single-column vertical header merges, including offset sheets and repeated page headers, without filling source data cells. The test-only cloud head `80305990` failed both new regressions: later split-header bills contributed only 7 of 16 visible tabs, and the domestic split-header sheet imported 0 of 12 lines. The fix is pending fresh cloud verification. Local tests/builds remain NOT RUN because free disk is below 16 GiB. Hidden tabs remain excluded, cohort import stays off, and no component prices/hours are invented.
+
+
+## 6 December 2026 — D170 unmapped-header guidance
+
+Import preview now names visible tabs whose headings could not be recognised, states their items are not included, and asks the contractor to put column labels together on one row in a copy before re-uploading. This documents the accepted limitation without guessing mappings or changing the parser. A synthetic dialog regression is added; local checks are not run below16GiB, cloud verification pending.

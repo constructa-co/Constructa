@@ -386,6 +386,12 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
                                                 {recon.sheets.filter((sheet) => sheet.hidden).length} hidden tab(s) skipped. Only visible tabs can be imported.
                                             </p>
                                         )}
+                                        {recon.sheets.some((sheet) => !sheet.hidden && sheet.status === "unmapped") && (
+                                            <p className="text-xs text-amber-300 mt-1 [overflow-wrap:anywhere]" role="status" data-boq-unmapped-tabs-notice>
+                                                We could not identify the column headings on: {recon.sheets.filter((sheet) => !sheet.hidden && sheet.status === "unmapped").map((sheet) => sheet.sheet).join(", ")}.
+                                                {" Items from these tabs are not included. Put the column labels (for example Description, Quantity, Unit, Rate and Total) together on one row in a copy of the file, then upload it again."}
+                                            </p>
+                                        )}
                                         {recon.clientTotalComparisons?.length ? (
                                             <div className="text-xs mt-1 space-y-1" role="status" data-boq-client-total-notice>
                                                 {recon.clientTotalComparisons.map((total) => (

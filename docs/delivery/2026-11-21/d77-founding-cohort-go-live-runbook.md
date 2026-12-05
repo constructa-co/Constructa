@@ -1,6 +1,6 @@
-# 7 December founding-cohort go-live runbook
+# Founding-cohort go-live runbook (January 2027)
 
-DRAFT — documentation only. Prepared by Claude --model sonnet, corrected and source-checked by R1. Planned opening:7 December2026, conditional on the gates below. No runtime pass, schema application, live signup, publication or customer is claimed. Main baseline cfa6444220a1e2a0efc7b3282d56fcf62dce2bc8.
+DRAFT — documentation only. Prepared by Claude --model sonnet, corrected and source-checked by R1. Planned opening: January 2027 (no exact day confirmed), conditional on the gates below. D160 (5 December 2026): the opening moved from the original 7 December 2026 plan to January 2027; no exact day is published and Rob's final opening decision is still required. No runtime pass, schema application, live signup, publication or customer is claimed. Main baseline cfa6444220a1e2a0efc7b3282d56fcf62dce2bc8.
 
 Use already-recorded exact Rob authority where it covers an action; do not ask him to approve the same step again. Sign-in provides access, not additional release/data/settings authority. This document grants none. R1 executes only within the recorded target, scope and safeguards; Rob owns account/hosting settings and unresolved business/release decisions. No force push, destructive rollback, credential sharing, live SQL or settings change is authorised by preparing this document.
 

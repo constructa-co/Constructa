@@ -147,7 +147,7 @@ function Invitation() {
         <FoundingCohortApplyLink />
         <SignInLink>Existing account? Sign in</SignInLink>
       </div>
-      <small>Founding cohort planned for 7 December 2026, subject to release approval. Apply is separate from sign-in. This preview does not take a payment.</small>
+      <small>Founding cohort planned for January 2027, subject to release approval. Apply is separate from sign-in. This preview does not take a payment.</small>
     </section>
   );
 }
@@ -164,7 +164,7 @@ export function PhaseOneHome() {
             <SignInLink />
             <Link className={ui.textLink} href="#how-it-works">See how it connects <ArrowDown size={17} aria-hidden="true" /></Link>
           </div>
-          <p className={ui.reviewNote}>Founding cohort planned for 7 December 2026, subject to release approval.</p>
+          <p className={ui.reviewNote}>Founding cohort planned for January 2027, subject to release approval.</p>
           <p className={ui.reviewNote}>Phase one review · Built for domestic and commercial contractors</p>
         </div>
         <StoryFilmHero />

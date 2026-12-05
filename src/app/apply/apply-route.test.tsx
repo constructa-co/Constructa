@@ -17,7 +17,8 @@ describe("/apply founding cohort route", () => {
   it("renders the minimal application form with collection-off notice", () => {
     const html = renderToStaticMarkup(<ApplyPage />);
     expect(html).toContain("Apply for the");
-    expect(html).toContain("Founding cohort opens 7 December 2026.");
+    expect(html).toContain("Founding cohort planned for January 2027, subject to release approval.");
+    expect(html).not.toContain("7 December");
     expect(html).toContain('id="apply-name"');
     expect(html).toContain('id="apply-email"');
     expect(html).toContain('id="apply-company"');
@@ -51,7 +52,8 @@ describe("/apply founding cohort route", () => {
     launch.profile = "full";
     const html = renderToStaticMarkup(<ApplyPage />);
     expect(html).toContain("Apply to the founding cohort");
-    expect(html).toContain("Founding cohort opens 7 December 2026.");
+    expect(html).toContain("Founding cohort planned for January 2027, subject to release approval.");
+    expect(html).not.toContain("7 December");
     expect(html).toContain("not the same as signing in");
     expect(html).toContain('href="/login"');
     expect(html).toContain("are not collected yet.");

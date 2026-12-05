@@ -58,7 +58,8 @@ describe("proposal project identity boundary", () => {
     it("keeps the selected estimate and history scoped to the same job", async () => {
         const first = await editor("job-a");
         const second = await editor("job-b");
-        expect(first.props.context.estimate).toEqual(estimate);
+        // The estimate arrives through the proposal's line normaliser: no embedded lines reads as none.
+        expect(first.props.context.estimate).toEqual({ ...estimate, estimate_lines: [] });
         expect(first.props.context.nextVersion).toBe(3);
         expect(second.props.context.estimate).toBeNull();
         expect(second.props.context.nextVersion).toBe(1);

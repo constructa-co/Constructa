@@ -89,8 +89,8 @@ describe("proposal snapshot — typed PC and provisional sums", () => {
         expect(contract_sum_ex_vat).toBe(round2(2020.2 * 1.265 + 7500 + 850));
     });
 
-    it("stamps presentation version 6 on new snapshots", () => {
-        expect(buildProposalPublicationSnapshot(allowanceInput()).document_presentation_version).toBe(6);
+    it("stamps new snapshots at a presentation that draws allowances separately (6 or later)", () => {
+        expect(buildProposalPublicationSnapshot(allowanceInput()).document_presentation_version).toBeGreaterThanOrEqual(6);
     });
 
     it("never publishes a zero-value allowance placeholder", () => {

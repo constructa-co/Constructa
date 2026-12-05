@@ -1,0 +1,112 @@
+name: D147 #317 existing-data proof (disposable)
+
+# BACKUP -> RESTORE -> MIGRATE -> VERIFY for #317's waste_pct migration, on synthetic data in two
+# disposable PostgreSQL service containers that exist only inside this job. No hosted database, no
+# Supabase CLI or project metadata, no secrets. The Postgres password below is the containers' own
+# throwaway value, not a credential for anything else. Runs only on pull requests that change the proof.
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/d147-317-existing-data-proof.yml"
+      - "scripts/proof-317/**"
+
+permissions:
+  contents: read
+
+jobs:
+  existing-data-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # The same pinned image as migration-replay.yml.
+      PROOF_IMAGE: supabase/postgres@sha256:edb20149b36e92c915f13b24ae04fed35e6e0a19a6bd6e06d54ed4afbce5c931
+    services:
+      pgsource:
+        image: supabase/postgres@sha256:edb20149b36e92c915f13b24ae04fed35e6e0a19a6bd6e06d54ed4afbce5c931
+        env:
+          POSTGRES_USER: supabase_admin
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: constructa_replay
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U supabase_admin -d constructa_replay"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      pgrestore:
+        image: supabase/postgres@sha256:edb20149b36e92c915f13b24ae04fed35e6e0a19a6bd6e06d54ed4afbce5c931
+        env:
+          POSTGRES_USER: supabase_admin
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 127.0.0.1:5433:5432
+        options: >-
+          --health-cmd "pg_isready -U supabase_admin -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Static guards on the proof sources
+        run: |
+          set -euo pipefail
+          # Fixtures must be byte-identical to #317 (34add99c): migration blob 3a2ab059, waste module blob 82f8ac5c.
+          test "$(git hash-object scripts/proof-317/fixtures/20261129120000_d134_material_waste_pct.sql)" = "3a2ab059872783cbf95b4733f1669e33665d5f34"
+          test "$(git hash-object scripts/proof-317/fixtures/material-waste.from-34add99c.ts)" = "82f8ac5c554fc32f321a501ba25c3ab5ebb89b96"
+          # The proof starts from main's schema: #317's migration must not be in supabase/migrations.
+          test ! -e supabase/migrations/20261129120000_d134_material_waste_pct.sql
+          # No Supabase CLI, project link, hosted URL or secret reference anywhere in the proof scripts.
+          if grep -rniE 'supabase (link|db|start|login)|\.supabase\.co|SUPABASE_(URL|ANON|SERVICE|ACCESS)|secrets\.' scripts/proof-317; then
+            echo "PROOF317 FAIL: forbidden reference in scripts/proof-317" >&2; exit 1
+          fi
+          # Every service and the client run the same pinned image.
+          test "$(grep -c "$PROOF_IMAGE" .github/workflows/d147-317-existing-data-proof.yml)" -ge 3
+          grep -q "$PROOF_IMAGE" .github/workflows/migration-replay.yml
+          bash -n scripts/proof-317/proof.sh
+          # The schema comparison tolerates only the one recorded line pair; these cases prove nothing else passes.
+          bash scripts/proof-317/schema-compare.test.sh
+          echo "PROOF317 static guards passed"
+
+      - name: SQL proof (pinned image's own psql/pg_dump/pg_restore, loopback only)
+        run: |
+          set -euo pipefail
+          # Host networking reaches only the two service ports published on 127.0.0.1. libpq overrides are
+          # cleared so the two loopback URLs below are the only targets; proof.sh refuses anything else.
+          docker run --rm --network host \
+            -v "$GITHUB_WORKSPACE:/w" -w /w \
+            -e HOME=/tmp \
+            -e PROOF_SOURCE_URL=postgresql://supabase_admin:postgres@localhost:5432/constructa_replay \
+            -e PROOF_RESTORE_ADMIN_URL=postgresql://supabase_admin:postgres@localhost:5433/postgres \
+            -e PROOF_OUT=/w/proof317-out \
+            --entrypoint /usr/bin/env "$PROOF_IMAGE" \
+            -u PGHOST -u PGHOSTADDR -u PGPORT -u PGDATABASE -u PGUSER -u PGSERVICE -u PGSERVICEFILE \
+            -u PGOPTIONS -u PGPASSFILE -u PGSSLMODE -u PGTARGETSESSIONATTRS \
+            bash scripts/proof-317/proof.sh
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: App proof (main's pricing and publication code, #317's pinned waste module)
+        env:
+          PROOF317_ROWS_DIR: ${{ github.workspace }}/proof317-out
+        run: npx vitest run --config scripts/proof-317/vitest.proof.config.mts
+
+      - name: Keep the synthetic receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d147-317-existing-data-proof
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            proof317-out/
+            !proof317-out/backup.dump

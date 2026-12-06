@@ -39,9 +39,9 @@ function nodes(value: unknown): Element[] {
     const element = value as Element;
     return [element, ...nodes(element.props.children)];
 }
-function view(parent = line) {
+function view(parent = line, patch: Partial<Parameters<typeof BuildUpPanel>[0]> = {}) {
     replay.cursor = 0;
-    return BuildUpPanel({ line: parent, orgId: "org", labourRates: [], rateBuildups: [], materialLibrary: [], preferredTrades: [], onComponentsChanged: changed, onRateApplied: applied });
+    return BuildUpPanel({ line: parent, orgId: "org", labourRates: [], rateBuildups: [], materialLibrary: [], preferredTrades: [], onComponentsChanged: changed, onRateApplied: applied, ...patch });
 }
 const changed = vi.fn();
 const applied = vi.fn();
@@ -589,5 +589,29 @@ describe("existing line resource build-up", () => {
         const tree = view({ ...line, quantity });
         expect(control(tree, "Enter resource quantities per priced unit").disabled).toBe(true);
         expect(replay.update).not.toHaveBeenCalled();
+    });
+});
+
+
+describe("D174 internal cost review with a protected client price", () => {
+    it("does not offer parent-price Apply when internal resources are reviewed for a client BOQ", () => {
+        const tree = view(line, { parentPriceLocked: true });
+        expect(nodes(tree).some(element => element.props["aria-label"] === "Apply resource rate")).toBe(false);
+        expect(replay.apply).not.toHaveBeenCalled();
+        expect(applied).not.toHaveBeenCalled();
+    });
+
+    it("shows acknowledged whole-line costs once, retaining unknown source meaning and hours basis", () => {
+        const tree = view(line, { parentPriceLocked: true });
+        const summary = nodes(tree).find(element => element.props["aria-label"] === "Internal cost split review");
+        expect(summary).toBeDefined();
+        const html = renderToStaticMarkup(summary!);
+        expect(html).toMatch(/Labour[\s\S]*£200\.00/);
+        expect(html).toMatch(/Material[\s\S]*£50\.00/);
+        expect(html).toContain("Source price meaning unknown");
+        expect(html).toContain("Labour hours basis unconfirmed");
+        expect(html).not.toContain("£2,000.00");
+        expect(line).toMatchObject({ quantity: 10, unit_rate: 25, line_total: 250, pricing_mode: "buildup" });
+        expect(replay.update).not.toHaveBeenCalled(); expect(replay.apply).not.toHaveBeenCalled();
     });
 });

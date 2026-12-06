@@ -99,6 +99,8 @@ interface BuildUpPanelProps {
     saveBlocked?: boolean;
     priceSavePending?: boolean;
     canApplyRate?: () => boolean;
+    /** D174 UI baseline: implementation follows actual cloud RED. */
+    parentPriceLocked?: boolean;
     onApplyPendingChanged?: (lineId: string, pending: boolean) => void;
     onSaveStateChanged?: (lineId: string, state: "saving" | "confirmed" | "uncertain") => void;
     librarySaveState?: "saving" | "uncertain";

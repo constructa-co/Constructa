@@ -1754,3 +1754,7 @@ Sonnet source critique plus independently reproduced pricing mismatch, top-down 
 ## 3 December 2026 — release exclusion required by Rob
 
 Removed the held #317 material-wastage runtime changes and migration from release bundle #338 by reversing its exact product patch. The client-bill importer work remains; import stays disabled. Original held commits and private source evidence are preserved. No SQL was run.
+
+## 6 December 2026 — D172 crew-derived duration draft
+
+Added an unused pure single-stage duration API with explicit per-bill-unit/whole-job hours, planned crew capacity and reasoned manual duration. Actual cloud baseline951045d0 recorded two numerical failures before implementation; the original five tests remain unchanged. The current calculator uses exact source-decimal ratios for working-day ceilings, preserves unknowns and known zero, rejects invalid/unsafe inputs, and reports manual capacity shortfalls. Paid gang floors do not supply capacity. It assumes one crew shift per working day; dates, multiple/shared crews, existing consumers and storage remain outside this draft. Local tests/builds are NOT RUN below16GiB; fresh cloud verification supplies runtime evidence. No UI, persistence or release is implied.

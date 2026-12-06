@@ -214,6 +214,48 @@ flowchart LR
 
 **Mobile target:** use a single-column task flow, a compact sticky ex-VAT total/save state, large labelled touch targets and clear keyboard focus. Open one line/build-up at a time. Preserve reference/description text with wrapping; do not require horizontal scrolling to discover an error or total. Use a readable stage/date list at 375px and a Gantt at desktop, with equivalent information. Tables may disclose detail, but no essential action belongs only in hover. Retain unsaved entries and retry state; do not show a successful total before the save is acknowledged. Compare the same 375px and 1440px screens before/after UI changes. A1's specific offline intake proof is 14/14 browser cases at those widths, including the repaired long-reference overflow; it is not proof of this entire future journey.
 
+## Video touchpoints — Phase 1 (D175, 6 December 2026)
+
+Rob is recording the videos before Phase 1 go-live. The slots are launch scope even when some recordings are not ready. This design amendment adds video presentation only; it does not displace D174, tonight's 22:00 cost-split checkpoint or the pricing/programme work already scheduled this week. The original source observations above remain dated design evidence.
+
+### Selling Constructa and guiding the contractor
+
+| Touchpoint | Phase 1 slot and behaviour |
+|---|---|
+| Homepage | A main explanatory video slot. Keep the existing 40-second story as the hook; the main slot does not replace it. |
+| `/apply` | A main video slot beside the application explanation. Preserve the current form and signup holds. |
+| Application thank-you state | A video slot explaining what happens next, without changing the actual submission/account outcome. |
+| Brief | One “Watch this first” slot: describe the job, scope, assumptions and exclusions. |
+| Estimate | One “Watch this first” slot: enter and review prices, with cost/selling-price distinctions kept clear. |
+| Programme | One “Watch this first” slot: review dates, duration, working assumptions and programme-cost effects. |
+| Proposal | One “Watch this first” slot: review the client view, qualifications and next steps. |
+
+Each step shows its configured introductory card on first open and in its empty state. Watching is optional: Skip/dismiss is immediate, a visible replay control remains available, and no navigation, form, save, calculation or export depends on playback/completion. Opening or dismissing a video preserves typed work and focus. Reuse existing onboarding/dismissal mechanisms; no new database or account-preference contract is assumed.
+
+### Helping the contractor sell the job
+
+The contractor may paste an optional video URL into the proposal editor first, for example an unlisted YouTube, Loom or Vimeo link. The client-facing proposal places the configured video **above price and programme**. Keep the written proposal fully usable when the URL is blank, unsupported, unavailable or skipped. The recording prompt sits beside the contractor's URL field and is not copied into the client proposal:
+
+> Introduce yourself and your company. Explain the work and your approach, walk through the price and programme, highlight the main assumptions or exclusions, and invite the client to ask questions.
+
+Only the contractor-approved video URL and public caption/transcript references join the client presentation allowlist. Internal costs, notes and recording drafts remain private. Bind the chosen link to the reviewed proposal revision when that existing publication flow is authorised; this document does not enable publication. Check existing draft storage before implementation and isolate any genuinely required persistence change for separate approval. Do not use internal notes as a hidden video-field contract.
+
+### Shared design rules
+
+- Store video references as URLs in config; no video files in the repository, new paid hosting, accounts or spending. The proposal field is an optional per-proposal URL, not an upload facility.
+- Lazy-load the player; provide captions and an accessible transcript/text alternative, labelled playback controls and keyboard access. No autoplay with sound and no generated avatars. A configured clip must have a usable caption path; missing media must not block the journey.
+- An empty/unconfigured slot hides cleanly, with no blank frame, reserved gap or third-party player request. The client sees no empty proposal-video section. The contractor may still see the optional URL field and recording prompt.
+- Accept supported HTTPS video links through an explicit provider mapping; never accept pasted executable embed HTML or script URLs. A failed or unsupported link leaves the written journey intact.
+
+**Later phases only:** video uploads, an in-app recorder, in-person presentation/tablet mode and a “client watched it” signal. Phase 1 has no recording/upload pipeline, viewer tracking or generated presenter.
+
+### Two implementation slices, after the scheduled pricing/programme work
+
+1. One small draft PR for the homepage/application/thank-you slots and the four step slots, using shared URL-configured presentation. Review first-open, empty, skip/replay and missing-media behaviour at 375px and desktop with keyboard and captions.
+2. A second small draft PR for the optional proposal video URL field, adjacent recording prompt and client placement above price/programme. Review URL validation, empty hiding, revision/storage boundaries and preservation of all written price/programme content.
+
+Use normal independent review and CI on each exact candidate, with synthetic fixtures and no hosted signup/data writes. Start these after the pricing/programme items already scheduled this week, retain the three-draft limit, and make the slots available before Phase 1 go-live. A sequencing conflict goes to CTO; it is not permission to displace D174 or silently move launch. Each PR still needs Rob's exact yes before merge/deploy; settings, live SQL and spending remain gated.
+
 ## 5. Keep what exists; close the actual gaps
 
 The earlier full-build architecture is useful design history, not an integration checkout. Its 27 November note described gang/hire/client-export work as missing then. Current source below takes precedence: several of those modules are now on main. Do not rebuild them or copy a stale app. A source function or unit pass is also not evidence that a contractor has completed the live journey.
@@ -243,6 +285,8 @@ Size is engineering effort for a bounded slice, not elapsed delivery or release 
 | 4 — one approved answer everywhere | Client/internal projections; locked-quantity all-in rate allocation, explicit rounding and penny parity across screen/Excel/PDF/proposal | L, refines A7 | Wed9Dec12:00 draft target. Prioritise output integrity over adding more pricing controls. |
 | 5 — warn about a quote that does not add up | Missing costs/hours/programme, capacity and stale-result warnings, duplicate buffer/risk provenance | M A8 + S A10 | A10 Thu10Dec10:00; A8 Thu10Dec12:00. Warnings only; no automatic financial adjustments or held wastage changes. |
 | 6 — extend only the missing planning logic | Optional lag/overlap, blocked dates, readable dependency failures; do not replace existing FS/cycle/calendar functions | M, narrows A5 | Original Tue8Dec12:00 checkpoint should first establish the minimum missing slice. If capacity conflicts, prioritise input/cost/output correctness above additional planner controls and report the moved scope to CTO. |
+| 7 — Phase 1 video slots (D175) | Shared homepage, `/apply`, thank-you and four step video slots; preserve the 40-second story, first-open/empty-state help, skip/replay, captions and clean empty hiding | S, one small marketing + step-slots draft PR; URLs only | After this week's already scheduled pricing/programme items, before Phase 1 go-live; no displacement of D174/22:00 cost-split checkpoint. Wait for a free draft slot. |
+| 8 — contractor proposal video (D175) | Optional pasted URL and recording-script prompt; client video above price/programme, written proposal preserved; upload/recorder/present mode/watched signal later only | S, second small draft PR after video slots; check existing storage and isolate any separately gated persistence requirement | Same launch requirement, after rank7 and existing pricing/programme work. Normal review/CI; exact per-PR Rob yes for merge/deploy, no settings/live SQL/spending implied. |
 | Across these slices | Progressive-disclosure journey and client/internal hierarchy; Claude visual review or authorised independent fallback | M review, fixes sized separately | Mon7Dec08:00 review start uses this journey; Tue8Dec18:00 findings, P0/P1 fixes Wed–Thu. A calculation failure goes to its owning build slice, not a cosmetic patch. |
 
 The dependency chain is **capture meaning → derive hours/time → derive cost → apply explicit commercial rules → allocate client sell → freeze and export**, with durable gate1b and atomic replacement2a before approved end-to-end integration. A3 can be developed as a pure cascade with synthetic ledger inputs alongside A4/A6. Ordinary contractor-entered cost allowances remain valid inputs, clearly labelled; injecting an expected benchmark programme adjustment is not proof that programme costs were derived. A5 is narrower because useful dependency/calendar code already exists. A9/A10 remain needed; buffers and phased fluctuation are general quoting requirements, not constants to hard-code.

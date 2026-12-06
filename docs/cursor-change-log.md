@@ -1754,3 +1754,8 @@ Sonnet source critique plus independently reproduced pricing mismatch, top-down 
 ## 3 December 2026 — release exclusion required by Rob
 
 Removed the held #317 material-wastage runtime changes and migration from release bundle #338 by reversing its exact product patch. The client-bill importer work remains; import stays disabled. Original held commits and private source evidence are preserved. No SQL was run.
+
+
+## 6 December 2026 — D175 Phase 1 video touchpoint design
+
+Added the video-touchpoint section and two ordered implementation slices to the preserved D168 quote-builder design: Constructa marketing/onboarding slots and an optional contractor proposal video URL. Existing 40-second hook, skip/replay, captions, lazy loading, empty hiding and URL-only/no-spend rules are explicit. Upload, recorder, tablet presentation and watched signals remain later scope. This is documentation only; D174 deliveries, current draft limits and release/settings/live-SQL holds are unchanged. No product implementation or runtime test is claimed.

@@ -40,6 +40,12 @@ test.beforeEach(async ({ page, context }, info) => {
     await page.addScriptTag({ content: bundle });
 });
 
+test.afterEach(async ({}, info) => {
+    expect(requests).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    await info.attach("offline-preview-scope", { body: JSON.stringify({ ...scope, requests, pageErrors }), contentType: "application/json" });
+});
+
 test("a saved programme opens as the mini-Gantt, refuses the planner while unsaved, and opens and closes it over the same saved phases", async ({ page }, info) => {
     const initial = await state(page);
     expect((initial.projectRow.programme_phases as Array<Record<string, unknown>>).map(phase => [phase.name, phase.startOffset, phase.manualDays]))

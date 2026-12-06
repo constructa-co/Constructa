@@ -28,7 +28,7 @@ export interface LocalBuildUpFixture {
     router: { push: (href: string) => void; refresh: () => void };
 }
 declare global {
-    interface Window { __buildUpLocal: LocalBuildUpFixture }
+    interface Window { __buildUpLocal: LocalBuildUpFixture; __buildUpClientBoQ?: boolean }
 }
 
 const PROJECT_ID = "local-build-up-job";
@@ -53,6 +53,7 @@ const estimates: Estimate[] = [{
     prelims_pct: 0, overhead_pct: 0, risk_pct: 0, profit_pct: 0, discount_pct: 0, discount_reason: "",
     total_cost: 500,
     is_active: true,
+    is_client_boq: window.__buildUpClientBoQ === true,
     estimate_lines: [{
         id: BUILD_UP_LINE_ID,
         estimate_id: ESTIMATE_ID,
@@ -78,7 +79,7 @@ const fixture: LocalBuildUpFixture = {
             if (next !== "ack") return null;
             const [lineId, data] = args as [string, Record<string, unknown>];
             // MOCK acknowledgement: echoes the submitted row with a synthetic id.
-            return { ...data, id: `local-component-${fixture.actionCalls.length}`, estimate_line_id: lineId };
+            return { ...data, id: `local-component-${fixture.actionCalls.length}`, estimate_line_id: lineId, line_total: Number(data.quantity) * Number(data.unit_rate), total_manhours: Number(data.quantity) * Number(data.manhours_per_unit) };
         }
         if (name === "updateLineBuiltUpRateAction") {
             const next = fixture.script.applyRate.shift();

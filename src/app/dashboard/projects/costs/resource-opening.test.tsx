@@ -270,3 +270,15 @@ describe("D174 client BOQ internal resource access", () => {
         expect(replay.mode).not.toHaveBeenCalled(); expect(replay.other).not.toHaveBeenCalled();
     });
 });
+
+
+it("refuses even a stale rate acknowledgement on a client BOQ resource panel", () => {
+    replay.estimates[0] = { ...replay.estimates[0], is_client_boq: true };
+    const before = JSON.stringify(replay.estimates);
+    (disclosure().onClick as () => void)();
+    const panel = nodes(view()).find(element => element.props.onComponentsChanged && element.props.line)!;
+    (panel.props.onRateApplied as (id: string, rate: number, quantity: number, total: number) => void)("line", 999, 1, 999);
+    expect(JSON.stringify(replay.estimates)).toBe(before);
+    expect(nodes(view()).some(element => element.props.title === "Build up from first principles")).toBe(false);
+    expect(replay.mode).not.toHaveBeenCalled(); expect(replay.other).not.toHaveBeenCalled();
+});

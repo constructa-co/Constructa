@@ -26,7 +26,7 @@ const calls = (page: Page): Promise<Pick<LocalBuildUpFixture, "actionCalls" | "s
     page.evaluate(() => ({ actionCalls: window.__buildUpLocal.actionCalls, simpleServerCalls: window.__buildUpLocal.simpleServerCalls }));
 const settle = (page: Page) => page.evaluate(() => new Promise(resolve => setTimeout(resolve, 50)));
 
-test.beforeEach(async ({ page, context }) => {
+test.beforeEach(async ({ page, context }, info) => {
     requests = [];
     pageErrors = [];
     page.on("request", (request) => requests.push(request.url()));
@@ -37,6 +37,7 @@ test.beforeEach(async ({ page, context }) => {
         '<!doctype html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39;; style-src &#39;unsafe-inline&#39;; connect-src &#39;none&#39;; form-action &#39;none&#39;"><title>Local optional build-up - MOCK acknowledgements</title></head><body><p>LOCAL FIXTURE: resource and rate saves are MOCK acknowledgements or refusals. No account, server, database or resource library.</p><div id="app"></div></body></html>',
     );
     await page.addStyleTag({ content: css });
+    if (info.title.includes("D174 client BOQ")) await page.evaluate(() => { window.__buildUpClientBoQ = true; });
     await page.addScriptTag({ content: bundle });
 });
 
@@ -153,3 +154,33 @@ test("a refused resource save keeps the exact draft and price, blocks Apply and 
     });
     await page.screenshot({ path: path.join(output, "build-up-resource-refused.png"), fullPage: true });
 });
+
+
+for (const width of [375, 1440]) {
+    test(`D174 client BOQ internal costs preserve price at ${width}px with keyboard review`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(() => { window.__buildUpLocal.script.addComponent = ["ack"]; });
+        await page.locator("button[aria-controls='advanced-estimating']").click();
+        const disclosure = page.locator(`[data-resource-disclosure='${LINE}']`);
+        await disclosure.focus(); await page.keyboard.press("Enter");
+        const review = page.getByRole("region", { name: "Internal cost split review" });
+        await expect(review).toContainText("Not split yet");
+        await expect(page.getByRole("button", { name: "Apply resource rate", exact: true })).toHaveCount(0);
+        await draftResource(page, "labour", { name: "Synthetic internal labour", quantity: "2", unit: "day", rate: "100", hours: "8" });
+        await page.getByRole("button", { name: "Save new resource", exact: true }).click();
+        await expect(review).toContainText("£200.00");
+        await expect(review).not.toContainText("£2,000.00");
+        await expect(review).toContainText("Source price meaning unknown");
+        await expect(review).toContainText("Labour hours basis unconfirmed");
+        await review.getByText("Temporary split review choices", { exact: true }).focus();
+        await page.keyboard.press("Enter");
+        const confirm = review.getByLabel("Confirm whole-line labour hours for this review", { exact: true });
+        await confirm.focus(); await page.keyboard.press("Space");
+        await expect(review).toContainText("Temporarily reviewed whole-line labour hours: 16h");
+        await expect(page.getByText("Current line rate:", { exact: false })).toContainText("£50.00");
+        expect((await calls(page)).actionCalls.every(call => call.name === "addComponentAction")).toBe(true);
+        expect((await calls(page)).simpleServerCalls).toEqual([]);
+        const bounds = await review.evaluate(element => ({ width: element.clientWidth, scroll: element.scrollWidth }));
+        expect(bounds.scroll).toBeLessThanOrEqual(bounds.width + 1);
+    });
+}

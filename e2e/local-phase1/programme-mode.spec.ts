@@ -79,6 +79,7 @@ test("a saved programme opens as the mini-Gantt, refuses the planner while unsav
     const saved = await state(page);
     expect(saved.programmeSaves).toEqual([{
         startDate: MONDAY,
+        expectedProgramme: { programme_phases: initial.projectRow.programme_phases, start_date: initial.projectRow.start_date },
         stages: [
             { name: "Demo", workingDays: 5, unit: "weeks", source: 0 },
             { name: "Install", workingDays: 5, unit: "weeks", source: 1 },
@@ -140,7 +141,7 @@ for (const width of [375, 1440]) for (const kind of ["domestic", "commercial"] a
         await expect(region.getByRole("button")).toHaveCount(0);
         await expect(region).not.toContainText("After applying");
         await expect(region).not.toContainText("exactly what the client sees");
-        await info.attach(`preview-${kind}-${width}`, { body: await region.screenshot(), contentType: "image/png" });
+        await info.attach(`preview-${kind}-${width}`, { body: await region.screenshot({ path: path.join(output, `programme-cost-preview-${kind}-${width}.png`) }), contentType: "image/png" });
         const bounds = await region.evaluate(element => ({ width: element.clientWidth, scroll: element.scrollWidth }));
         expect(bounds.scroll).toBeLessThanOrEqual(bounds.width + 1);
         await duration.fill("5");

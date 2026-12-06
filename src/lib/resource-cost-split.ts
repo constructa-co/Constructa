@@ -13,6 +13,7 @@ export interface SplitComponent {
     componentType: EstimateLineComponent["component_type"];
     bucket: CostBucket | null;
     amountPence: number | null;
+    /** Contractor-confirmed basis: an already extended line amount must use whole_job. */
     amountBasis: SplitBasis;
     sourceRef?: string;
 }
@@ -41,6 +42,7 @@ export interface ResourceCostSplitResult {
     selectedCostPence: number | null;
     knownCostsPence: Record<CostBucket, number>;
     completeSplitCostPence: number | null;
+    /** Known-ledger subtotal only; NEVER use for duration without non-null totalLabourHours. */
     knownLabourHours: number;
     totalLabourHours: number | null;
     allocations: { id: string; componentType: SplitComponent["componentType"]; bucket: CostBucket | null; costPence: number | null; sourceRef?: string }[];

@@ -150,3 +150,17 @@ describe("explicit mapping boundaries", () => {
         for (const value of invalid) expect(() => mapResourceCostSplit(value)).toThrow();
     });
 });
+
+
+it("keeps unknown total hours and protected face value explicit for future consumers", () => {
+    const result = mapResourceCostSplit(confirmed({
+        sourcePrice: { meaning: "face_value", amountPence: 9000 },
+        labourHours: { hours: null, basis: "whole_job" },
+    }));
+    expect(result).toMatchObject({
+        status: "partial", knownLabourHours: 0, totalLabourHours: null,
+        sourcePrice: { meaning: "face_value", amountPence: 9000 }, clientSellPence: null,
+        selectedCostPence: 3000, completeSplitCostPence: 3000,
+    });
+    expect(result.warnings).toContain("labour_hours_unknown");
+});

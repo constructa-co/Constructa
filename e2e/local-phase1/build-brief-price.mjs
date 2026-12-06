@@ -258,7 +258,7 @@ if (pending.size) {
   // pipeline (src/app/globals.css + tailwind.config.js), invoked exactly as
   // e2e/local-navigation/compile.mjs does. It goes before the CSS modules, as
   // the app's root layout loads globals.css first.
-  if (scenario === 'boq-intake' || scenario === 'a003-palette' || scenario === 'a111-readability' || scenario === 'detailed-geometry' || scenario === 'con074-contrast' || scenario === 'd124-brand-home' || scenario === 'd124-brand-proposal' || scenario === 'd127-layout-estimate' || scenario === 'd127-layout-programme') {
+  if (scenario === 'programme-mode' || scenario === 'boq-intake' || scenario === 'a003-palette' || scenario === 'a111-readability' || scenario === 'detailed-geometry' || scenario === 'con074-contrast' || scenario === 'd124-brand-home' || scenario === 'd124-brand-proposal' || scenario === 'd127-layout-estimate' || scenario === 'd127-layout-programme') {
     read(path.join(root, 'src/app/globals.css'));
     read(path.join(root, 'tailwind.config.js'));
     read(fs.realpathSync(path.join(deps, '.bin', 'tailwindcss')));

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, ChevronDown, Loader2, Plus, Trash2 } from "lucide-react";
+import ProgrammeCostPreview from "./programme-cost-preview";
 import ProgrammeOverview from "@/components/programme-overview";
 import ProgrammeStageFocus from "@/components/programme-stage-focus";
 import ProgrammeInclusionChoice from "@/components/programme-inclusion-choice";
@@ -600,6 +601,8 @@ function ProgrammeEditor({
                         <p role="status" className={`mt-4 text-sm ${s.noticeBox}`}>Not saved yet. The proposal uses the programme you last saved.</p>
                     )}
                 </section>
+
+                <section aria-label="What this programme change costs"><ProgrammeCostPreview project={project} draft={draft} estimate={estimate} s={s} /></section>
 
                 {/* Start and length */}
                 <section className={`${s.card} p-4 sm:p-6 space-y-5`} aria-labelledby="programme-when-title">

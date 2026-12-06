@@ -517,7 +517,7 @@ describe("programme cost preview refuses unsupported or stale inputs", () => {
         expect(renderToStaticMarkup(editor(props))).toContain("stage names, order or source bindings changed");
         hooks.state = { ...hooks.state!, draft: { ...hooks.state!.draft, timeBasis: "relative" } };
         expect(renderToStaticMarkup(editor(props))).toContain("undated programme");
-        hooks.state = { ...hooks.state!, draft: { ...hooks.state!.draft, timeBasis: "dated", duration: "" } };
+        hooks.state = { ...hooks.state!, draft: { ...hooks.state!.draft, timeBasis: undefined, duration: "" } };
         expect(renderToStaticMarkup(editor(props))).toContain("complete valid programme dates");
         expect(hooks.save).not.toHaveBeenCalled();
     });

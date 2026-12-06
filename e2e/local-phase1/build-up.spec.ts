@@ -182,5 +182,6 @@ for (const width of [375, 1440]) {
         expect((await calls(page)).simpleServerCalls).toEqual([]);
         const bounds = await review.evaluate(element => ({ width: element.clientWidth, scroll: element.scrollWidth }));
         expect(bounds.scroll).toBeLessThanOrEqual(bounds.width + 1);
+        await page.screenshot({ path: path.join(output, `build-up-client-boq-${width}.png`), fullPage: true });
     });
 }

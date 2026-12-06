@@ -23,10 +23,13 @@ import SimpleProgrammeClient from "../../src/app/dashboard/projects/schedule/sim
 import type { SaveProgrammeInclusion } from "../../src/app/dashboard/projects/schedule/inclusion-actions";
 import { buildProgrammePhases, type SaveProgramme, type SimpleProgrammeInput } from "../../src/lib/simple-programme";
 import { withProgrammeInclusion } from "../../src/lib/programme-inclusion";
+import { computeProgrammeCosts, programmeCostLineNote, type ProgrammeCostInputs } from "../../src/lib/programme-costs";
+import type { Estimate, EstimateLine } from "../../src/app/dashboard/projects/costs/types";
 import type { ReviewProject } from "../../src/lib/proposal-review";
 
 export interface LocalProgrammeModeFixture {
     projectRow: ReviewProject;
+    estimate: Estimate | null;
     programmeSaves: SimpleProgrammeInput[];
     inclusionSaves: boolean[];
     /** Calls reaching the detailed planner's own server actions (all refused). */
@@ -36,7 +39,7 @@ export interface LocalProgrammeModeFixture {
     router: { refresh(): void; push(path: string): void; replace(path: string): void; prefetch(): void; back(): void; forward(): void };
 }
 declare global {
-    interface Window { __programmeModeLocal: LocalProgrammeModeFixture }
+    interface Window { __programmeModeLocal: LocalProgrammeModeFixture; __programmeCostPreviewFixture?: "domestic" | "commercial" }
 }
 
 const PROJECT_ID = "local-programme-mode-job";
@@ -70,6 +73,7 @@ const fixture: LocalProgrammeModeFixture = {
         programme_phases: buildProgrammePhases(SAVED_INPUT, []),
         start_date: MONDAY,
     },
+    estimate: null,
     programmeSaves: [],
     inclusionSaves: [],
     plannerCalls: [],
@@ -84,6 +88,18 @@ const fixture: LocalProgrammeModeFixture = {
         forward: () => unexpected("Unexpected fixture forward"),
     },
 };
+if (window.__programmeCostPreviewFixture) {
+    const commercial = window.__programmeCostPreviewFixture === "commercial";
+    fixture.projectRow = { ...fixture.projectRow, region: "England", programme_phases: [{ name: "Works", manualDays: 5, calculatedDays: 5, startOffset: 0, manhours: 0 }] };
+    const inputs: ProgrammeCostInputs = { version: 2, stages: [{ name: "Works", shifts: ["day"], costedOperatives: 0, crewByShift: { day: null, night: null } }],
+        gangFloors: [{ shift: "day", minimumPaidGang: commercial ? 8 : 2, operativeDayRatePence: commercial ? 20000 : 10000 }],
+        supervision: [{ shift: "day", ratePerShiftPence: commercial ? 25000 : 5000 }], hires: [], crews: [] };
+    const computed = computeProgrammeCosts(fixture.projectRow, inputs);
+    if (!computed.ok) throw new Error(computed.errors.join("; "));
+    const measured: EstimateLine[] = Array.from({ length: commercial ? 55 : 12 }, (_, index) => ({ id: `m-${index}`, estimate_id: "preview-estimate", description: `Synthetic item ${index}`, quantity: 1, unit: "item", unit_rate: 100, line_total: 100, trade_section: "Works", line_type: "general", pricing_mode: "simple", estimate_line_components: [] }));
+    const applied: EstimateLine[] = computed.result.lines.map((line, index) => ({ id: `p-${index}`, estimate_id: "preview-estimate", description: line.description, quantity: line.quantity, unit: line.unit, unit_rate: line.unitRatePence / 100, line_total: line.totalPence / 100, trade_section: "Preliminaries", line_type: "general", pricing_mode: "simple", estimate_line_components: [], notes: programmeCostLineNote(line, computed.result.signature, inputs) }));
+    fixture.estimate = { id: "preview-estimate", project_id: PROJECT_ID, version_name: "Synthetic preview", is_active: true, overhead_pct: 0, profit_pct: 0, risk_pct: 0, prelims_pct: 0, discount_pct: 0, discount_reason: "", total_cost: measured.length * 100 + computed.result.totalPence / 100, estimate_lines: [...measured, ...applied] };
+}
 window.__programmeModeLocal = fixture;
 
 function unexpected(message: string): never {
@@ -111,7 +127,7 @@ const saveInclusion: SaveProgrammeInclusion = async (include) => {
 };
 
 function renderProgramme() {
-    root.render(<SimpleProgrammeClient project={fixture.projectRow} lockReason={null} estimate={null}
+    root.render(<SimpleProgrammeClient project={fixture.projectRow} lockReason={null} estimate={fixture.estimate}
         save={saveProgramme} saveInclusion={saveInclusion} plannerDraftViewerScope="e2e-local-viewer" />);
 }
 

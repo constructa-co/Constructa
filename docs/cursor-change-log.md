@@ -1771,3 +1771,9 @@ All-tab extraction now recognises declared single-column vertical header merges,
 ## 6 December 2026 — D170 unmapped-header guidance
 
 Import preview now names visible tabs whose headings could not be recognised, states their items are not included, and asks the contractor to put column labels together on one row in a copy before re-uploading. This documents the accepted limitation without guessing mappings or changing the parser. A synthetic dialog regression is added; local checks are not run below16GiB, cloud verification pending.
+
+## 6 December 2026 — D170 explicit markup-base draft
+
+Added an unused pure pence calculator and bounded design for direct/construction/running/named-prior bases, ordered fixed/percentage adjustments, explicit mark-up versus margin, validated supplied phase shares and signed penny rounding. Existing financial.ts, defaults and production consumers are unchanged. Baseline adce4a57 deliberately delegated to legacy arithmetic; cloud CI47583638910 confirmed two numerical selected-base failures while the legacy golden passed. The same original tests then passed with the implementation (28-test suite on b7e3adee).
+
+Follow-up cases explicitly cover a synthetic £1.5M package (150,000,000p), JSON-safe output and wrong-version rejection. No private benchmark cells are used; supplied programme totals do not prove calendar/crew derivation. Fresh final-head cloud verification and targeted independent-review confirmation are pending. Local tests/builds remain NOT RUN below16GiB. No UI, persistence, schema, VAT, hosted action or default changes.

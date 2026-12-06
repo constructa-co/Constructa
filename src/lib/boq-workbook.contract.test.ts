@@ -89,7 +89,7 @@ describe("extractBoQWorkbook — every tab, every row", () => {
         const reasons = (sheet: string) => ex.rows.filter((r) => r.sheet === sheet).map((r) => r.reason ?? r.kind);
         expect(reasons("Cover")).toEqual(["non_boq_sheet", "non_boq_sheet"]);
         expect(reasons("Workings")).toEqual(["no_header_row", "no_header_row"]);
-        expect(reasons("Old bill")).toEqual(["repeated_header", "sheet_not_selected"]);
+        expect(reasons("Old bill")).toEqual(["hidden_sheet", "hidden_sheet"]);
         expect(reasons("Main Summary")).toEqual(["repeated_header", "sheet_not_selected"]);
         expect(ex.reconciliation.totals.unresolvedRows).toBe(2);
     });
@@ -116,11 +116,11 @@ describe("extractBoQWorkbook — every tab, every row", () => {
         expect(boqWorkbookImportBlockers(ex)).toEqual([]);
     });
 
-    it("imports the tabs the caller selects, naming sections by tab when several contribute", () => {
+    it("imports selected visible tabs but never the hidden tab, even when explicitly selected", () => {
         const both = extractBoQWorkbook(input, { includeSheets: ["Bill 2", "Old bill"] });
-        expect(both.lines).toHaveLength(5);
-        expect(both.sections).toEqual(["Bill 2", "Old bill"]);
-        expect(both.reconciliation.contributingSheets).toBe(2);
+        expect(both.lines).toHaveLength(4);
+        expect(both.sections).toEqual(["Remove"]);
+        expect(both.reconciliation.contributingSheets).toBe(1);
         const none = extractBoQWorkbook(input, { includeSheets: [] });
         expect(none.lines).toHaveLength(0);
         expect(none.reconciliation.balanced).toBe(true);

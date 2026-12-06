@@ -1,5 +1,5 @@
 /**
- * D172 unused pure API for a single stage's planned crew-derived days.
+ * D172 unused pure API for one crew shift per working day on a single stage.
  * Existing planner,
  * calendar, feasibility warnings, UI and persisted programmes are unchanged.
  */
@@ -16,7 +16,7 @@ export interface CrewDurationInput {
 }
 
 export interface CrewDurationResult {
-    basis: "one_operative_baseline" | "crew_capacity" | "incomplete";
+    basis: "crew_capacity" | "incomplete";
     durationSource: "calculated" | "manual" | "incomplete";
     requiredManhours: number | null;
     calculatedWorkingDays: number | null;

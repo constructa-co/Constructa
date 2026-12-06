@@ -1754,3 +1754,7 @@ Sonnet source critique plus independently reproduced pricing mismatch, top-down 
 ## 3 December 2026 — release exclusion required by Rob
 
 Removed the held #317 material-wastage runtime changes and migration from release bundle #338 by reversing its exact product patch. The client-bill importer work remains; import stays disabled. Original held commits and private source evidence are preserved. No SQL was run.
+
+## 6 December 2026 — D172 crew-duration pure draft baseline
+
+Prepared an unused single-stage API with explicit per-bill-unit/whole-job hours, planned crew capacity and reasoned manual duration. Positive known hours deliberately use the existing one-operative planner baseline until numerical cloud RED is captured; two synthetic crew-size specifications are expected to fail. Missing hours remain unknown, zero effort is distinct, and paid gang floors never supply capacity. Local tests/builds are NOT RUN below the 16 GiB disk floor. Existing planner/calendar/feasibility functions, consumers and storage are unchanged.

@@ -196,7 +196,14 @@
       "previousDeliveryBeforeA079Evening20261027": "QA access and exact constructa-e2e-pr79 name-ref binding now VERIFIED in authenticated UI; public schema search finds no platform_terms_acceptances table. SQL/signup/Preview holds remain. Unsafe runner rejected, no real consent or canonical source landed; Partial.",
       "historyBeforeSafeRunner20261027": "Reviewed consent-table migration APPLIED to verified QA only on Rob21:50 authority; exact columns/constraints/RLS/policies/narrow grants metadata verified. No consent rows accessed in that operation. Current A023 signup/email/firstlogin not run. Later unintended legacy PR106 QA journey is a separate incident, not current-consent acceptance.",
       "evidence20261107": "cursor/a023-terms-checkbox-20261107 (7e0dcef): checkbox + server gate + metadata fallback + placeholder terms page + draft migration (NOT applied); 77 tests pass (Cursor cloud). Needs Rob: legal wording and migration approval; real consent acceptance NOT_RUN. Stays Partial.",
-      "evidence20261113": "#110 defined stored consent evidence, #112 added offline checks, and #127 repaired the blank site URL redirect. Hosted consent is open."
+      "evidence20261113": "#110 defined stored consent evidence, #112 added offline checks, and #127 repaired the blank site URL redirect. Hosted consent is open.",
+      "d176NextAction": {
+        "owner": "Codex R1: retain terms source guard and exact revision evidence; Rob: held human signup/legal acceptance journey",
+        "nextStep": "Keep forms/signup OFF and preserve existing checkbox/revision guard. Prepare exact isolated QA identity/revision and persisted-consent readback checklist for CTO; real human signup/email/first-login remains held until Rob explicitly releases it. No schema replay.",
+        "status": "Partial",
+        "recordedAt": "2026-12-07T12:33:19.796200+04:00",
+        "authority": "D176 7 Dec12:05UAE; next-step metadata only, acceptance status unchanged"
+      }
     },
     {
       "id": "A024",
@@ -569,7 +576,14 @@
       ],
       "previousDeliveryBeforeA079Evening20261027": "Partial. Actual QA overview says LAST BACKUP No backups, not a Production/private-export verdict. Independent DB/Auth/Storage restore, refs/history/assets/private-unsaved reconciliation and constructa-ops export remain unproved; no export/restore executed.",
       "previousDeliveryBeforeNavigationBackup20261027": "Claude A079 repaired three-file recovery runbook/manifest checker d1acd99 integrated exactly; 24 offline tests and lint PASS, independent Composer findings recheck cleared. Exact-input build/secret scans/backup pending. No actual export/restore; original full recoverability remains Partial.",
-      "evidence20261113": "#111 added Git bundle tooling and #118 added offline inventory reconciliation. Independent recovery is unverified."
+      "evidence20261113": "#111 added Git bundle tooling and #118 added offline inventory reconciliation. Independent recovery is unverified.",
+      "d176NextAction": {
+        "owner": "Codex R1: source/ref recovery evidence and bounded handoff; Rob/project admin: separately gated export/restore target and access decision",
+        "nextStep": "Reconcile existing verified encrypted export/restore receipts and source refs with remaining Auth/Storage/private-assets scope; present exact missing recovery evidence/target to CTO. No export, restore, unpause, credential or SQL action without separate authority.",
+        "status": "Partial",
+        "recordedAt": "2026-12-07T12:33:19.796200+04:00",
+        "authority": "D176 7 Dec12:05UAE; next-step metadata only, acceptance status unchanged"
+      }
     },
     {
       "id": "A080",

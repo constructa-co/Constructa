@@ -10,6 +10,7 @@ import {
     saveRateBuildupAction,
 } from "./actions";
 import type { EstimateLine, EstimateLineComponent, LabourRate, RateBuildup, CostLibraryItem } from "./types";
+import { mapResourceCostSplit, type CostBucket, type ResourceCostSplitResult } from "@/lib/resource-cost-split";
 import ui from "@/components/estimating.module.css";
 
 const PLANT_RATES = [
@@ -99,6 +100,8 @@ interface BuildUpPanelProps {
     saveBlocked?: boolean;
     priceSavePending?: boolean;
     canApplyRate?: () => boolean;
+    /** Preserve the parent bill price while retaining internal resource CRUD. */
+    parentPriceLocked?: boolean;
     onApplyPendingChanged?: (lineId: string, pending: boolean) => void;
     onSaveStateChanged?: (lineId: string, state: "saving" | "confirmed" | "uncertain") => void;
     librarySaveState?: "saving" | "uncertain";
@@ -118,6 +121,7 @@ export default function BuildUpPanel({
     saveBlocked = false,
     priceSavePending = false,
     canApplyRate,
+    parentPriceLocked = false,
     onApplyPendingChanged,
     onSaveStateChanged,
     librarySaveState,
@@ -126,6 +130,8 @@ export default function BuildUpPanel({
 }: BuildUpPanelProps) {
     const [components, setComponents] = useState<EstimateLineComponent[]>(line.estimate_line_components || []);
     const componentsRef = useRef(line.estimate_line_components || []);
+    const parentPriceLockedRef = useRef(parentPriceLocked);
+    parentPriceLockedRef.current = parentPriceLocked;
     const resourceQueueRef = useRef<Promise<void>>(Promise.resolve());
     const resourcePendingRef = useRef(0);
     const resourceUncertainRef = useRef(saveBlocked);
@@ -160,6 +166,8 @@ export default function BuildUpPanel({
     const canEnterPerUnit = Number.isFinite(line.quantity) && line.quantity > 0;
     const showPerUnit = perUnitEntry && canEnterPerUnit;
     const hasQuantityErrors = showPerUnit && Object.values(quantityErrors).some(Boolean);
+
+    const [splitReview, setSplitReview] = useState<{ snapshot: string; absent: CostBucket[]; hours: boolean; buckets: Record<string, CostBucket | ""> } | null>(null);
 
     // Per-component description state for controlled material inputs
     const [descInputs, setDescInputs] = useState<Record<string, string>>(() => {
@@ -229,6 +237,41 @@ export default function BuildUpPanel({
     const totalManhours = components
         .filter((c) => c.component_type === "labour")
         .reduce((s, c) => s + c.quantity * c.manhours_per_unit, 0);
+
+    const splitSnapshot = JSON.stringify({ orgId, line, components, resourceStatus, saveBlocked, priceSavePending, resourceDraft, numberDraft, libraryStatus, librarySaveState, parentPriceLocked });
+    useEffect(() => { setSplitReview(null); }, [splitSnapshot]);
+    const temporaryReview = splitReview?.snapshot === splitSnapshot ? splitReview : null;
+    const splitBlocked = reviewBlocked || !!resourceDraft || !!numberDraft;
+    const updateSplitReview = (patch: Partial<NonNullable<typeof splitReview>>) => {
+        if (splitBlocked || resourcePendingRef.current > 0 || resourceUncertainRef.current) return;
+        setSplitReview({ snapshot: splitSnapshot, absent: [], hours: false, buckets: {}, ...temporaryReview, ...patch });
+    };
+    let split: ResourceCostSplitResult | null = null;
+    try {
+        const toPence = (value: number) => {
+            const result = Math.round(value * 100);
+            if (!Number.isFinite(value) || !Number.isSafeInteger(result) || result / 100 !== value) throw new Error("Unconfirmed stored money");
+            return result;
+        };
+        const confirmedHours = temporaryReview?.hours && !splitBlocked ? components.filter(component => component.component_type === "labour").reduce((sum, component) => {
+            if (!Number.isFinite(component.total_manhours) || component.total_manhours < 0) throw new Error("Unconfirmed stored hours");
+            return sum + component.total_manhours;
+        }, 0) : null;
+        split = mapResourceCostSplit({
+            lineId: line.id, billQuantity: Number.isFinite(line.quantity) && line.quantity >= 0 ? line.quantity : null,
+            sourcePrice: { meaning: "UNKNOWN", amountPence: null },
+            components: components.map(component => ({
+                id: component.id, componentType: component.component_type,
+                bucket: ["labour", "plant", "material", "subcontract"].includes(component.component_type) ? component.component_type as CostBucket : temporaryReview?.buckets[component.id] || null,
+                amountPence: toPence(component.line_total), amountBasis: "whole_job",
+            })),
+            confirmedAbsentBuckets: temporaryReview?.absent || [],
+            labourHours: { hours: confirmedHours, basis: "whole_job" },
+        });
+    } catch {
+        // Legacy or unconfirmed values must not crash the existing resource editor.
+    }
+    const splitBuckets: CostBucket[] = ["labour", "plant", "material", "subcontract"];
 
     const notifyParent = (updatedComponents: EstimateLineComponent[]) => {
         const total = updatedComponents.reduce((s, c) => s + c.quantity * c.unit_rate, 0);
@@ -452,6 +495,7 @@ export default function BuildUpPanel({
     };
 
     const handleApplyRate = () => {
+        if (parentPriceLockedRef.current) return;
         if (numberDraftRef.current || resourceDraftRef.current || librarySavingRef.current || applyingRef.current || isPending || hasQuantityErrors || saveBlocked || priceSavePending || resourceUncertainRef.current || resourcePendingRef.current > 0) return;
         if (reviewedBasisRef.current !== basisSnapshot) return;
         if (canApplyRate && !canApplyRate()) return;
@@ -551,12 +595,46 @@ export default function BuildUpPanel({
             ) : resourceStatus === "saving" ? (
                 <p className={ui.resourceNote} role="status">Saving resources. Apply will be available when every resource save is confirmed.</p>
             ) : resourceStatus === "confirmed" ? (
-                <p className={ui.resourceNote} role="status">Resource saves confirmed. The line price changes only when you Apply rate.</p>
+                <p className={ui.resourceNote} role="status">{parentPriceLocked ? "Internal resource saves confirmed. Client bill price unchanged." : "Resource saves confirmed. The line price changes only when you Apply rate."}</p>
             ) : null}
             {libraryPending && <p className={ui.resourceNote} role="status">Saving build-up copy to rate library. Resource editing is paused until the request finishes.</p>}
             {libraryUncertain && <p className={ui.resourceNote} role="alert"><strong>Library save not confirmed.</strong> The copy may already have saved. Reload and check the rate library before saving another copy. This does not change the line price.</p>}
             {libraryStatus === "confirmed" && libraryCopy && <p className={ui.resourceNote} role="status">Build-up copy saved to rate library: <strong>{libraryCopy.name}</strong>. This does not apply a line rate.{libraryCopy.snapshot !== librarySnapshot && " Resources or priced quantity have changed since that copy; newer changes are not saved to the library."}</p>}
             <fieldset disabled={resourcesBlocked || priceSavePending || libraryPending} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }} aria-label="Resource build-up controls">
+            <section aria-label="Internal cost split review" className={ui.resourceNote} style={{ overflowWrap: "anywhere" }}>
+                <h4>Internal cost split review</h4>
+                <p>Source price meaning unknown. The saved bill amount is not classified as internal cost or fixed selling price. This review does not change it.</p>
+                {parentPriceLocked && <p>Client bill price protected. Internal resource saves cannot Apply a parent rate here.</p>}
+                <p>Known resource subtotals only; not an approved quote. Review choices below are temporary, are not saved, and reset when this line or its resources change.</p>
+                {split ? <>
+                    <dl>{splitBuckets.map(bucket => {
+                        const allocations = split.allocations.filter(row => row.bucket === bucket);
+                        const known = allocations.length > 0 && allocations.every(row => row.costPence !== null) || temporaryReview?.absent.includes(bucket);
+                        return <div key={bucket}><dt>{bucket[0].toUpperCase() + bucket.slice(1)}</dt><dd>{known ? formatGBP(split.knownCostsPence[bucket] / 100) : "Not confirmed"}</dd></div>;
+                    })}</dl>
+                    <p>{split.totalLabourHours === null ? "Labour hours basis unconfirmed" : `Temporarily reviewed whole-line labour hours: ${split.totalLabourHours}h`}. Programme-hours compatibility remains unverified; no programme dates change here.</p>
+                    {components.length === 0 && <p>Not split yet. Add confirmed internal resources; missing buckets are not zero.</p>}
+                    {split.unallocatedComponentIds.length > 0 && <p>Some resource categories are not allocated to a cost bucket.</p>}
+                    {splitBlocked && <p role="status">Resource values are unverified while edits are pending or a save is not confirmed. Reload and reconcile uncertain saves.</p>}
+                    <details><summary>Temporary split review choices</summary>
+                        <fieldset disabled={splitBlocked} style={{ minWidth: 0 }}>
+                            <legend>These confirmations are not saved</legend>
+                            {splitBuckets.filter(bucket => !split!.allocations.some(row => row.bucket === bucket)).map(bucket => <label key={bucket} style={{ display: "block" }}>
+                                <input type="checkbox" aria-label={`Confirm no ${bucket} cost for this review`} checked={temporaryReview?.absent.includes(bucket) || false}
+                                    onChange={event => updateSplitReview({ absent: event.target.checked ? [...(temporaryReview?.absent || []), bucket] : (temporaryReview?.absent || []).filter(value => value !== bucket) })} /> No {bucket} cost (confirmed absent)
+                            </label>)}
+                            <label style={{ display: "block" }}><input type="checkbox" aria-label="Confirm whole-line labour hours for this review" checked={temporaryReview?.hours || false}
+                                onChange={event => updateSplitReview({ hours: event.target.checked })} /> I confirm the displayed labour resources contain total hours for this whole line, including explicit zero if none.</label>
+                            {components.filter(component => !splitBuckets.includes(component.component_type as CostBucket)).map(component => <label key={component.id} style={{ display: "block" }}>
+                                {component.description}: cost bucket <select aria-label={`Review cost bucket: ${component.description}`} value={temporaryReview?.buckets[component.id] || ""}
+                                    onChange={event => updateSplitReview({ absent: (temporaryReview?.absent || []).filter(bucket => bucket !== event.target.value), buckets: { ...temporaryReview?.buckets, [component.id]: event.target.value as CostBucket | "" } })}>
+                                    <option value="">Not allocated</option>{splitBuckets.map(bucket => <option key={bucket} value={bucket}>{bucket}</option>)}
+                                </select>
+                            </label>)}
+                        </fieldset>
+                    </details>
+                </> : <p role="alert">Cost split review unavailable: stored resource values need reconciliation. No money or hours have been guessed. Existing resource editing remains available.</p>}
+            </section>
             {/* Header */}
             <div className={ui.resourceHeader}>
                 <h4 className={ui.resourceTitle}>Resource build-up</h4>
@@ -1073,7 +1151,7 @@ export default function BuildUpPanel({
 
             {components.length > 0 && (
                 <p className={ui.resourceNote}>
-                    Resource changes update the build-up, not the line price. Apply rate when you want to update the line price.
+                    {parentPriceLocked ? "Internal resource changes do not change the client bill price." : "Resource changes update the build-up, not the line price. Apply rate when you want to update the line price."}
                 </p>
             )}
             {applyStatus === "error" && (
@@ -1084,7 +1162,7 @@ export default function BuildUpPanel({
                     {appliedSnapshot === resourceSnapshot ? "Rate applied to the line price." : "Resource changes need applying. The earlier rate was applied, not these newer changes."}
                 </p>
             )}
-            {components.length > 0 && (
+            {!parentPriceLocked && components.length > 0 && (
                 <div className={ui.resourceNote}>
                     <p><strong>Review total resources before Apply.</strong> Check that these total resource quantities cover {line.quantity} {line.unit} of priced work. Changing the priced quantity never rescales the resources automatically.</p>
                     <label>
@@ -1114,7 +1192,7 @@ export default function BuildUpPanel({
                     >
                         Save to rate library
                     </button>
-                    <button
+                    {!parentPriceLocked && <button
                         type="button"
                         onClick={handleApplyRate}
                         aria-label="Apply resource rate"
@@ -1123,7 +1201,7 @@ export default function BuildUpPanel({
                         className="bg-[#c9efcf] text-[#182c1b] text-xs px-3 py-1.5 rounded hover:bg-[#e0f9e3] font-medium"
                     >
                         {applyStatus === "applying" ? "Applying rate..." : `${applyStatus === "error" ? "Retry Apply rate" : "Apply rate"} (${formatGBP(ratePerUnit)}/unit)`} →
-                    </button>
+                    </button>}
                 </div>
             )}
             </fieldset>

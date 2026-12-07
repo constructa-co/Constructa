@@ -1759,3 +1759,7 @@ Removed the held #317 material-wastage runtime changes and migration from releas
 ## 6 December 2026 — D175 Phase 1 video touchpoint design
 
 Added the video-touchpoint section and two ordered implementation slices to the preserved D168 quote-builder design: Constructa marketing/onboarding slots and an optional contractor proposal video URL. Existing 40-second hook, skip/replay, captions, lazy loading, empty hiding and URL-only/no-spend rules are explicit. Upload, recorder, tablet presentation and watched signals remain later scope. This is documentation only; D174 deliveries, current draft limits and release/settings/live-SQL holds are unchanged. No product implementation or runtime test is claimed.
+
+## 7 December 2026 — D176 cohort persistence decision
+
+Private revisions/Gate1b and related RPC work are parked pending Rob approval. Atomic replacement is post-cohort; the existing confirm/delete/reapply/readback approach remains the cohort policy, and #352 is a never-applied preview. No schema, runtime, hosted writes or release changes.

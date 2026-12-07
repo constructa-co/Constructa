@@ -254,3 +254,31 @@ describe("parent quantity and rate confirmation", () => {
         update("line", { quantity: 3 }); expect(replay.other).toHaveBeenCalledTimes(1);
     });
 });
+
+
+describe("D174 client BOQ internal resource access", () => {
+    it("opens the existing resource editor with parent pricing locked and preserves client fields", () => {
+        replay.estimates[0] = { ...replay.estimates[0], is_client_boq: true };
+        const before = { ...replay.estimates[0].estimate_lines[0] };
+        (disclosure().onClick as () => void)();
+        const panel = nodes(view()).find(element => element.props.onComponentsChanged && element.props.line);
+        expect(panel).toBeDefined();
+        expect(panel!.props.parentPriceLocked).toBe(true);
+        expect((panel!.props.canApplyRate as () => boolean)()).toBe(true);
+        (panel!.props.onComponentsChanged as (id: string, rows: unknown[], rate: number) => void)("line", [], 999);
+        expect(replay.estimates[0].estimate_lines[0]).toEqual(before);
+        expect(replay.mode).not.toHaveBeenCalled(); expect(replay.other).not.toHaveBeenCalled();
+    });
+});
+
+
+it("refuses even a stale rate acknowledgement on a client BOQ resource panel", () => {
+    replay.estimates[0] = { ...replay.estimates[0], is_client_boq: true };
+    const before = JSON.stringify(replay.estimates);
+    (disclosure().onClick as () => void)();
+    const panel = nodes(view()).find(element => element.props.onComponentsChanged && element.props.line)!;
+    (panel.props.onRateApplied as (id: string, rate: number, quantity: number, total: number) => void)("line", 999, 1, 999);
+    expect(JSON.stringify(replay.estimates)).toBe(before);
+    expect(nodes(view()).some(element => element.props.title === "Build up from first principles")).toBe(false);
+    expect(replay.mode).not.toHaveBeenCalled(); expect(replay.other).not.toHaveBeenCalled();
+});

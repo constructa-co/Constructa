@@ -39,9 +39,9 @@ function nodes(value: unknown): Element[] {
     const element = value as Element;
     return [element, ...nodes(element.props.children)];
 }
-function view(parent = line) {
+function view(parent = line, patch: Partial<Parameters<typeof BuildUpPanel>[0]> = {}) {
     replay.cursor = 0;
-    return BuildUpPanel({ line: parent, orgId: "org", labourRates: [], rateBuildups: [], materialLibrary: [], preferredTrades: [], onComponentsChanged: changed, onRateApplied: applied });
+    return BuildUpPanel({ line: parent, orgId: "org", labourRates: [], rateBuildups: [], materialLibrary: [], preferredTrades: [], onComponentsChanged: changed, onRateApplied: applied, ...patch });
 }
 const changed = vi.fn();
 const applied = vi.fn();
@@ -590,4 +590,93 @@ describe("existing line resource build-up", () => {
         expect(control(tree, "Enter resource quantities per priced unit").disabled).toBe(true);
         expect(replay.update).not.toHaveBeenCalled();
     });
+});
+
+
+describe("D174 internal cost review with a protected client price", () => {
+    it("does not offer parent-price Apply when internal resources are reviewed for a client BOQ", () => {
+        const tree = view(line, { parentPriceLocked: true });
+        expect(nodes(tree).some(element => element.props["aria-label"] === "Apply resource rate")).toBe(false);
+        expect(replay.apply).not.toHaveBeenCalled();
+        expect(applied).not.toHaveBeenCalled();
+    });
+
+    it("shows acknowledged whole-line costs once, retaining unknown source meaning and hours basis", () => {
+        const tree = view(line, { parentPriceLocked: true });
+        const summary = nodes(tree).find(element => element.props["aria-label"] === "Internal cost split review");
+        expect(summary).toBeDefined();
+        const html = renderToStaticMarkup(summary!);
+        expect(html).toMatch(/Labour[\s\S]*£200\.00/);
+        expect(html).toMatch(/Material[\s\S]*£50\.00/);
+        expect(html).toContain("Source price meaning unknown");
+        expect(html).toContain("Labour hours basis unconfirmed");
+        expect(html).not.toContain("£2,000.00");
+        expect(line).toMatchObject({ quantity: 10, unit_rate: 25, line_total: 250, pricing_mode: "buildup" });
+        expect(replay.update).not.toHaveBeenCalled(); expect(replay.apply).not.toHaveBeenCalled();
+    });
+});
+
+
+describe("D174 review acknowledgement and temporary choices", () => {
+    const locked = (parent = line) => view(parent, { parentPriceLocked: true });
+    const summaryHTML = (parent = line) => renderToStaticMarkup(nodes(locked(parent)).find(element => element.props["aria-label"] === "Internal cost split review")!);
+    it("uses stored rounded line totals rather than multiplying raw rates or parent quantity again", () => {
+        const parent = { ...line, estimate_line_components: [{ ...components[0], quantity: 0.3333, unit_rate: 2, line_total: 0.67 }] };
+        expect(summaryHTML(parent)).toMatch(/Material[\s\S]*£0\.67/);
+        expect(summaryHTML(parent)).toMatch(/Plant[\s\S]*Not confirmed/);
+        expect(replay.apply).not.toHaveBeenCalled();
+    });
+    it("keeps blank resource reviews unknown, with explicit temporary absence distinct from zero", () => {
+        const parent = { ...line, estimate_line_components: [] };
+        expect(summaryHTML(parent)).toContain("Not split yet");
+        const absence = control(locked(parent), "Confirm no plant cost for this review");
+        (absence.onChange as (event: unknown) => void)({ target: { checked: true } });
+        expect(summaryHTML(parent)).toMatch(/Plant[\s\S]*£0\.00/);
+        expect(summaryHTML(parent)).toContain("Labour hours basis unconfirmed");
+        expect(replay.update).not.toHaveBeenCalled(); expect(replay.apply).not.toHaveBeenCalled();
+    });
+    it("resets hours confirmation on parent quantity or acknowledged resource changes", () => {
+        const hours = control(locked(), "Confirm whole-line labour hours for this review");
+        (hours.onChange as (event: unknown) => void)({ target: { checked: true } });
+        expect(summaryHTML()).toContain("Temporarily reviewed whole-line labour hours: 16h");
+        expect(summaryHTML({ ...line, quantity: 20 })).toContain("Labour hours basis unconfirmed");
+        expect(control(locked({ ...line, quantity: 20 }), "Confirm whole-line labour hours for this review").checked).toBe(false);
+    });
+    it("surfaces invalid legacy stored money without crashing the resource panel", () => {
+        const parent = { ...line, estimate_line_components: [{ ...components[0], line_total: 1.001 }] };
+        expect(summaryHTML(parent)).toContain("Cost split review unavailable");
+        expect(nodes(locked(parent)).some(element => element.props["aria-label"] === "Apply resource rate")).toBe(false);
+        expect(replay.update).not.toHaveBeenCalled();
+    });
+    it("keeps internal editing available under the price lock and displays acknowledged readback money", async () => {
+        const saved = { ...components[0], quantity: 12.1234, unit_rate: 2.12, line_total: 25.70 };
+        replay.update.mockResolvedValueOnce(saved);
+        const before = JSON.stringify(line);
+        (control(locked(), "Total resource quantity: Boards").onChange as (event: unknown) => void)({ target: { value: "12.1234" } });
+        (control(locked(), "Save resource quantity: Boards").onClick as () => void)();
+        await Promise.all(replay.tasks);
+        expect(changed.mock.lastCall?.[1]).toContainEqual(saved);
+        expect(summaryHTML()).toMatch(/Material[\s\S]*£35\.70/);
+        expect(JSON.stringify(line)).toBe(before);
+        expect(replay.apply).not.toHaveBeenCalled(); expect(applied).not.toHaveBeenCalled();
+    });
+    it("marks an uncertain component save unverified and blocks temporary confirmations", async () => {
+        const request = resourceRequest(); replay.update.mockReturnValueOnce(request.promise);
+        (control(locked(), "Total resource quantity: Boards").onChange as (event: unknown) => void)({ target: { value: "12" } });
+        (control(locked(), "Save resource quantity: Boards").onClick as () => void)();
+        request.reject(new Error("Acknowledgement lost")); await Promise.all(replay.tasks);
+        expect(summaryHTML()).toContain("Resource values are unverified");
+        (control(locked(), "Confirm whole-line labour hours for this review").onChange as (event: unknown) => void)({ target: { checked: true } });
+        expect(summaryHTML()).toContain("Labour hours basis unconfirmed");
+        expect(replay.apply).not.toHaveBeenCalled();
+    });
+});
+
+
+it("refuses a previously captured Apply handler after the same panel becomes price locked", async () => {
+    confirmBasis();
+    const staleApply = rawApply().onClick as () => void;
+    view(line, { parentPriceLocked: true });
+    staleApply(); await Promise.all(replay.tasks);
+    expect(replay.apply).not.toHaveBeenCalled(); expect(applied).not.toHaveBeenCalled();
 });

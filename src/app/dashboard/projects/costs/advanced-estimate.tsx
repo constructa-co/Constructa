@@ -1498,7 +1498,7 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
     };
 
     const handleRateApplied = (lineId: string, unitRate: number, quantity: number, lineTotal: number) => {
-        if (deleteBlocked()) return;
+        if (currentEstimate?.is_client_boq || deleteBlocked()) return;
         setEstimates(previous => previous.map(estimate => {
             if (estimate.id !== currentEstimate?.id) return estimate;
             const updatedLines = estimate.estimate_lines.map(line => line.id === lineId && line.quantity === quantity
@@ -1981,8 +1981,7 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                                 {sectionLines.map((line) => (
                                     <div key={line.id}>
                                         <div className="flex items-stretch">
-                                            {/* Mode toggle button — hidden for client BoQ lines */}
-                                            {!currentEstimate.is_client_boq && (
+                                            {/* Internal resources are available without changing parent pricing. */}
                                                 <div className="flex items-center px-2 border-b border-slate-700/30">
                                                     <button
                                                         type="button"
@@ -2008,7 +2007,6 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                                                         +
                                                     </button>
                                                 </div>
-                                            )}
                                             <div className="flex-1">
                                                 <LineItemRow
                                                     line={line}
@@ -2086,15 +2084,16 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                                         {openBuildUpPanels.has(line.id) && (
                                             <div>
                                                 <div className="flex flex-wrap items-center gap-3 px-3 py-2 text-xs text-slate-300">
-                                                    <button type="button"
+                                                    {!currentEstimate.is_client_boq && <button type="button"
                                                         onClick={() => handleTogglePricingMode(line.id, line.pricing_mode)}
                                                         title={line.pricing_mode === "buildup" ? "Switch to simple rate" : "Build up from first principles"}
                                                         className="rounded border border-emerald-700 px-3 py-2 text-emerald-200">
                                                         {line.pricing_mode === "buildup" ? "Use an all-in rate" : "Use a built-up rate"}
-                                                    </button>
-                                                    <span>Viewing resources does not change pricing mode. Resource edits and Apply rate keep their existing save actions.</span>
+                                                    </button>}
+                                                    <span>{currentEstimate.is_client_boq ? "Internal resources only. Client quantities, rates, totals and pricing mode stay unchanged." : "Viewing resources does not change pricing mode. Resource edits and Apply rate keep their existing save actions."}</span>
                                                 </div>
                                             <BuildUpPanel
+                                                parentPriceLocked={!!currentEstimate.is_client_boq}
                                                 line={line}
                                                 orgId={orgId}
                                                 labourRates={labourRates}

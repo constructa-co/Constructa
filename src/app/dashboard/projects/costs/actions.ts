@@ -57,6 +57,16 @@ async function assertEstimateEditable(
     }
 }
 
+/** Server-side classification check; component editing is deliberately separate. */
+async function assertOrdinaryEstimateRate(access: Awaited<ReturnType<typeof requireEstimateAccess>>) {
+    const { data: estimate, error } = await access.supabase.from("estimates")
+        .select("id, project_id, is_client_boq")
+        .eq("id", access.estimateId).eq("project_id", access.projectId).single();
+    if (error || !estimate || estimate.id !== access.estimateId || estimate.project_id !== access.projectId || estimate.is_client_boq !== false) {
+        throw new Error("Client bill prices are protected, or the estimate classification could not be confirmed. Reload the estimate; internal resources can be edited separately.");
+    }
+}
+
 export async function createEstimateAction(projectId: string, name: string) {
     const { supabase } = await requireEditableProjectAccess(projectId);
     const { data, error } = await supabase
@@ -507,6 +517,7 @@ export async function updateLineBuiltUpRateAction(
     const access = await requireEstimateLineAccess(lineId);
     const lock = await assertEstimateEditable(access.estimateId, access);
     if (!lock.ok) throw new Error(lock.error);
+    await assertOrdinaryEstimateRate(lock);
     const { data: line, error: readError } = await lock.supabase
         .from("estimate_lines")
         .select("quantity, estimate_id")
@@ -519,6 +530,10 @@ export async function updateLineBuiltUpRateAction(
     if (line.quantity !== expectedQuantity) {
         throw new Error("The priced quantity has changed. Recheck the resources before applying the rate.");
     }
+    // Recheck after quantity-read awaits to refuse a classification change in flight.
+    // This is not an atomic cross-table lock: a change after this final read still
+    // requires a separately authorised database/RPC guard to prevent transactionally.
+    await assertOrdinaryEstimateRate(lock);
     const { data: saved, error } = await lock.supabase.from("estimate_lines").update({
         unit_rate: builtUpRate,
         line_total: expectedQuantity * builtUpRate,

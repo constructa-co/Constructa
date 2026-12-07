@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
+import { computeProgrammeCosts, programmeCostLineNote, type ProgrammeCostInputs } from "@/lib/programme-costs";
+import type { Estimate, EstimateLine } from "../costs/types";
 import { PROGRAMME_SAVE_STALE_ERROR, emptyProgrammeDraft, initialProgrammeState, programmeReducer, viewForProject, type ProgrammeDraft, type ProgrammeState } from "@/lib/simple-programme";
 
 const hooks = vi.hoisted(() => ({
@@ -404,5 +406,138 @@ describe("a confirmed planning item added while the editor is open", () => {
         release({ success: false, error: "Not saved" });
         expect(await first).toMatchObject({ ok: false });
         expect(fieldset().props.disabled).toBe(false);
+    });
+});
+
+
+// D168/D174: synthetic saved settings and manually entered durations only.
+// These are real ProgrammeEditor UI expectations, not a replacement calculator.
+function programmeCostFixture(commercial: boolean) {
+    const selected = { ...project, region: "England", programme_phases: [{ name: "Works", manualDays: 5, calculatedDays: 5, startOffset: 0, manhours: 0 }] };
+    const inputs: ProgrammeCostInputs = {
+        version: 2,
+        stages: [{ name: "Works", shifts: ["day"], costedOperatives: 0, crewByShift: { day: null, night: null } }],
+        gangFloors: [{ shift: "day", minimumPaidGang: commercial ? 8 : 2, operativeDayRatePence: commercial ? 20_000 : 10_000 }],
+        supervision: [{ shift: "day", ratePerShiftPence: commercial ? 25_000 : 5000 }], hires: [], crews: [],
+    };
+    const computed = computeProgrammeCosts(selected, inputs);
+    if (!computed.ok) throw new Error(computed.errors.join("; "));
+    const measured: EstimateLine[] = Array.from({ length: commercial ? 55 : 12 }, (_, index) => ({
+        id: `synthetic-${index}`, estimate_id: "preview-estimate", description: `Synthetic measured item ${index + 1}`,
+        quantity: 1, unit: "item", unit_rate: 100, line_total: 100, trade_section: "Works", line_type: "general", pricing_mode: "simple", estimate_line_components: [],
+    }));
+    const derived: EstimateLine[] = computed.result.lines.map((line, index) => ({
+        id: `applied-${index}`, estimate_id: "preview-estimate", description: line.description,
+        quantity: line.quantity, unit: line.unit, unit_rate: line.unitRatePence / 100, line_total: line.totalPence / 100,
+        trade_section: "Preliminaries", line_type: "general", pricing_mode: "simple", estimate_line_components: [],
+        notes: programmeCostLineNote(line, computed.result.signature, inputs),
+    }));
+    const estimate: Estimate = { id: "preview-estimate", project_id: project.id, version_name: "Synthetic preview", is_active: true,
+        overhead_pct: 0, profit_pct: 0, risk_pct: 0, prelims_pct: 0, discount_pct: 0, discount_reason: "",
+        total_cost: measured.reduce((total, line) => total + line.line_total, 0) + computed.result.totalPence / 100,
+        estimate_lines: [...measured, ...derived],
+    };
+    const selectedView = viewForProject(selected, () => "preview-stage");
+    if (selectedView.kind !== "simple") throw new Error("Expected editable saved programme");
+    hooks.state = initialProgrammeState(selectedView.draft, true, { programme_phases: selected.programme_phases, start_date: selected.start_date });
+    return { selected, estimate };
+}
+
+describe("programme editor cost-change preview — synthetic only", () => {
+    it("offers an accessible preview without an Apply action or an automatic save", () => {
+        const { selected, estimate } = programmeCostFixture(false);
+        const tree = editor({ project: selected, estimate });
+        const preview = nodes(tree).find(element => element.props["aria-label"] === "What this programme change costs");
+        expect(preview).toBeDefined();
+        expect(renderToStaticMarkup(preview!)).toContain("Preview only");
+        expect(nodes(preview).some(element => element.type === "button" && /apply/i.test(String(element.props.children)))).toBe(false);
+        expect(hooks.save).not.toHaveBeenCalled();
+    });
+
+    it("shows the domestic 12-line job's saved versus six-day draft cost, without repricing", () => {
+        const { selected, estimate } = programmeCostFixture(false);
+        const before = JSON.stringify({ selected, estimate });
+        hooks.state = { ...hooks.state!, draft: { ...hooks.state!.draft, duration: "6", unit: "days" } };
+        const html = renderToStaticMarkup(editor({ project: selected, estimate }));
+        expect(html).toContain("Saved programme cost: £1,250.00");
+        expect(html).toContain("Draft programme cost: £1,500.00");
+        expect(html).toContain("Programme cost change: +£250.00");
+        expect(JSON.stringify({ selected, estimate })).toBe(before);
+        expect(hooks.save).not.toHaveBeenCalled();
+    });
+
+    it("shows a 55-line commercial-shaped job's explicit eight-person cost floor over ten draft days", () => {
+        const { selected, estimate } = programmeCostFixture(true);
+        const before = JSON.stringify({ selected, estimate });
+        hooks.state = { ...hooks.state!, draft: { ...hooks.state!.draft, duration: "10", unit: "days" } };
+        const html = renderToStaticMarkup(editor({ project: selected, estimate }));
+        expect(html).toContain("Saved programme cost: £9,250.00");
+        expect(html).toContain("Draft programme cost: £18,500.00");
+        expect(html).toContain("Programme cost change: +£9,250.00");
+        expect(JSON.stringify({ selected, estimate })).toBe(before);
+        expect(hooks.save).not.toHaveBeenCalled();
+    });
+});
+
+describe("programme cost preview refuses unsupported or stale inputs", () => {
+    it("keeps missing settings unknown instead of displaying a zero delta", () => {
+        const { selected, estimate } = programmeCostFixture(false);
+        estimate.estimate_lines = estimate.estimate_lines.filter(line => line.trade_section !== "Preliminaries");
+        const html = renderToStaticMarkup(editor({ project: selected, estimate }));
+        expect(html).toContain("no confirmed applied programme-cost settings");
+        expect(html).not.toContain("Programme cost change:");
+        expect(hooks.save).not.toHaveBeenCalled();
+    });
+    it("refuses conflicting embedded settings even when the applied line signatures match", () => {
+        const { selected, estimate } = programmeCostFixture(false);
+        const tagged = estimate.estimate_lines.filter(line => line.trade_section === "Preliminaries");
+        const note = JSON.parse(tagged[1].notes!);
+        note.inputs.supervision[0].ratePerShiftPence = 9999;
+        tagged[1].notes = JSON.stringify(note);
+        const html = renderToStaticMarkup(editor({ project: selected, estimate }));
+        expect(html).toContain("do not share one confirmed settings set");
+        expect(html).not.toContain("Programme cost change:");
+    });
+    it("refuses changed applied amounts and unconfirmed labour basis rather than silently using stage zero hours", () => {
+        const { selected, estimate } = programmeCostFixture(false);
+        estimate.estimate_lines.find(line => line.trade_section === "Preliminaries")!.unit_rate += 1;
+        expect(renderToStaticMarkup(editor({ project: selected, estimate }))).toContain("applied programme-cost lines changed");
+        const fresh = programmeCostFixture(false);
+        for (const line of fresh.estimate.estimate_lines.filter(line => line.trade_section === "Preliminaries")) {
+            const note = JSON.parse(line.notes!); note.inputs.stages[0].costedOperatives = null; line.notes = JSON.stringify(note);
+        }
+        expect(renderToStaticMarkup(editor({ project: fresh.selected, estimate: fresh.estimate }))).toContain("already-costed labour basis is unconfirmed");
+        expect(hooks.save).not.toHaveBeenCalled();
+    });
+    it("invalidates a numeric preview on stage rename or relative/invalid dates", () => {
+        const { selected, estimate } = programmeCostFixture(false);
+        const props = { project: selected, estimate };
+        expect(renderToStaticMarkup(editor(props))).toContain("Saved programme cost: £1,250.00");
+        hooks.state = { ...hooks.state!, draft: { ...hooks.state!.draft, wholeName: "Renamed works" } };
+        expect(renderToStaticMarkup(editor(props))).toContain("stage names, order or source bindings changed");
+        hooks.state = { ...hooks.state!, draft: { ...hooks.state!.draft, timeBasis: "relative" } };
+        expect(renderToStaticMarkup(editor(props))).toContain("undated programme");
+        hooks.state = { ...hooks.state!, draft: { ...hooks.state!.draft, timeBasis: undefined, duration: "" } };
+        expect(renderToStaticMarkup(editor(props))).toContain("complete valid programme dates");
+        expect(hooks.save).not.toHaveBeenCalled();
+    });
+    it("binds each recomputation to current estimate components and restores the baseline without saving", () => {
+        const { selected, estimate } = programmeCostFixture(false);
+        const props = { project: selected, estimate };
+        expect(renderToStaticMarkup(editor(props))).toContain("Saved programme cost: £1,250.00");
+        const savedDraft = hooks.state!.draft;
+        hooks.state = { ...hooks.state!, draft: { ...savedDraft, duration: "6", unit: "days" } };
+        expect(renderToStaticMarkup(editor(props))).toContain("Programme cost change: +£250.00");
+        hooks.state = { ...hooks.state!, draft: savedDraft };
+        expect(renderToStaticMarkup(editor(props))).toContain("Programme cost change: +£0.00");
+        estimate.estimate_lines[0] = { ...estimate.estimate_lines[0], estimate_line_components: [{ id: "new-component", estimate_line_id: estimate.estimate_lines[0].id, component_type: "labour", description: "Synthetic current component", quantity: 2, unit: "hr", unit_rate: 20, line_total: 40, manhours_per_unit: 1, total_manhours: 2, sort_order: 0 }] };
+        expect(renderToStaticMarkup(editor(props))).toContain("Saved programme cost: £1,250.00");
+        const updated = programmeCostFixture(true);
+        const current = renderToStaticMarkup(editor({ project: selected, estimate: updated.estimate }));
+        expect(current).toContain("Saved programme cost: £9,250.00");
+        expect(current).not.toContain("Saved programme cost: £1,250.00");
+        expect(current).not.toContain("constructaProgrammeCost");
+        expect(current).not.toContain("Synthetic current component");
+        expect(hooks.save).not.toHaveBeenCalled();
     });
 });

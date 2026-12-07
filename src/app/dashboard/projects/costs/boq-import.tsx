@@ -381,6 +381,30 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
                                             {" · "}{recon.totals.blankRows} blank
                                             {recon.balanced ? " — every row accounted for" : " — DOES NOT BALANCE"}
                                         </p>
+                                        {recon.sheets.some((sheet) => sheet.hidden) && (
+                                            <p className="text-xs text-amber-300 mt-1" role="status" data-boq-hidden-tabs-notice>
+                                                {recon.sheets.filter((sheet) => sheet.hidden).length} hidden tab(s) skipped. Only visible tabs can be imported.
+                                            </p>
+                                        )}
+                                        {recon.sheets.some((sheet) => !sheet.hidden && sheet.status === "unmapped") && (
+                                            <p className="text-xs text-amber-300 mt-1 [overflow-wrap:anywhere]" role="status" data-boq-unmapped-tabs-notice>
+                                                We could not identify the column headings on: {recon.sheets.filter((sheet) => !sheet.hidden && sheet.status === "unmapped").map((sheet) => sheet.sheet).join(", ")}.
+                                                {" Items from these tabs are not included. Put the column labels (for example Description, Quantity, Unit, Rate and Total) together on one row in a copy of the file, then upload it again."}
+                                            </p>
+                                        )}
+                                        {recon.clientTotalComparisons?.length ? (
+                                            <div className="text-xs mt-1 space-y-1" role="status" data-boq-client-total-notice>
+                                                {recon.clientTotalComparisons.map((total) => (
+                                                    <p key={`${total.sheet}:${total.row}`} data-boq-client-total-comparison={total.status} data-boq-client-total-sheet={total.sheet} className={total.status === "match" ? "text-slate-400" : "text-amber-300"}>
+                                                        {total.sheet}, row {total.row}: {total.label}
+                                                        {total.status === "unreconciled"
+                                                            ? " — not reconciled: total scope or saved value is unclear; check the source."
+                                                            : ` — file £${total.stated!.toFixed(2)} ${total.status === "match" ? "matches" : "differs from"} line sum £${total.computed!.toFixed(2)}.`}
+                                                        {" Total rows are not imported."}
+                                                    </p>
+                                                ))}
+                                            </div>
+                                        ) : null}
                                         {(recon.totals.uncachedFormulaCells > 0 || recon.totals.errorCells > 0) && (
                                             <p className="text-xs text-amber-400/80 mt-1">
                                                 Saved values only — formulas are not recalculated.
@@ -416,7 +440,7 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
                                                                 type="checkbox"
                                                                 aria-label={`Import tab ${sheet.sheet}`}
                                                                 checked={sheet.selected}
-                                                                disabled={sheet.headerRow === null}
+                                                                disabled={sheet.hidden || sheet.headerRow === null}
                                                                 onChange={() => toggleSheet(sheet.sheet)}
                                                             />
                                                         </td>
@@ -541,7 +565,7 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
                                             {expandedSections.has(section) && lines.filter(l => l.description?.trim()).map((line, i) => (
                                                 <div key={i} className="flex items-start gap-3 px-4 py-2 hover:bg-slate-800/20">
                                                     {line.client_ref && (
-                                                        <span className="text-slate-600 text-xs font-mono w-10 flex-shrink-0 pt-0.5">{line.client_ref}</span>
+                                                        <span className="text-slate-600 text-xs font-mono w-10 flex-shrink-0 pt-0.5 [overflow-wrap:anywhere]">{line.client_ref}</span>
                                                     )}
                                                     <span className="text-slate-300 text-xs flex-1">
                                                         {line.description}

@@ -1755,6 +1755,33 @@ Sonnet source critique plus independently reproduced pricing mismatch, top-down 
 
 Removed the held #317 material-wastage runtime changes and migration from release bundle #338 by reversing its exact product patch. The client-bill importer work remains; import stays disabled. Original held commits and private source evidence are preserved. No SQL was run.
 
+## 5 December 2026 — D167 A1 hidden-tab import guard (Codex author)
+
+Hidden and very-hidden workbook tabs are now always skipped, including an explicit caller selection. The preview shows a hidden-tab skip notice and disables their import checkboxes; excluded rows retain their reconciliation evidence. The cohort import capability remains off.
+
+Client total rows remain preview-only: an unambiguous selected bill's grand/bill total is compared with its line sum in pennies, and a disagreement is shown. Section/page/carried, summary, VAT-inclusive and repeated grand totals are explicitly not reconciled rather than assigned an invented scope. Section subtotal wording is excluded from items.
+
+Node 24.19.0 regressions: an XLSX fixture with 35 tabs (16 visible, 19 hidden) previously imported 74 instead of 55 items when all tabs were selected; the fix imports only the 55 visible items. Grand-total comparison tests also failed before the change. Six focused suites pass (51 tests), including the actual dialog file-drop notices/checkbox check, a domestic 12-line penny fixture and unchanged authorised aggregate defaults. Independent review and draft PR packaging are pending. No merge, settings, schema or hosted-data change.
+
+## 6 December 2026 — D169 all-tab merged-header recovery
+
+All-tab extraction now recognises declared single-column vertical header merges, including offset sheets and repeated page headers, without filling source data cells. The test-only cloud head `80305990` failed both new regressions: later split-header bills contributed only 7 of 16 visible tabs, and the domestic split-header sheet imported 0 of 12 lines. The fix is pending fresh cloud verification. Local tests/builds remain NOT RUN because free disk is below 16 GiB. Hidden tabs remain excluded, cohort import stays off, and no component prices/hours are invented.
+
+
+## 6 December 2026 — D170 unmapped-header guidance
+
+Import preview now names visible tabs whose headings could not be recognised, states their items are not included, and asks the contractor to put column labels together on one row in a copy before re-uploading. This documents the accepted limitation without guessing mappings or changing the parser. A synthetic dialog regression is added; local checks are not run below16GiB, cloud verification pending.
+
+## 6 December 2026 — D170 explicit markup-base draft
+
+Added an unused pure pence calculator and bounded design for direct/construction/running/named-prior bases, ordered fixed/percentage adjustments, explicit mark-up versus margin, validated supplied phase shares and signed penny rounding. Existing financial.ts, defaults and production consumers are unchanged. Baseline adce4a57 deliberately delegated to legacy arithmetic; cloud CI47583638910 confirmed two numerical selected-base failures while the legacy golden passed. The same original tests then passed with the implementation (28-test suite on b7e3adee).
+
+Follow-up cases explicitly cover a synthetic £1.5M package (150,000,000p), JSON-safe output and wrong-version rejection. No private benchmark cells are used; supplied programme totals do not prove calendar/crew derivation. Fresh final-head cloud verification and targeted independent-review confirmation are pending. Local tests/builds remain NOT RUN below16GiB. No UI, persistence, schema, VAT, hosted action or default changes.
+
 ## 6 December 2026 — D172 crew-derived duration draft
 
 Added an unused pure single-stage duration API with explicit per-bill-unit/whole-job hours, planned crew capacity and reasoned manual duration. Actual cloud baseline951045d0 recorded two numerical failures before implementation; the original five tests remain unchanged. The current calculator uses exact source-decimal ratios for working-day ceilings, preserves unknowns and known zero, rejects invalid/unsafe inputs, and reports manual capacity shortfalls. Paid gang floors do not supply capacity. It assumes one crew shift per working day; dates, multiple/shared crews, existing consumers and storage remain outside this draft. Local tests/builds are NOT RUN below16GiB; fresh cloud verification supplies runtime evidence. No UI, persistence or release is implied.
+
+## 7 December 2026 — D176 crew-duration branch refresh
+
+Normally merged current main into the held crew-duration draft. Kept both changelog histories; pure calculator and its tests are unchanged. Fresh cloud checks pending. Vercel Preview remains failing its Supabase target configuration guard; no settings or release changes.

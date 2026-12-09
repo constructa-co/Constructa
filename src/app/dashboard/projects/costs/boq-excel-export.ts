@@ -68,6 +68,7 @@ export async function exportBoQToExcel(estimate: Estimate, project?: BoQExportPr
     const rows: Row[] = [];
 
     // Title row
+    rows.push(["INTERNAL ESTIMATE — NOT FOR CLIENT ISSUE"]);
     rows.push([estimate.version_name || "Estimate"]);
     rows.push([]); // blank
 

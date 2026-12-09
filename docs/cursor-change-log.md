@@ -1,3 +1,7 @@
+## 2026-12-09 — D179 single-example export agreement (#277)
+
+Added one synthetic same-price round trip through the rendered estimating screen, serialized client/internal Excel, serialized client PDF and rendered proposal. Checks independent ex/inc VAT penny values and client margin confidentiality; internal workbook now begins with an explicit INTERNAL / NOT FOR CLIENT ISSUE label. Production calculation and publication/transport gates unchanged. Cloud CI only; local runtime held below16GiB. No hosted writes, settings or release.
+
 # Cursor change log
 
 ## 2026-11-28 — D121 R1 follow-ups L1/O2 (PR 277)

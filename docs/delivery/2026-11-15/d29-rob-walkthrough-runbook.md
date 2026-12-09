@@ -391,7 +391,7 @@ Private receipt `d29/kit-…`: deployed SHA, env set yes/no, Kit form settings (
 - Batch 1: `docs/delivery/2026-11-13/kimi-a102-social-drafts.md` (merged, #122) — checklist posts from the two Guides.
 - Batch 2: `docs/delivery/2026-11-14/kimi-a102-social-drafts-20261114.md` — four drafts (LinkedIn and Facebook) on the connected journey and the founding cohort. Marked **DRAFT · NOT APPROVED · NOT PUBLISHED**. Whether it is committed on `main` at this SHA was not confirmed (it is present in this checkout). The batch-1 file was not re-read in this pass.
 - Batch 2 uses only canonical links: `https://www.constructa.co/`, `/features`, `/pricing`, `/apply`. No UTMs, short links or new paths.
-- Facts the posts depend on: the founding cohort "opens 7 December 2026"; the application form "is a preview and cannot accept submissions yet"; "Apply is separate from sign-in. This preview does not take a payment."
+- Facts the posts depend on: the founding cohort is "planned for January 2027, subject to release approval" (D160; originally "opens 7 December 2026"); the application form "is a preview and cannot accept submissions yet"; "Apply is separate from sign-in. This preview does not take a payment."
 
 ### Steps
 

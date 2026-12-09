@@ -36,8 +36,11 @@ describe("full-profile landing intake (repair #154)", () => {
     vi.stubEnv("CONSTRUCTA_REVIEW_ONLY", "0");
     vi.stubEnv("VERCEL_ENV", "production");
     const html = renderToStaticMarkup(<NewsletterSignup />);
+    expect(html).toContain("data-newsletter-signup-form");
     expect(html).toContain("Subscribe to updates");
     expect(html).toContain("app.convertkit.com/forms/7919715/subscriptions");
+    expect(html).toMatch(/<button[^>]*class="[^"]*submit[^"]*"[^>]*type="submit"/);
+    expect(html).toMatch(/<input[^>]*class="[^"]*input[^"]*"[^>]*id="newsletter-email"/);
 
     vi.stubEnv("CONSTRUCTA_REVIEW_ONLY", "1");
     expect(renderToStaticMarkup(<NewsletterSignup />)).toBe("");

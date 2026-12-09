@@ -29,6 +29,7 @@ export default function RateOverrideItem({ item }: RateOverrideItemProps) {
         item.override ? String(item.override.custom_rate) : String(item.base_rate)
     );
     const [saving, setSaving] = useState(false);
+    const [resetting, setResetting] = useState(false);
 
     const effectiveRate = item.override ? item.override.custom_rate : item.base_rate;
     const hasOverride = !!item.override;
@@ -40,11 +41,14 @@ export default function RateOverrideItem({ item }: RateOverrideItemProps) {
         fd.append("custom_rate", rateInput);
         try {
             const result = await upsertRateOverrideAction(fd);
-            if (result?.error) {
+            if (result && "error" in result && result.error) {
                 toast.error(result.error);
-            } else {
+            } else if (result && "success" in result && result.success === true) {
                 toast.success("Rate updated");
                 setEditing(false);
+            } else {
+                // No explicit confirmation came back, so don't claim the rate was saved.
+                toast.error("Couldn't confirm your rate was saved. Your entry is kept; reload to check before trying again.");
             }
         } catch {
             // The save may have reached the database before the failure, so don't claim either way.
@@ -55,18 +59,25 @@ export default function RateOverrideItem({ item }: RateOverrideItemProps) {
     };
 
     const handleReset = async () => {
+        // One reset at a time: a second click while the first is in flight sends nothing.
+        if (resetting) return;
+        setResetting(true);
         const fd = new FormData();
         fd.append("mom_item_id", item.id);
         try {
             const result = await deleteRateOverrideAction(fd);
-            if ("error" in result) {
-                toast.error("Failed to reset rate");
-            } else {
+            if (result && "error" in result && result.error) {
+                toast.error(`Couldn't reset to the benchmark rate: ${result.error}`);
+            } else if (result && "success" in result && result.success === true) {
                 toast.success("Rate reset to benchmark");
                 setRateInput(String(item.base_rate));
+            } else {
+                toast.error("Couldn't confirm the rate was reset. Reload to check the current rate.");
             }
         } catch {
             toast.error("Couldn't confirm the rate was reset. Reload to check the current rate.");
+        } finally {
+            setResetting(false);
         }
     };
 
@@ -103,6 +114,7 @@ export default function RateOverrideItem({ item }: RateOverrideItemProps) {
                             value={rateInput}
                             onChange={(e) => setRateInput(e.target.value)}
                             className="w-24 h-7 text-sm bg-slate-900 border-slate-600 text-white"
+                            aria-label={`Your rate for ${item.description}, in pounds per ${item.unit}`}
                             autoFocus
                         />
                         <Button
@@ -110,6 +122,7 @@ export default function RateOverrideItem({ item }: RateOverrideItemProps) {
                             size="sm"
                             onClick={handleSave}
                             disabled={saving}
+                            aria-label={`Save your rate for ${item.description}`}
                             className={`h-7 px-2 ${corePrimaryButton} hover:bg-[#e0f9e3] ${coreFocusVisibleRing}`}
                         >
                             <Check className="w-3.5 h-3.5" />
@@ -119,13 +132,14 @@ export default function RateOverrideItem({ item }: RateOverrideItemProps) {
                             variant="ghost"
                             size="sm"
                             onClick={() => { setEditing(false); setRateInput(String(effectiveRate)); }}
+                            aria-label={`Cancel editing the rate for ${item.description}`}
                             className="h-7 px-2 text-slate-400 hover:text-white"
                         >
                             <X className="w-3.5 h-3.5" />
                         </Button>
                     </div>
                 ) : (
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 transition-opacity">
                         <Button
                             type="button"
                             variant="ghost"
@@ -142,6 +156,8 @@ export default function RateOverrideItem({ item }: RateOverrideItemProps) {
                                 variant="ghost"
                                 size="sm"
                                 onClick={handleReset}
+                                disabled={resetting}
+                                aria-label={`Reset ${item.description} to the benchmark rate`}
                                 className="h-7 px-2 text-slate-500 hover:text-slate-300 hover:bg-slate-700"
                             >
                                 <RotateCcw className="w-3 h-3" />

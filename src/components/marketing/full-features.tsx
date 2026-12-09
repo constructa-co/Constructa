@@ -99,7 +99,7 @@ export default function FullFeaturesPage() {
               <h2 className="text-4xl md:text-6xl font-black tracking-normal text-white uppercase">Plan &nbsp;it</h2>
             </div>
             <p className="text-gray-300 text-lg md:text-xl max-w-3xl leading-relaxed font-medium">
-              Map out your jobs with clarity—from key dates and milestones to a full programme overview. No spreadsheets needed.
+              Review stages, working days and dependencies on a visual programme, then check the cost implications alongside your price. Programme edits do not automatically change the estimate or preliminaries.
             </p>
           </div>
 
@@ -107,11 +107,11 @@ export default function FullFeaturesPage() {
             <div className="order-1">
               <ul className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4">
                 {[
-                  { title: "Visual Programme Editor", desc: "Create clear project timelines without spreadsheets" },
-                  { title: "Phase & Milestone Mapping", desc: "Break jobs into manageable chunks and key dates" },
-                  { title: "Job Overview Dashboard", desc: "See all active and upcoming jobs at a glance" },
-                  { title: "Shared Schedules", desc: "Clients see the programme alongside the price in the proposal" },
-                  { title: "Easy Adjustments", desc: "Update dates and stages as the job changes" }
+                  { title: "Visual Programme Editor", desc: "See stages, dates and working-day lengths on a Gantt timeline" },
+                  { title: "Phase & Dependency Mapping", desc: "Set stage durations and review how stages link together" },
+                  { title: "Programme Summary", desc: "Check the programme duration, start and completion dates" },
+                  { title: "Proposal Programme Review", desc: "Save the reviewed programme into the proposal alongside your priced work" },
+                  { title: "Review Time-Related Costs", desc: "Programme edits do not change prices or preliminaries; review time-related costs yourself" }
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-4 p-5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/[0.08] transition-colors group/item shadow-sm">
                     <div className="mt-1 w-5 h-5 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/30 group-hover/item:bg-emerald-500/40 transition-colors">
@@ -145,11 +145,11 @@ export default function FullFeaturesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-12 text-center items-center mb-16">
             <div className="mb-2">
-              <span className="text-[10px] font-black uppercase tracking-widest text-purple-500 mb-2 block font-sans">Part 03 — Tracking</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500 mb-2 block font-sans">Part 03 — Tracking</span>
               <h2 className="text-4xl md:text-6xl font-black tracking-normal text-white uppercase">Track &nbsp;it</h2>
             </div>
             <p className="text-gray-300 text-lg md:text-xl max-w-3xl leading-relaxed font-medium">
-              Stay in control of your costs, changes, and margins as jobs progress. Know where you stand—before issues arise.
+              Review the costs, invoices and variations recorded against a job alongside its estimate. Figures depend on the entries saved and the information available.
             </p>
           </div>
 
@@ -163,21 +163,21 @@ export default function FullFeaturesPage() {
                   className="object-contain mix-blend-screen brightness-95 [mask-image:radial-gradient(ellipse_at_center,black_70%,transparent_100%)] transition-transform duration-700 group-hover:scale-[1.02]"
                 />
               </div>
-              <div className="absolute -inset-4 bg-purple-500/10 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+              <div className="absolute -inset-4 bg-emerald-500/10 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
             </div>
             
             <div className="order-1 lg:order-2">
               <ul className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4">
                 {[
-                  { title: "Budget Tracker", desc: "Monitor spend, changes, and updates in one place" },
-                  { title: "Change Log / Variations", desc: "Record client changes and protect your margin" },
-                  { title: "Margin Protection", desc: "Gain clear insight into financial performance" },
-                  { title: "Phase-by-Phase Insight", desc: "See where you are making or losing money" },
-                  { title: "Centralised Cost Tracking", desc: "Avoid spreadsheet chaos with centralised tracking" }
+                  { title: "Budget & Recorded Costs", desc: "Compare the estimate budget with cost entries recorded against the job" },
+                  { title: "Change Log / Variations", desc: "Review recorded variations and their status alongside the original work" },
+                  { title: "Cost & Value Overview", desc: "Review contract value, budget and recorded costs together" },
+                  { title: "Project Cost Review", desc: "Check the job-level position; unrecorded costs are not included" },
+                  { title: "Centralised Cost Tracking", desc: "Keep recorded costs and invoices together for review" }
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-4 p-5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/[0.08] transition-colors group/item shadow-sm">
-                    <div className="mt-1 w-5 h-5 rounded-full bg-purple-500/20 flex items-center justify-center border border-purple-500/30 group-hover/item:bg-purple-500/40 transition-colors">
-                      <div className="w-1.5 h-1.5 rounded-full bg-purple-500" />
+                    <div className="mt-1 w-5 h-5 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/30 group-hover/item:bg-emerald-500/40 transition-colors">
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     </div>
                     <div>
                       <div className="font-bold text-white text-sm uppercase tracking-tight mb-0.5">{item.title}</div>

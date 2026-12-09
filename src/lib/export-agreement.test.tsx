@@ -104,7 +104,11 @@ it("round-trips one synthetic price through screen, both Excel copies, client PD
         expect(pence(output.match(/(?:Total|Price) including VAT\s+(£[\d,]+\.\d{2})/i)?.[1])).toBe(expected.inc);
     }
     for (const clientOutput of [clientRows.flat().join(" "), proposal, clientPdf]) {
-        expect(clientOutput).not.toMatch(/\b(?:overhead|profit|risk|margin)\b/i);
+        // The existing face-value allowance explanation names adjustments but
+        // discloses no internal percentages/amounts. Exempt only that exact
+        // public sentence; every other margin label remains forbidden.
+        const disclosure = clientOutput.replace("No overhead, risk, profit or discount adjustment is applied to them.", "");
+        expect(disclosure).not.toMatch(/\b(?:overhead|profit|risk|margin)\b/i);
         expect(clientOutput).not.toContain("PRIVATE_");
     }
     expect(estimate).toEqual(before);

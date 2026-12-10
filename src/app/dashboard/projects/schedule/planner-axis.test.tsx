@@ -8,6 +8,7 @@ const hooks = vi.hoisted(() => ({
     effects: [] as Array<() => void | (() => void)>,
     mouseDown: new Map<string, (event: MouseEvent) => void>(),
     clicks: new Map<string, () => void>(),
+    durationInputs: new Map<number, Record<string, unknown>>(),
     updates: [] as unknown[],
     write: vi.fn(),
     read: vi.fn(),
@@ -24,11 +25,14 @@ vi.mock("react", async importOriginal => {
         useEffect: (effect: () => void | (() => void)) => { hooks.effects.push(effect); },
         useState: (initial: unknown) => {
             const [value] = original.useState(initial);
-            return [value, (next: unknown) => hooks.updates.push(typeof next === "function" ? next(value) : next)];
+            let latest = value;
+            return [value, (next: unknown) => { latest = typeof next === "function" ? next(latest) : next; hooks.updates.push(latest); }];
         },
     };
 });
 function captureMouseDown(props: unknown, key: unknown) {
+    const input = props as Record<string, unknown>;
+    if (typeof input["data-programme-duration-input"] === "number") hooks.durationInputs.set(input["data-programme-duration-input"], input);
     const button = props as { onClick?: () => void; children?: unknown };
     if (button.onClick && typeof button.children === "string") hooks.clicks.set(button.children.trim(), button.onClick);
     const { className, onMouseDown, "data-planner-resize-target": resizeIndex } = props as {
@@ -89,7 +93,7 @@ function barStyles(html: string) {
 }
 const cleanups: Array<() => void> = [];
 beforeEach(() => {
-    hooks.refs = []; hooks.effects = []; hooks.mouseDown.clear(); hooks.clicks.clear(); hooks.updates = [];
+    hooks.refs = []; hooks.effects = []; hooks.mouseDown.clear(); hooks.clicks.clear(); hooks.durationInputs.clear(); hooks.updates = [];
     hooks.write.mockClear(); hooks.read.mockClear();
     vi.useFakeTimers();
 });
@@ -101,6 +105,35 @@ afterEach(() => {
 });
 
 describe("detailed planner calendar-axis geometry", () => {
+    it("D181 keeps typed 1 then 0 local and applies the complete 10-day duration on blur", () => {
+        const saved = [phase(0, 5), { ...phase(0, 1), dependsOn: [0], lagDays: -4 }];
+        render(saved);
+        const field = hooks.durationInputs.get(0)!;
+        expect(field.onChange).toBeUndefined();
+        const input = { value: "1", valueAsNumber: 1, validity: { badInput: false } } as HTMLInputElement;
+        input.value = "10";
+        Object.defineProperty(input, "valueAsNumber", { value: 10 });
+        expect(hooks.updates.filter(Array.isArray)).toHaveLength(0);
+        (field.onBlur as (event: { currentTarget: HTMLInputElement }) => void)({ currentTarget: input });
+        const updated = hooks.updates.filter((value): value is PlannerPhase[] => Array.isArray(value)).at(-1)!;
+        expect(updated[0].manualDays).toBe(10);
+        expect(updated[1].startOffset).toBe(8);
+        expect(saved[0].manualDays).toBe(5);
+    });
+    it.each(["move", "resize"] as const)("D181 restores every linked stage after %s out and back", type => {
+        const saved = [phase(0, 5), { ...phase(0, 1), dependsOn: [0], lagDays: -4 }];
+        render(saved);
+        const listeners = new Map<string, (event: { clientX: number }) => void>();
+        vi.stubGlobal("document", { addEventListener: (name: string, cb: (event: { clientX: number }) => void) => listeners.set(name, cb),
+            removeEventListener: (name: string) => listeners.delete(name) });
+        for (const effect of hooks.effects) { const cleanup = effect(); if (cleanup) cleanups.push(cleanup); }
+        hooks.refs[0].current = { getBoundingClientRect: () => ({ width: 280 }) };
+        mouseDown({ preventDefault: vi.fn(), stopPropagation: vi.fn(), clientX: 100 } as unknown as MouseEvent, 0, type);
+        listeners.get("mousemove")!({ clientX: 310 });
+        listeners.get("mousemove")!({ clientX: 100 });
+        listeners.get("mouseup")!({ clientX: 100 });
+        expect(hooks.updates.filter(Array.isArray).at(-1)).toEqual(saved);
+    });
     it("D181 sizes the axis and Add phase from the resolved successor dates", () => {
         const phases = [phase(0, 20), { ...phase(0, 5), dependsOn: [0], lagDays: 0 }];
         const html = render(phases);

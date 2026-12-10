@@ -42,8 +42,9 @@ export function resolveProgrammeLinkDates<T extends LinkedProgrammePhase>(
         for (const predecessor of phase.dependsOn ?? []) {
             if (!Number.isInteger(predecessor) || predecessor < 0 || predecessor >= phases.length || !visit(predecessor)) return false;
             const pred = next[predecessor];
-            const days = pred.manualDays ?? pred.calculatedDays;
-            if (!Number.isFinite(days) || days < 0 || days > 3650) return false;
+            const rawDays = pred.manualDays ?? pred.calculatedDays;
+            if (!Number.isFinite(rawDays) || rawDays < 0 || rawDays > 3650) return false;
+            const days = pred.manualDays != null ? Math.ceil(rawDays) : Math.round(rawDays);
             const finish = addJobWorkingDays(iso(base + pred.startOffset * DAY), Math.max(1, Math.ceil(days)), calendar);
             if (!finish) return false;
             let cursor = days === 0 ? finish : nextJobWorkingDayAfter(finish, calendar);

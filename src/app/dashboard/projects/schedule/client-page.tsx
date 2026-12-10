@@ -171,6 +171,7 @@ interface DragState {
     originalValue: number;
     /** The stage as it was when the drag began. */
     originalPhase: Phase;
+    originalPhases: Phase[];
     ownDateOffset: number | null;
     trackWidth: number;
     capturedTotalDays: number;
@@ -607,6 +608,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 ? phase.startOffset
                 : (phase.manualDays ?? phase.calculatedDays),
             originalPhase: phase,
+            originalPhases: phasesRef.current.map(p => ({ ...p, ...(p.dependsOn ? { dependsOn: [...p.dependsOn] } : {}) })),
             ownDateOffset: type === "move" && usesSavedCalendar && "start_date" in phase && typeof phase.start_date === "string"
                 ? plannerPhaseSpan(toInputDate(programmeStart), phase, expectedWorkingPattern, bankHolidayDivision)?.startOffset ?? null : null,
             trackWidth: rect.width,
@@ -622,8 +624,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             const deltaX   = e.clientX - drag.startClientX;
             // No horizontal movement: the stage stays exactly as it was when the drag began, not snapped.
             if (deltaX === 0) {
-                setPhases((prev) => prev[drag.phaseIndex] === drag.originalPhase ? prev
-                    : prev.map((p, i) => i === drag.phaseIndex ? drag.originalPhase : p));
+                setPhases(drag.originalPhases);
                 return;
             }
             const pxPerDay = drag.trackWidth / drag.capturedTotalDays;
@@ -633,8 +634,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 // Move: snap to 7-day (calendar week) grid
                 const ownDateDelta = Math.round(deltaDays / 7) * 7;
                 if (drag.ownDateOffset !== null && ownDateDelta === 0) {
-                    setPhases(prev => prev[drag.phaseIndex] === drag.originalPhase ? prev
-                        : prev.map((p, i) => i === drag.phaseIndex ? drag.originalPhase : p));
+                    setPhases(drag.originalPhases);
                     return;
                 }
                 const snapped = Math.max(0, drag.ownDateOffset !== null ? drag.ownDateOffset + ownDateDelta
@@ -642,7 +642,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 setPhases((prev) => {
                     const patch = { startOffset: snapped,
                         ...("start_date" in prev[drag.phaseIndex] ? { start_date: toInputDate(addDays(programmeStart, snapped)) } : {}) };
-                    const next = editLinkedProgrammePhase(prev, drag.phaseIndex, patch, toInputDate(programmeStart), programmeCalendar);
+                    const next = editLinkedProgrammePhase(drag.originalPhases, drag.phaseIndex, patch, toInputDate(programmeStart), programmeCalendar);
                     if (!next) { toast.error("This move makes an overlap impossible. Previous dates kept."); return prev; }
                     return next;
                 });
@@ -652,7 +652,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 const rawWorking = drag.originalValue + (deltaDays / (7 / dpw));
                 const snappedWorking = Math.max(dpw, Math.round(rawWorking / dpw) * dpw);
                 setPhases((prev) => {
-                    const next = editLinkedProgrammePhase(prev, drag.phaseIndex, { manualDays: snappedWorking }, toInputDate(programmeStart), programmeCalendar);
+                    const next = editLinkedProgrammePhase(drag.originalPhases, drag.phaseIndex, { manualDays: snappedWorking }, toInputDate(programmeStart), programmeCalendar);
                     if (!next) { toast.error("This length makes an overlap impossible. Previous dates kept."); return prev; }
                     return next;
                 });
@@ -668,8 +668,9 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             const currentOffset = phasesRef.current[drag.phaseIndex]?.startOffset;
             if (currentOffset === undefined || currentOffset === drag.originalValue) return;
             const before = phasesRef.current;
+            if (before.some(phase => phase.lagDays !== undefined)) return; // timed drags are already resolved from their starting snapshot
             setPhases(() => {
-                const reconciled = reconcileDependenciesAfterMove(before, drag.phaseIndex, daysPerWeek, toInputDate(programmeStart), programmeCalendar);
+                const reconciled = reconcileDependenciesAfterMove(before, drag.phaseIndex, daysPerWeek);
                 return reconciled.map((p, i) => {
                     if (p.startOffset === before[i].startOffset) return p;
                     return ("start_date" in p
@@ -985,7 +986,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                 {phase.name}: lag / overlap (working days)
                                 <input aria-label={`Stage ${idx + 1}: ${phase.name} lag / overlap in working days`} type="number" min={-365} max={365} step={1}
                                     defaultValue={phase.lagDays ?? 0} key={`${idx}-${phase.lagDays ?? 0}`}
-                                    onBlur={event => handleLag(idx, event.target.value)}
+                                    onBlur={event => { handleLag(idx, event.target.value); event.target.value = String(phases[idx].lagDays ?? 0); }}
+                                    onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
                                     className="mt-1 block min-h-11 w-full rounded border border-slate-600 bg-slate-900 px-3" />
                                 <span className="block text-xs">0: next working day; positive: wait; negative: overlap.</span>
                             </label>
@@ -1171,9 +1173,11 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                                 aria-describedby={durationError?.phase === phase || showDurationWarning
                                                     ? `phase-duration-feedback-${idx}` : undefined}
                                                 className="w-12 h-7 px-1 text-center text-xs border border-slate-700 rounded bg-slate-900/50 text-slate-100 focus:outline-none focus:border-emerald-500/50"
-                                                value={phase.manualDays ?? ""}
-                                                onChange={(e) => handleManualDuration(idx, e.currentTarget)}
-                                                onBlur={() => setDurationError(null)}
+                                                data-programme-duration-input={idx}
+                                                key={`${idx}-${phase.manualDays ?? "calculated"}`}
+                                                defaultValue={phase.manualDays ?? ""}
+                                                onBlur={(e) => handleManualDuration(idx, e.currentTarget)}
+                                                onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
                                                 placeholder={workingDur > 0 ? String(workingDur) : "—"}
                                                 title={calculatedDays === null && phase.manualDays == null && workingDur > 0
                                                     ? "Duration from the saved programme" : undefined}

@@ -89,6 +89,7 @@ import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { BEFORE_PROJECT_NAVIGATION } from "@/lib/project-navigation";
 import { ESTIMATE_LEAVE_WARNING, hasOpenEstimateWork } from "./estimate-navigation";
 import ProgrammeCostsPanel from "./programme-costs-panel";
+import QuoteSenseCheck from "./quote-sense-check";
 import type { ProgrammeCostSource } from "@/lib/programme-costs";
 
 // The full BoQ workspace and its import, take-off and build-up tools are only
@@ -990,6 +991,14 @@ export default function EstimateClient({
                 onToggle={() => store.dispatch({ type: "adjustments/toggle" })}
                 onChange={(patch) => store.dispatch({ type: "adjustments/change", patch })}
                 onSave={() => void saveAdjustmentsWithGate()}
+            />
+
+            <QuoteSenseCheck
+                key={estimate?.id ?? "new-estimate"}
+                estimate={estimate}
+                programme={project.programme_cost_source}
+                clarifications={project.scope_notes?.clarifications_text?.trim() || project.scope_notes?.contract_clarifications}
+                s={s}
             />
 
             {project.programme_cost_source !== undefined && (

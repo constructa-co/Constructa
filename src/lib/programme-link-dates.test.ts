@@ -4,7 +4,7 @@ import { computeProgrammePlan } from "./programme-plan";
 import { ProgrammePhaseSchema } from "./validation/schemas";
 
 const phase = (days: number, dependsOn?: number[], lagDays = 0) => ({
-    name: "Synthetic stage", startOffset: 0, calculatedDays: days, manualDays: null,
+    name: "Synthetic stage", startOffset: 0, calculatedDays: days, manualDays: null as number | null,
     manhours: days * 8, dependsOn, lagDays,
 });
 const weekdays = { version: 1, weekdays: [1, 2, 3, 4, 5] };

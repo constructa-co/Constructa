@@ -7,6 +7,7 @@ const hooks = vi.hoisted(() => ({
     refs: [] as Array<{ current: unknown }>,
     effects: [] as Array<() => void | (() => void)>,
     mouseDown: new Map<string, (event: MouseEvent) => void>(),
+    clicks: new Map<string, () => void>(),
     updates: [] as unknown[],
     write: vi.fn(),
     read: vi.fn(),
@@ -28,6 +29,8 @@ vi.mock("react", async importOriginal => {
     };
 });
 function captureMouseDown(props: unknown, key: unknown) {
+    const button = props as { onClick?: () => void; children?: unknown };
+    if (button.onClick && typeof button.children === "string") hooks.clicks.set(button.children.trim(), button.onClick);
     const { className, onMouseDown, "data-planner-resize-target": resizeIndex } = props as {
         className?: string;
         onMouseDown?: (event: MouseEvent) => void;
@@ -86,7 +89,7 @@ function barStyles(html: string) {
 }
 const cleanups: Array<() => void> = [];
 beforeEach(() => {
-    hooks.refs = []; hooks.effects = []; hooks.mouseDown.clear(); hooks.updates = [];
+    hooks.refs = []; hooks.effects = []; hooks.mouseDown.clear(); hooks.clicks.clear(); hooks.updates = [];
     hooks.write.mockClear(); hooks.read.mockClear();
     vi.useFakeTimers();
 });
@@ -98,6 +101,18 @@ afterEach(() => {
 });
 
 describe("detailed planner calendar-axis geometry", () => {
+    it("D181 sizes the axis and Add phase from the resolved successor dates", () => {
+        const phases = [phase(0, 20), { ...phase(0, 5), dependsOn: [0], lagDays: 0 }];
+        const html = render(phases);
+        const bars = barStyles(html);
+        expect(bars[0]).toEqual({ left: 0, width: 26 / 35 * 100 });
+        expect(bars[1]).toEqual({ left: 80, width: 5 / 35 * 100 });
+        const add = hooks.clicks.get("+ Add Phase");
+        expect(add).toBeTypeOf("function");
+        add!();
+        const updated = hooks.updates.filter((value): value is PlannerPhase[] => Array.isArray(value)).at(-1)!;
+        expect(updated.at(-1)?.startOffset).toBe(35); // Monday after the resolved Friday finish
+    });
     it.each([{ delta: 1, offset: 0, date: "2027-10-19" }, { delta: 7, offset: 372, date: "2027-10-26" }])(
         "moves a saved own-date from its painted calendar position at $delta pixels, not its stale stored offset",
         ({ delta, offset, date }) => {

@@ -297,7 +297,7 @@ export function computeProgrammePlan(
     const programmeStartMs = parseIsoDate(startDate);
 
     // Existing saved proposals retain their dates until links are explicitly edited.
-    const linkTimingSelected = phases.some(phase => Object.hasOwn(asRecord(phase), "lagDays")) || !!pattern.blockedDates?.length;
+    const linkTimingSelected = phases.some(phase => Object.hasOwn(asRecord(phase), "lagDays"));
     const hasLinks = linkTimingSelected && phases.some(phase => Array.isArray(asRecord(phase).dependsOn) && (asRecord(phase).dependsOn as unknown[]).length > 0);
     const linked = hasLinks && typeof startDate === "string"
         ? resolveProgrammeLinkDates(phases as LinkedProgrammePhase[], startDate, calendar) : phases;

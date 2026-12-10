@@ -3,7 +3,6 @@ import type { JobWorkingInterval } from "./job-working-pattern";
 /** Editable programme draft; save path still uses resolveJobWorkingPattern. */
 export interface JobWorkingPatternV2Draft {
     version: 2;
-    blockedDates?: string[];
     timezone: string;
     weekdays: number[];
     intervals: JobWorkingInterval[];

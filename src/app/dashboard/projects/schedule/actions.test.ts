@@ -178,6 +178,16 @@ describe("detailed programme calendar storage", () => {
         vi.clearAllMocks();
     });
 
+    it("D181 persists lag in phase JSON without adding any working-pattern key", async () => {
+        const db = arrangeProgramme({ programme_working_pattern: SIX_DAYS });
+        const phases = [{ ...DETAILED_PHASES[0], calculatedDays: 5 },
+            { ...DETAILED_PHASES[0], name: "Follow-on", startOffset: 0, dependsOn: [0], lagDays: -1 }];
+        await saveProgrammePhasesAction(PROJECT_ID, phases, SIX_DAYS, "2026-10-16");
+        expect(db.updates[0].values.programme_phases).toEqual(phases);
+        expect(db.updates[0].values).not.toHaveProperty("programme_working_pattern");
+        expect(db.tables.projects[0].programme_working_pattern).toEqual(SIX_DAYS);
+    });
+
     it("saves and regenerates on the stored custom calendar, comparing weekday sets rather than their order", async () => {
         const db = arrangeProgramme({ programme_working_pattern: SIX_DAYS });
         const next = [{ ...DETAILED_PHASES[0], manualDays: 3 }];

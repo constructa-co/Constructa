@@ -89,3 +89,14 @@ export function editProgrammeLag<T extends LinkedProgrammePhase>(
         ? { ...phase, lagDays, startOffset: 0, ...(phase.start_date != null ? { start_date: startDate } : {}) } : phase);
     return resolveProgrammeLinkDates(next, startDate, calendar);
 }
+
+/** Duration and drag edits must not leave an existing overlap impossible. */
+export function editLinkedProgrammePhase<T extends LinkedProgrammePhase>(
+    phases: readonly T[], index: number, patch: Partial<T>, startDate: string, calendar?: unknown,
+): T[] | null {
+    if (!phases[index]) return null;
+    const next = phases.map((phase, i) => i === index ? { ...phase, ...patch } : phase);
+    // Legacy edits retain their existing reconciliation path until link timing is selected.
+    return phases.some(phase => phase.lagDays !== undefined)
+        ? resolveProgrammeLinkDates(next, startDate, calendar) : next;
+}

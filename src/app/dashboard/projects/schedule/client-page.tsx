@@ -45,7 +45,7 @@ import {
     reconcileDependenciesAfterMove,
     wouldCreateCircularDependency,
 } from "@/lib/programme-phase-dependencies";
-import { editProgrammeLag, resolveProgrammeLinkDates } from "@/lib/programme-link-dates";
+import { editLinkedProgrammePhase, editProgrammeLag, resolveProgrammeLinkDates } from "@/lib/programme-link-dates";
 import { formatWorkingDuration } from "@/lib/programme-plan";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -503,11 +503,20 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     // ── Computed values ───────────────────────────────────────────────────
     const gridStart = axisMonday(programmeStart);
     const axisLead = jobCalendarOffset(toInputDate(gridStart), toInputDate(programmeStart)) ?? 0;
-    const phaseSpan = (phase: Phase) => (usesSavedCalendar ? plannerPhaseSpan(toInputDate(programmeStart), phase, workingPattern, bankHolidayDivision) : null)
+    const displayPlan = plannerDisplayPlan(toInputDate(programmeStart), phases, daysPerWeek, workingPattern, bankHolidayDivision);
+    const hasLinkTiming = phases.some(phase => phase.lagDays !== undefined);
+    const resolvedStage = (phase: Phase) => hasLinkTiming ? displayPlan?.stages[phases.indexOf(phase)] : undefined;
+    const phaseSpan = (phase: Phase) => {
+        const stage = resolvedStage(phase);
+        const offset = stage ? jobCalendarOffset(toInputDate(programmeStart), stage.start_date) : null;
+        if (stage && offset !== null) return { startOffset: offset, calendarDays: stage.span_days };
+        return (usesSavedCalendar ? plannerPhaseSpan(toInputDate(programmeStart), phase, workingPattern, bankHolidayDivision) : null)
         ?? { startOffset: phase.startOffset, calendarDays: toCalendarDays(phase.manualDays ?? phase.calculatedDays, daysPerWeek) };
+    };
     const nextOffset = (phase: Phase) => {
         const plan = plannerDisplayPlan(toInputDate(programmeStart), [{ ...phase, dependsOn: [] }], daysPerWeek, workingPattern, bankHolidayDivision);
-        const next = plan && nextJobWorkingDayAfter(plan.end_date, programmeCalendar ?? workingPattern);
+        const endDate = resolvedStage(phase)?.end_date ?? plan?.end_date;
+        const next = endDate && nextJobWorkingDayAfter(endDate, programmeCalendar ?? workingPattern);
         return next ? jobCalendarOffset(toInputDate(programmeStart), next) ?? 0
             : phase.startOffset + toCalendarDays(phase.manualDays ?? phase.calculatedDays, daysPerWeek);
     };
@@ -531,7 +540,6 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         totalManhours > 0 && productiveHoursPerDay > 0
             ? Math.round(totalManhours / productiveHoursPerDay)
             : 0;
-    const displayPlan = plannerDisplayPlan(toInputDate(programmeStart), phases, daysPerWeek, workingPattern, bankHolidayDivision);
     const reviewStages = plannerReviewStageIndexes(phases);
     // Stage offsets are relative to the plan's first activity, not the weekly axis.
     const planAxisOffset = displayPlan
@@ -632,10 +640,11 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 const snapped = Math.max(0, drag.ownDateOffset !== null ? drag.ownDateOffset + ownDateDelta
                     : Math.round((drag.originalValue + deltaDays) / 7) * 7);
                 setPhases((prev) => {
-                    const u = [...prev];
-                    u[drag.phaseIndex] = { ...u[drag.phaseIndex], startOffset: snapped,
-                        ...("start_date" in u[drag.phaseIndex] ? { start_date: toInputDate(addDays(programmeStart, snapped)) } : {}) };
-                    return u;
+                    const patch = { startOffset: snapped,
+                        ...("start_date" in prev[drag.phaseIndex] ? { start_date: toInputDate(addDays(programmeStart, snapped)) } : {}) };
+                    const next = editLinkedProgrammePhase(prev, drag.phaseIndex, patch, toInputDate(programmeStart), programmeCalendar);
+                    if (!next) { toast.error("This move makes an overlap impossible. Previous dates kept."); return prev; }
+                    return next;
                 });
             } else {
                 // Resize: snap to 1 working-week increments
@@ -643,9 +652,9 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 const rawWorking = drag.originalValue + (deltaDays / (7 / dpw));
                 const snappedWorking = Math.max(dpw, Math.round(rawWorking / dpw) * dpw);
                 setPhases((prev) => {
-                    const u = [...prev];
-                    u[drag.phaseIndex] = { ...u[drag.phaseIndex], manualDays: snappedWorking };
-                    return u;
+                    const next = editLinkedProgrammePhase(prev, drag.phaseIndex, { manualDays: snappedWorking }, toInputDate(programmeStart), programmeCalendar);
+                    if (!next) { toast.error("This length makes an overlap impossible. Previous dates kept."); return prev; }
+                    return next;
                 });
             }
         };
@@ -676,7 +685,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             document.removeEventListener("mousemove", onMouseMove);
             document.removeEventListener("mouseup", onMouseUp);
         };
-    }, [daysPerWeek, programmeStart]);
+    }, [daysPerWeek, programmeStart, programmeCalendar]);
 
     // ── Phase mutations ───────────────────────────────────────────────────
     const updatePhaseName = (idx: number, name: string) =>
@@ -695,7 +704,9 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             return;
         }
         setDurationError(null);
-        setPhases((prev) => { const u = [...prev]; u[idx] = { ...u[idx], manualDays: days }; return u; });
+        const next = editLinkedProgrammePhase(phases, idx, { manualDays: days }, toInputDate(programmeStart), programmeCalendar);
+        if (!next) { input.value = String(phases[idx].manualDays ?? phases[idx].calculatedDays); setDurationError({ phase: phases[idx], message: "This length makes an overlap impossible. Previous dates kept." }); return; }
+        setPhases(next);
     };
 
     const handleSetDependency = (idx: number, val: string) => {
@@ -706,7 +717,9 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         }
         setPhases((prev) => {
             const u = [...prev];
-            u[idx] = { ...u[idx], dependsOn: depIdx >= 0 ? [depIdx] : [], lagDays: prev[idx].lagDays ?? 0 };
+            u[idx] = { ...u[idx], dependsOn: depIdx >= 0 ? [depIdx] : [] };
+            if (depIdx < 0) { delete u[idx].lagDays; return u; }
+            u[idx] = { ...u[idx], lagDays: prev[idx].lagDays ?? 0 };
             if (depIdx >= 0) {
                 u[idx] = { ...u[idx], startOffset: 0, ...("start_date" in u[idx] ? { start_date: toInputDate(programmeStart) } : {}) };
                 const resolved = resolveProgrammeLinkDates(u, toInputDate(programmeStart), programmeCalendar);
@@ -966,6 +979,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             )}
 
                     <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Dependency working-day lag">
+                        {phases.some(phase => (phase.dependsOn?.length ?? 0) > 0) && <p className="text-xs text-slate-400 sm:col-span-2">Changing link timing can move dependent stages. Check all dates before saving to your proposal.</p>}
                         {phases.map((phase, idx) => (phase.dependsOn?.length ?? 0) > 0 && (
                             <label key={idx} className="min-w-0 text-sm text-slate-300">
                                 {phase.name}: lag / overlap (working days)

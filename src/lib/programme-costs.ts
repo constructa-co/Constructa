@@ -667,6 +667,40 @@ export function computeProgrammeCosts(source: ProgrammeCostSource, rawInputs: un
     };
 }
 
+export interface GangFloorWithoutHours {
+    /** Stages with no priced labour hours and no typed figure, on a shift the minimum gang charges. */
+    stageNames: string[];
+    /** The charged shifts those stages work, and what the minimum gang adds on them. */
+    shiftCount: number;
+    upliftPence: number;
+}
+
+/**
+ * Where the minimum paid gang may charge labour a second time. A stage with no
+ * priced labour hours counts nobody as already costed, although a one-price
+ * line may well include its labour. A typed figure, including 0, is the
+ * contractor's answer. For a warning only: nothing here changes the price.
+ */
+export function gangFloorWithoutLabourHours(
+    { stages, inputs, result }: Extract<ProgrammeCostOutcome, { ok: true }>,
+): GangFloorWithoutHours | null {
+    const unknown = new Set(stages
+        .filter((stage) => !(stage.manhours > 0) && inputs.stages[stage.index]?.costedOperatives === null)
+        .map((stage) => stage.index));
+    const uplifts = new Map(result.gangFloors
+        .flatMap((floor) => floor.windows)
+        .filter((window) => window.upliftPence > 0)
+        .map((window) => [`${window.date}|${window.shift}`, window.upliftPence]));
+    const affected = result.windows.filter((window) => uplifts.has(`${window.date}|${window.shift}`) && window.stages.some((index) => unknown.has(index)));
+    if (affected.length === 0) return null;
+    const involved = new Set(affected.flatMap((window) => window.stages).filter((index) => unknown.has(index)));
+    return {
+        stageNames: stages.filter((stage) => involved.has(stage.index)).map((stage) => stage.name),
+        shiftCount: affected.length,
+        upliftPence: affected.reduce((sum, window) => sum + (uplifts.get(`${window.date}|${window.shift}`) ?? 0), 0),
+    };
+}
+
 // ── What is already on the estimate ──────────────────────────────────────────
 
 const NOTE_TAG = "constructaProgrammeCost";

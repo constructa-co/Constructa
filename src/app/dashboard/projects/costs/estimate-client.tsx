@@ -88,7 +88,7 @@ import { buildPricingReviewContext, prepareReviewedPriceDraft, pricingWorkFromSa
 import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { BEFORE_PROJECT_NAVIGATION } from "@/lib/project-navigation";
 import { ESTIMATE_LEAVE_WARNING, hasOpenEstimateWork } from "./estimate-navigation";
-import ProgrammeCostsPanel from "./programme-costs-panel";
+import ProgrammeCostsPanel, { type ProgrammeCostsPanelProps } from "./programme-costs-panel";
 import type { ProgrammeCostSource } from "@/lib/programme-costs";
 
 // The full BoQ workspace and its import, take-off and build-up tools are only
@@ -127,6 +127,8 @@ interface Props {
     /** Default to the real server actions; replaced only by tests and evidence capture. */
     server?: EstimatingServer;
     loadAdvancedData?: LoadAdvancedData;
+    /** Defaults to the real server action; replaced only by the offline browser fixture. */
+    applyProgrammeCosts?: ProgrammeCostsPanelProps["apply"];
     /** Test seam only. The page uses the real request path when the server says it is switched on. */
     pricingGenerator?: PricingConversationGenerator;
     /** Set by the server from its approved activation point (A055). Off until a feature is approved. */
@@ -152,6 +154,7 @@ export default function EstimateClient({
     defaultTabId,
     server = REAL_SERVER,
     loadAdvancedData = loadAdvancedEstimatingDataAction,
+    applyProgrammeCosts,
     pricingGenerator,
     pricingAssistantEnabled = false,
     pricingAssistantOffReason = null,
@@ -998,6 +1001,7 @@ export default function EstimateClient({
                     estimate={estimate}
                     lines={lines}
                     programme={project.programme_cost_source}
+                    apply={applyProgrammeCosts}
                     s={s}
                     blockedReason={project.payment_lock_reason
                         ?? (hasOpenWork || state.advancedOpen ? "Save or cancel your open estimate work (including Advanced estimating) before applying programme costs." : null)}

@@ -15,6 +15,7 @@ import {
     alignStageInputs,
     computeProgrammeCosts,
     derivedCostedOperatives,
+    gangFloorWithoutLabourHours,
     hireClientDescription,
     hireTransportClientDescription,
     hireUnitLabel,
@@ -702,6 +703,7 @@ function ProgrammeCostsReview({ priced, plan, s }: {
         );
     }
     const { result } = priced;
+    const unpricedLabour = gangFloorWithoutLabourHours(priced);
     return (
         <div className="space-y-3" data-programme-costs-review>
             <h3 className={`text-base font-semibold ${s.heading}`}>Preliminaries these settings give</h3>
@@ -744,6 +746,13 @@ function ProgrammeCostsReview({ priced, plan, s }: {
                     <p className={s.body}>Total before VAT now: <strong>{formatGBP(poundsFromPence(plan.beforePence))}</strong></p>
                     <p className={s.body}>After applying: <strong>{formatGBP(poundsFromPence(plan.afterPence))}</strong> ({plan.changePence >= 0 ? "+" : "−"}{formatGBP(poundsFromPence(Math.abs(plan.changePence)))})</p>
                     <p className={s.muted}>Adds Preliminaries lines. Your other lines are kept.</p>
+                    {unpricedLabour && (
+                        <p className={s.errorText} data-programme-costs-unpriced-labour>
+                            Check you are not charging labour twice. No labour hours are priced for {unpricedLabour.stageNames.join(", ")}, so the minimum paid gang
+                            counts nobody as already costed there. It adds {formatGBP(poundsFromPence(unpricedLabour.upliftPence))} over {unpricedLabour.shiftCount} {unpricedLabour.shiftCount === 1 ? "shift" : "shifts"}.
+                            Under Stages and shifts, enter Operatives already costed: the number your price lines already pay for, or 0 if none.
+                        </p>
+                    )}
                     {plan.prelimsBasisChange === "pct_to_lines" && (
                         <p className={s.errorText} data-programme-costs-prelims-switch>
                             Your preliminaries percentage ({formatGBP(poundsFromPence(plan.prelimsPctPenceDropped))} now) stops applying once Preliminaries are priced as lines. Add any other preliminaries as lines too.

@@ -4,6 +4,7 @@ import {
     alignStageInputs,
     computeProgrammeCosts,
     gangFloorUplift,
+    gangFloorWithoutLabourHours,
     hireCost,
     parseProgrammeCostInputs,
     planProgrammeCostApplication,
@@ -421,5 +422,39 @@ describe("D122 compatibility with lines applied by D121", () => {
         if (!withCrews.ok) throw new Error(withCrews.errors.join());
         expect(withCrews.result.lines).toEqual(base.lines);
         expect(withCrews.result.signature).toBe(base.signature);
+    });
+});
+
+describe("minimum gang where no labour hours are priced", () => {
+    const noDrainageHours: ProgrammeCostSource = {
+        ...SOURCE,
+        programme_phases: [
+            { name: "Groundworks", calculatedDays: 5, manualDays: null, manhours: 40, startOffset: 0 },
+            { name: "Drainage", calculatedDays: 5, manualDays: null, manhours: 0, startOffset: 2 },
+        ],
+    };
+    const warning = (minimumPaidGang: number, drainageCosted: number | null = null, source = noDrainageHours) => {
+        const outcome = computeProgrammeCosts(source, inputs({
+            stages: [DAY_ONLY[0], { ...DAY_ONLY[1], costedOperatives: drainageCosted }],
+            gangFloors: [{ shift: "day", minimumPaidGang, operativeDayRatePence: 20_000 }],
+        }));
+        if (!outcome.ok) throw new Error(outcome.errors.join("; "));
+        return gangFloorWithoutLabourHours(outcome);
+    };
+
+    it("names the stage and what is added on the charged shifts it works", () => {
+        // 3–5 March add 2 operatives (Groundworks pays for 1); 8–9 March add 3.
+        expect(warning(3)).toEqual({ stageNames: ["Drainage"], shiftCount: 5, upliftPence: 240_000 });
+        // Groundworks already covers a gang of 1 on the overlap days, so only 8–9 March are charged.
+        expect(warning(1)).toEqual({ stageNames: ["Drainage"], shiftCount: 2, upliftPence: 40_000 });
+    });
+
+    it("says nothing once the contractor has typed a figure, even zero", () => {
+        expect(warning(3, 0)).toBeNull();
+        expect(warning(3, 1)).toBeNull();
+    });
+
+    it("says nothing when every stage has hours", () => {
+        expect(warning(3, null, SOURCE)).toBeNull();
     });
 });

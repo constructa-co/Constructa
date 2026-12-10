@@ -45,6 +45,7 @@ import {
     reconcileDependenciesAfterMove,
     wouldCreateCircularDependency,
 } from "@/lib/programme-phase-dependencies";
+import { editProgrammeLag, resolveProgrammeLinkDates } from "@/lib/programme-link-dates";
 import { formatWorkingDuration } from "@/lib/programme-plan";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -505,7 +506,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     const phaseSpan = (phase: Phase) => (usesSavedCalendar ? plannerPhaseSpan(toInputDate(programmeStart), phase, workingPattern, bankHolidayDivision) : null)
         ?? { startOffset: phase.startOffset, calendarDays: toCalendarDays(phase.manualDays ?? phase.calculatedDays, daysPerWeek) };
     const nextOffset = (phase: Phase) => {
-        const plan = plannerDisplayPlan(toInputDate(programmeStart), [phase], daysPerWeek, workingPattern, bankHolidayDivision);
+        const plan = plannerDisplayPlan(toInputDate(programmeStart), [{ ...phase, dependsOn: [] }], daysPerWeek, workingPattern, bankHolidayDivision);
         const next = plan && nextJobWorkingDayAfter(plan.end_date, programmeCalendar ?? workingPattern);
         return next ? jobCalendarOffset(toInputDate(programmeStart), next) ?? 0
             : phase.startOffset + toCalendarDays(phase.manualDays ?? phase.calculatedDays, daysPerWeek);
@@ -705,25 +706,29 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         }
         setPhases((prev) => {
             const u = [...prev];
-            u[idx] = { ...u[idx], dependsOn: depIdx >= 0 ? [depIdx] : [] };
+            u[idx] = { ...u[idx], dependsOn: depIdx >= 0 ? [depIdx] : [], lagDays: prev[idx].lagDays ?? 0 };
             if (depIdx >= 0) {
                 u[idx] = { ...u[idx], startOffset: 0, ...("start_date" in u[idx] ? { start_date: toInputDate(programmeStart) } : {}) };
-                return reconcileDependenciesAfterMove(u, idx, daysPerWeek, toInputDate(programmeStart), programmeCalendar);
+                const resolved = resolveProgrammeLinkDates(u, toInputDate(programmeStart), programmeCalendar);
+                if (!resolved) { toast.error("This link cannot fit the working calendar. Previous dates kept."); return prev; }
+                return resolved;
             }
             return u;
         });
     };
 
     const handleLag = (idx: number, value: string) => {
+        if (!value.trim()) return;
         const lagDays = Number(value);
+        if (lagDays === (phases[idx].lagDays ?? 0)) return;
         if (!Number.isInteger(lagDays) || Math.abs(lagDays) > 365) {
             toast.error("Enter whole working days from −365 to 365; negative days overlap.");
             return;
         }
         setPhases(prev => {
-            const next = prev.map((phase, index) => index === idx
-                ? { ...phase, lagDays, startOffset: 0, ...("start_date" in phase ? { start_date: toInputDate(programmeStart) } : {}) } : phase);
-            return reconcileDependenciesAfterMove(next, idx, daysPerWeek, toInputDate(programmeStart), programmeCalendar);
+            const resolved = editProgrammeLag(prev, idx, value, toInputDate(programmeStart), programmeCalendar);
+            if (!resolved) { toast.error("This lag or overlap cannot fit the working calendar. Previous dates kept."); return prev; }
+            return resolved;
         });
     };
 
@@ -960,11 +965,11 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 </div>
             )}
 
-                    <div className="grid gap-3 sm:grid-cols-2" aria-label="Dependency working-day lag">
+                    <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Dependency working-day lag">
                         {phases.map((phase, idx) => (phase.dependsOn?.length ?? 0) > 0 && (
                             <label key={idx} className="min-w-0 text-sm text-slate-300">
                                 {phase.name}: lag / overlap (working days)
-                                <input aria-label={`${phase.name} lag / overlap in working days`} type="number" min={-365} max={365} step={1}
+                                <input aria-label={`Stage ${idx + 1}: ${phase.name} lag / overlap in working days`} type="number" min={-365} max={365} step={1}
                                     defaultValue={phase.lagDays ?? 0} key={`${idx}-${phase.lagDays ?? 0}`}
                                     onBlur={event => handleLag(idx, event.target.value)}
                                     className="mt-1 block min-h-11 w-full rounded border border-slate-600 bg-slate-900 px-3" />

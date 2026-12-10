@@ -11,15 +11,16 @@ export interface LinkedProgrammePhase {
     manualDays: number | null;
     dependsOn?: number[];
     lagDays?: number;
-    start_date?: string;
+    start_date?: string | null;
 }
 
 /** Resolve all predecessors before successors; fail closed on cycles, invalid links or impossible dates. */
 export function resolveProgrammeLinkDates<T extends LinkedProgrammePhase>(
     phases: readonly T[], startDate: string, calendar?: unknown,
 ): T[] | null {
-    const base = parseIsoDate(startDate);
-    if (base === null || phases.length > 200) return null;
+    const parsedBase = parseIsoDate(startDate);
+    if (parsedBase === null || phases.length > 200) return null;
+    const base: number = parsedBase;
     const next = phases.map(phase => ({ ...phase }));
     const state = new Uint8Array(phases.length);
     function visit(index: number): boolean {
@@ -29,21 +30,23 @@ export function resolveProgrammeLinkDates<T extends LinkedProgrammePhase>(
         const phase = next[index];
         const lag = phase.lagDays ?? 0;
         if (!Number.isInteger(lag) || Math.abs(lag) > 365) return false;
-        if (!Number.isInteger(phase.startOffset) || phase.startOffset < 0 || phase.startOffset > 3650) return false;
-        let earliest = base + phase.startOffset * DAY;
-        if (phase.start_date !== undefined) {
+        const rawOffset = phase.startOffset ?? 0;
+        if (!Number.isInteger(rawOffset) || rawOffset < 0 || rawOffset > 3650) return false;
+        let earliest = base + rawOffset * DAY;
+        if (phase.start_date != null) {
             const own = parseIsoDate(phase.start_date);
             if (own === null) return false;
             earliest = own;
         }
+        if (phase.dependsOn !== undefined && !Array.isArray(phase.dependsOn)) return false;
         for (const predecessor of phase.dependsOn ?? []) {
             if (!Number.isInteger(predecessor) || predecessor < 0 || predecessor >= phases.length || !visit(predecessor)) return false;
             const pred = next[predecessor];
             const days = pred.manualDays ?? pred.calculatedDays;
-            if (!Number.isInteger(days) || days < 1 || days > 3650) return false;
-            const finish = addJobWorkingDays(iso(base + pred.startOffset * DAY), days, calendar);
+            if (!Number.isFinite(days) || days < 0 || days > 3650) return false;
+            const finish = addJobWorkingDays(iso(base + pred.startOffset * DAY), Math.max(1, Math.ceil(days)), calendar);
             if (!finish) return false;
-            let cursor = nextJobWorkingDayAfter(finish, calendar);
+            let cursor = days === 0 ? finish : nextJobWorkingDayAfter(finish, calendar);
             if (!cursor) return false;
             if (lag >= 0) {
                 for (let step = 0; step < lag && cursor; step++) cursor = nextJobWorkingDayAfter(cursor, calendar);
@@ -71,4 +74,18 @@ export function resolveProgrammeLinkDates<T extends LinkedProgrammePhase>(
     }
     for (let index = 0; index < phases.length; index++) if (!visit(index)) return null;
     return next;
+}
+
+/** A blank/unchanged blur is not an instruction to move or save a stage. */
+export function editProgrammeLag<T extends LinkedProgrammePhase>(
+    phases: readonly T[], index: number, text: string, startDate: string, calendar?: unknown,
+): T[] | null {
+    if (!phases[index]) return null;
+    if (!text.trim()) return [...phases];
+    const lagDays = Number(text);
+    if (!Number.isInteger(lagDays) || Math.abs(lagDays) > 365) return null;
+    if (lagDays === (phases[index].lagDays ?? 0)) return [...phases];
+    const next = phases.map((phase, i) => i === index
+        ? { ...phase, lagDays, startOffset: 0, ...(phase.start_date != null ? { start_date: startDate } : {}) } : phase);
+    return resolveProgrammeLinkDates(next, startDate, calendar);
 }

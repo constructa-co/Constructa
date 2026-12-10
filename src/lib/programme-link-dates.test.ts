@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { resolveProgrammeLinkDates } from "./programme-link-dates";
+import { editProgrammeLag, resolveProgrammeLinkDates } from "./programme-link-dates";
 import { computeProgrammePlan } from "./programme-plan";
 import { addJobWorkingDays, countJobWorkingDays, resolveJobWorkingPattern } from "./job-working-pattern";
-import { workingPatternsEquivalent } from "./working-pattern-canonical";
+import { canonicalWorkingPatternComparable, workingPatternsEquivalent } from "./working-pattern-canonical";
 import { ProgrammePhaseSchema } from "./validation/schemas";
 
 const phase = (days: number, dependsOn?: number[], lagDays = 0) => ({
@@ -47,9 +47,27 @@ describe("A5 calendar-aware finish-to-start links", () => {
         expect(plan.stages[1].working_days).toBe(260);
         expect(plan.end_date > "2027-12-01").toBe(true);
     });
+    it("does not move a deliberately later stage on blank or unchanged keyboard blur", () => {
+        const phases = [phase(1), { ...phase(1, [0]), startOffset: 14 }];
+        expect(editProgrammeLag(phases, 1, "", "2027-01-04", weekdays)).toEqual(phases);
+        expect(editProgrammeLag(phases, 1, "0", "2027-01-04", weekdays)).toEqual(phases);
+        expect(editProgrammeLag(phases, 1, "-2", "2027-01-04", weekdays)).toBeNull();
+        expect(phases[1].startOffset).toBe(14);
+    });
+    it("handles zero-length and legacy null-own-date phases without throwing", () => {
+        const phases = [{ ...phase(0), start_date: null }, phase(1, [0])];
+        expect(resolveProgrammeLinkDates(phases, "2027-01-04", weekdays)![1].startOffset).toBe(0);
+        expect(resolveProgrammeLinkDates([{ ...phase(1), dependsOn: "bad" as unknown as number[] }], "2027-01-04", weekdays)).toBeNull();
+    });
     it("uses Saturday in a six-day pattern", () => {
         const plan = computeProgrammePlan("2027-01-08", [phase(1), phase(1, [0])], { version: 1, weekdays: [1, 2, 3, 4, 5, 6] })!;
         expect(plan.stages[1].start_date).toBe("2027-01-09");
+    });
+    it("leaves legacy saved link dates unchanged until timing is explicitly selected", () => {
+        const legacy = [{ ...phase(5), lagDays: undefined }, { ...phase(1, [0]), lagDays: undefined }];
+        const saved = JSON.parse(JSON.stringify(legacy));
+        const plan = computeProgrammePlan("2027-01-04", saved, weekdays)!;
+        expect(plan.stages[1].start_date).toBe("2027-01-04");
     });
     it("preserves lag through the real save parser and JSON round trip", () => {
         expect(ProgrammePhaseSchema.parse(JSON.parse(JSON.stringify(phase(2, [0], -1)))).lagDays).toBe(-1);
@@ -79,6 +97,20 @@ describe("A5 entered blocked dates", () => {
             intervals: [{ weekday: 1, startMinute: 1320, endMinute: 360 }],
             standardMinutesPerDay: 480, productivityPct: 100, blockedDates: ["2027-01-05"] };
         expect(addJobWorkingDays("2027-01-04", 1, night)).toBe("2027-01-12");
+    });
+    it("does not count spill from a shift whose start date is blocked", () => {
+        const night = { version: 2, timezone: "Europe/London", weekdays: [1, 2],
+            intervals: [{ weekday: 1, startMinute: 1320, endMinute: 360 }],
+            standardMinutesPerDay: 480, productivityPct: 100, blockedDates: ["2027-01-04"] };
+        expect(addJobWorkingDays("2027-01-04", 1, night)).toBe("2027-01-12");
+    });
+    it("allows a long entered closure on a local-hours calendar", () => {
+        const blockedDates = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2027, 0, 4 + i)).toISOString().slice(0, 10));
+        const pattern = { version: 2, timezone: "Europe/London", weekdays: [1, 2, 3, 4, 5],
+            intervals: [1, 2, 3, 4, 5].map(weekday => ({ weekday, startMinute: 480, endMinute: 960 })),
+            standardMinutesPerDay: 480, productivityPct: 100, blockedDates };
+        expect(addJobWorkingDays("2027-01-04", 1, pattern)).toBe("2027-02-15");
+        expect(() => canonicalWorkingPatternComparable({ ...weekdays, blockedDates: 4 })).not.toThrow();
     });
     it("schedules a domestic six-week and Shoreline-shaped many-stage synthetic case without money edits", () => {
         for (const phases of [Array.from({ length: 6 }, (_, i) => phase(5, i ? [i - 1] : [])),

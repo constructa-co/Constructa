@@ -49,6 +49,17 @@ describe("saveSimpleProgrammeAction", () => {
         expect(await saveSimpleProgrammeAction(PROJECT_ID, { ...input, expectedWorkingPattern: pattern })).toMatchObject({ success: true });
     });
 
+    it("A5 saves blocked dates through the actual server parser and confirms the changed finish", async () => {
+        const pattern = { version: 1 as const, weekdays: [1, 2, 3, 4, 5], blockedDates: ["2026-10-13"] };
+        const db = setup({ programme_working_pattern: null });
+        const input = { startDate: MONDAY, workingPattern: pattern, expectedWorkingPattern: null,
+            stages: [{ name: "Works", workingDays: 2, unit: "days" as const, source: null }] };
+        expect(await saveSimpleProgrammeAction(PROJECT_ID, input)).toMatchObject({ success: true });
+        const saved = db.tables.projects[0];
+        expect(saved.programme_working_pattern).toEqual(pattern);
+        expect(computeDisplayProgramme(MONDAY, saved.programme_phases as unknown[], pattern)?.end_date).toBe("2026-10-14");
+    });
+
     describe("a save bound to the programme it was worked out from, with the working pattern unchanged", () => {
         const T1 = "2026-11-14T09:00:00+00:00";
         const T2 = "2026-11-14T10:00:00+00:00";

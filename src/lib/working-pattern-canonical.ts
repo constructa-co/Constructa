@@ -5,13 +5,18 @@ function sortNumbers(values: number[]) {
     return [...values].sort((a, b) => a - b);
 }
 
+function comparableBlockedDates(value: unknown): unknown {
+    return Array.isArray(value) && value.every(date => typeof date === "string")
+        ? [...new Set(value)].sort() : value ?? [];
+}
+
 function normalizeDraft(value: unknown): unknown {
     if (value == null) return null;
     if (isWorkingPatternV2Draft(value)) {
         const draft = value as JobWorkingPatternV2Draft;
         return {
             version: 2,
-            blockedDates: [...(draft.blockedDates ?? [])].sort(),
+            blockedDates: comparableBlockedDates(draft.blockedDates),
             timezone: draft.timezone.trim(),
             weekdays: sortNumbers(draft.weekdays),
             standardMinutesPerDay: draft.standardMinutesPerDay,
@@ -27,7 +32,7 @@ function normalizeDraft(value: unknown): unknown {
         const row = value as { weekdays?: unknown; blockedDates?: string[] };
         return {
             version: 1,
-            blockedDates: [...(row.blockedDates ?? [])].sort(),
+            blockedDates: comparableBlockedDates(row.blockedDates),
             weekdays: sortNumbers(Array.isArray(row.weekdays) ? row.weekdays.filter(d => Number.isInteger(d)) as number[] : []),
         };
     }

@@ -638,7 +638,7 @@ function ProgrammeEditor({
                                         if (isWorkingPatternV2Draft(draft.workingPattern)) {
                                             store.dispatch({ type: "field/change", patch: { workingPattern: { ...draft.workingPattern, weekdays } } });
                                         } else {
-                                            store.dispatch({ type: "field/change", patch: { workingPattern: { version: 1, weekdays, blockedDates: resolveJobWorkingPattern(draft.workingPattern)?.blockedDates } } });
+                                            store.dispatch({ type: "field/change", patch: { workingPattern: { version: 1, weekdays, blockedDates: draft.workingPattern?.blockedDates } } });
                                         }
                                     }} />
                                 {day === 6 ? "Work on Saturdays" : "Work on Sundays"}
@@ -648,7 +648,7 @@ function ProgrammeEditor({
                             Blocked dates — no work, including overnight spill (YYYY-MM-DD, comma separated)
                             <input id="programme-blocked-dates" type="text"
                                 defaultValue={resolveJobWorkingPattern(draft.workingPattern)?.blockedDates?.join(", ") ?? ""}
-                                onBlur={event => {
+                                onChange={event => {
                                     const blockedDates = event.target.value.split(/[,\s]+/).filter(Boolean);
                                     const current = draft.workingPattern ?? { version: 1 as const, weekdays: [1, 2, 3, 4, 5] };
                                     store.dispatch({ type: "field/change", patch: { workingPattern: { ...current, blockedDates } } });
@@ -661,7 +661,7 @@ function ProgrammeEditor({
                                 onChange={event => {
                                     if (event.target.checked) {
                                         store.dispatch({ type: "field/change", patch: {
-                                            workingPattern: { ...createWorkingPatternV2Draft(draftWeekdays(draft.workingPattern)), blockedDates: [...(resolveJobWorkingPattern(draft.workingPattern)?.blockedDates ?? [])] },
+                                            workingPattern: { ...createWorkingPatternV2Draft(draftWeekdays(draft.workingPattern)), blockedDates: [...(draft.workingPattern?.blockedDates ?? [])] },
                                         } });
                                     } else if (isWorkingPatternV2Draft(draft.workingPattern)) {
                                         store.dispatch({ type: "field/change", patch: {

@@ -80,7 +80,7 @@ export function plannerPhaseSpan(
     workingPattern: unknown,
     bankHolidayDivision?: UkBankHolidayDivision | null,
 ): { startOffset: number; calendarDays: number } | null {
-    const stage = computeProgrammePlan(startDate, [phase], workingPattern, bankHolidayDivision)?.stages[0];
+    const stage = computeProgrammePlan(startDate, [{ ...phase, dependsOn: [] }], workingPattern, bankHolidayDivision)?.stages[0];
     const offset = stage ? jobCalendarOffset(startDate, stage.start_date) : null;
     return stage && offset !== null ? { startOffset: offset, calendarDays: stage.span_days } : null;
 }

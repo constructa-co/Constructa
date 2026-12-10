@@ -315,7 +315,7 @@ function openLocalIntervalElapsed(
 }
 
 function dayMinutesCacheKey(iso: string, pattern: JobWorkingPatternV2): string {
-    return `${pattern.timezone}|${pattern.productivityPct}|${JSON.stringify(pattern.intervals)}|${iso}`;
+    return `${pattern.timezone}|${pattern.productivityPct}|${JSON.stringify(pattern.intervals)}|${JSON.stringify(pattern.blockedDates ?? [])}|${iso}`;
 }
 
 /** Capacity on one local civil date; null when elapsed time cannot be resolved on that date. */
@@ -350,7 +350,8 @@ export function effectiveLocalDayMinutesOnDate(iso: string, pattern: JobWorkingP
             total += elapsed;
         }
         const spillDay: number = (interval.weekday + 1) % 7;
-        if (spillDay === weekday && interval.endMinute > 0) {
+        const previousDate = isoDateUtc(parseIsoDate(iso)! - DAY_MS);
+        if (spillDay === weekday && interval.endMinute > 0 && !pattern.blockedDates?.includes(previousDate ?? "")) {
             const elapsed = openLocalIntervalElapsed(iso, 0, iso, interval.endMinute, pattern.timezone);
             if (elapsed === null) {
                 cacheDayMinutes(key, null);
@@ -380,7 +381,7 @@ export function jobProductiveMinutesPerDay(value?: unknown): number {
 export function jobCapacityStartDay(iso: string, value?: unknown): string | null {
     const calendar = resolveProgrammeCalendar(value);
     return calendar && isJobWorkingPatternV2(calendar.pattern)
-        ? rollForwardLocal(iso, calendar.pattern, calendar, maxLocalWalkDays(60))
+        ? rollForwardLocal(iso, calendar.pattern, calendar, maxLocalWalkDays(60) + (calendar.pattern.blockedDates?.length ?? 0))
         : null;
 }
 
@@ -461,10 +462,10 @@ function addJobWorkingDaysV2(startIso: string, workingDays: number, pattern: Job
     if (!Number.isFinite(workingDays) || workingDays < 1 || !Number.isSafeInteger(Math.round(workingDays))) return null;
     if (localStartOfDayUtc(startIso, pattern.timezone) === null) return null;
     const required = Math.round(workingDays) * pattern.standardMinutesPerDay;
-    let current = rollForwardLocal(startIso, pattern, calendar, maxLocalWalkDays(workingDays));
+    let current = rollForwardLocal(startIso, pattern, calendar, maxLocalWalkDays(workingDays) + (pattern.blockedDates?.length ?? 0));
     if (!current) return null;
     let accumulated = 0;
-    for (let guard = 0; guard < maxLocalWalkDays(workingDays); guard += 1) {
+    for (let guard = 0; guard < maxLocalWalkDays(workingDays) + (pattern.blockedDates?.length ?? 0); guard += 1) {
         const minutes = effectiveLocalDayMinutesOnDate(current, pattern);
         if (minutes === null) return null;
         if (minutes > 0 && !isUkBankHoliday(current, calendar.bankHolidayDivision)) {
@@ -505,7 +506,7 @@ function walkAddV1(startIso: string, workingDays: number, calendar: ProgrammeCal
     let cursor = rollForwardUtc(start, pattern, calendar);
     if (cursor === null) return null;
     let remaining = Math.round(workingDays) - 1;
-    for (let guard = 0; guard < maxLocalWalkDays(workingDays) && remaining > 0; guard += 1) {
+    for (let guard = 0; guard < maxLocalWalkDays(workingDays) + (pattern.blockedDates?.length ?? 0) && remaining > 0; guard += 1) {
         cursor += DAY_MS;
         if (isoDateUtc(cursor) === null) return null;
         if (worksUtc(cursor, pattern, calendar)) remaining -= 1;

@@ -115,7 +115,8 @@ export const ProgrammePhaseSchema = z.object({
     manhours:        z.number().min(0).max(1_000_000),
     startOffset:     z.number().int().min(0).max(3650),
     color:           z.string().max(50).optional(),
-    dependsOn:       z.array(z.number().int().min(0).max(1000)).optional(),
+    dependsOn:       z.array(z.number().int().min(0).max(1000)).max(200).optional(),
+    lagDays:         z.number().int().min(-365).max(365).optional(),
     // Set on a stage whose length could not be worked out; kept so the flag survives save and reload.
     needsReview:     z.boolean().optional(),
     // Optional live-tracking fields added later in the sprint cycle

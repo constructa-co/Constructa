@@ -29,6 +29,7 @@ export interface PlannerPhase {
     startOffset: number;
     color?: string;
     dependsOn?: number[];
+    lagDays?: number;
     pct_complete?: number;
     /** Set when the length could not be worked out (e.g. a quantity of 0) and the contractor should check it. */
     needsReview?: boolean;
@@ -79,7 +80,7 @@ export function plannerPhaseSpan(
     workingPattern: unknown,
     bankHolidayDivision?: UkBankHolidayDivision | null,
 ): { startOffset: number; calendarDays: number } | null {
-    const stage = computeProgrammePlan(startDate, [phase], workingPattern, bankHolidayDivision)?.stages[0];
+    const stage = computeProgrammePlan(startDate, [{ ...phase, dependsOn: [] }], workingPattern, bankHolidayDivision)?.stages[0];
     const offset = stage ? jobCalendarOffset(startDate, stage.start_date) : null;
     return stage && offset !== null ? { startOffset: offset, calendarDays: stage.span_days } : null;
 }

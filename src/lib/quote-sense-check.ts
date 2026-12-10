@@ -1,5 +1,5 @@
 import type { Estimate } from "@/app/dashboard/projects/costs/types";
-import { isPricedPreliminariesLine, roundMoney, toNumber } from "./financial";
+import { computeContractSum, roundMoney, toNumber } from "./financial";
 import { programmeStagesForCosts, type ProgrammeCostSource } from "./programme-costs";
 import { readProgrammeInclusion } from "./programme-inclusion";
 
@@ -33,8 +33,8 @@ export function quoteSenseCheck(input: QuoteCheckInput): QuoteCheck[] {
             : client === null ? "Client total not checked: enter the client's whole-bill total before VAT and adjustments. Import-preview totals are not retained with the estimate."
             : Math.abs(lineTotal - client) > 0.009 ? `Imported price lines total £${lineTotal.toFixed(2)}; the client reference is £${client.toFixed(2)}. Check the difference before sending. This compares line amounts only, before VAT and adjustments.`
             : "Imported line amounts match your client reference to the penny, before VAT and adjustments. This is not a row-by-row reconciliation." });
-    const prelims = lines.filter(isPricedPreliminariesLine);
-    const hasPrelims = prelims.length ? prelims.some(line => toNumber(line.line_total) > 0) : toNumber(estimate.prelims_pct) > 0;
+    const sum = computeContractSum(estimate, lines);
+    const hasPrelims = sum.prelimsTotal > 0;
     checks.push({ id: "prelims", state: hasPrelims ? "checked" : "review", text: hasPrelims ? "A preliminaries allowance or priced preliminaries is present. Check it covers this job." : "No positive preliminaries are priced. Check site setup, supervision, welfare, hire and logistics; they may be bundled into your prices." });
     const hours = lines.reduce((sum, line) => sum + line.estimate_line_components.reduce((total, c) => total + Math.max(0, toNumber(c.total_manhours)), 0), 0);
     checks.push({ id: "hours", state: hours > 0 ? "checked" : "review", text: hours > 0 ? `${hours.toFixed(2)} labour hours are recorded in saved build-ups. Check all labour is covered.` : "No labour hours are recorded in saved build-ups. One-price lines can include labour without recording its hours; check before relying on the programme." });
@@ -52,6 +52,8 @@ export function quoteSenseCheck(input: QuoteCheckInput): QuoteCheck[] {
     }
     const profit = toNumber(estimate.profit_pct);
     checks.push({ id: "profit", state: profit <= 0 || profit > 30 ? "review" : "checked", text: `${profit <= 0 || profit > 30 ? "Review profit:" : "Profit check:"} ${profit}% markup on the configured cost base, not sales margin. The review band is above 0% to 30%; it is a prompt, not a recommended price. Bundled margins in one-price lines are not known.` });
+    const margin = sum.contractSum > 0 ? (sum.profitAmount - sum.discountAmount) / sum.contractSum * 100 : null;
+    checks.push({ id: "margin", state: margin === null || margin <= 0 || margin > 30 ? "review" : "checked", text: margin === null ? "Sales margin cannot be stated because the saved total before VAT is zero or negative. Review the quote." : `Indicative sales margin after discount: ${margin.toFixed(2)}% of the saved total before VAT. Review band: above 0% to 30%. This uses recorded profit less the discount; bundled margins and actual supplier costs are not known.` });
     checks.push({ id: "clarifications", state: input.clarifications?.trim() ? "checked" : "review", text: input.clarifications?.trim() ? "Saved clarifications are present. Check they cover assumptions and qualifications." : "No saved clarifications. Check assumptions, qualifications and exclusions before sending." });
     return checks;
 }

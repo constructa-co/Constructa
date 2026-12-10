@@ -21,6 +21,9 @@ describe("quote sense-check is advisory about saved facts", () => {
     it("warns when programme is omitted even if stages remain",()=>{const i=input();i.programme={...programme,programme_phases:[...programme.programme_phases,{programmeIntent:"omit",intent_version:1}]};expect(check(i,"programme").state).toBe("review");});
     it("warns absent programme and clarifications",()=>{const i=input();i.programme=null;i.clarifications=" ";expect(check(i,"programme").state).toBe("review");expect(check(i,"clarifications").state).toBe("review");});
     it.each([0, -1, 31])("flags %s percent as review, not a forbidden price",profit=>{const i=input();i.estimate!.profit_pct=profit;expect(check(i,"profit").state).toBe("review");expect(check(i,"profit").text).toContain("not sales margin");});
+    it("checks net preliminaries rather than positive lines alone",()=>{const i=input();const line=i.estimate!.estimate_lines[0];line.trade_section="Preliminaries";i.estimate!.estimate_lines.push({...line,id:"credit",line_total:-100});expect(check(i,"prelims").state).toBe("review");});
+    it("warns when discount removes the profit despite normal markup",()=>{const i=input();i.estimate!.discount_pct=20;expect(check(i,"profit").state).toBe("checked");expect(check(i,"margin").state).toBe("review");});
+    it("does not report a margin for zero sales",()=>{const i=input();i.estimate!.discount_pct=100;expect(check(i,"margin").state).toBe("review");expect(check(i,"margin").text).toContain("zero or negative");});
     it("never mutates money, programme, notes or inputs",()=>{const i=input();const before=JSON.stringify(i);quoteSenseCheck(i);expect(JSON.stringify(i)).toBe(before);});
     it("has no all-clear for a blank estimate",()=>expect(quoteSenseCheck({...input(),estimate:null})[0].state).toBe("not-checked"));
 });

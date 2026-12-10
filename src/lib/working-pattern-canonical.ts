@@ -11,6 +11,7 @@ function normalizeDraft(value: unknown): unknown {
         const draft = value as JobWorkingPatternV2Draft;
         return {
             version: 2,
+            blockedDates: [...(draft.blockedDates ?? [])].sort(),
             timezone: draft.timezone.trim(),
             weekdays: sortNumbers(draft.weekdays),
             standardMinutesPerDay: draft.standardMinutesPerDay,
@@ -23,9 +24,10 @@ function normalizeDraft(value: unknown): unknown {
         };
     }
     if (typeof value === "object" && !Array.isArray(value) && (value as { version?: unknown }).version === 1) {
-        const row = value as { weekdays?: unknown };
+        const row = value as { weekdays?: unknown; blockedDates?: string[] };
         return {
             version: 1,
+            blockedDates: [...(row.blockedDates ?? [])].sort(),
             weekdays: sortNumbers(Array.isArray(row.weekdays) ? row.weekdays.filter(d => Number.isInteger(d)) as number[] : []),
         };
     }
@@ -38,9 +40,10 @@ export function canonicalWorkingPatternComparable(value: unknown): string {
 
 /** Resolved weekdays are validated unique, so sorted order compares them as sets. */
 function canonicalResolvedComparable(pattern: JobWorkingPattern): string {
-    if (pattern.version === 1) return JSON.stringify({ version: 1, weekdays: sortNumbers([...pattern.weekdays]) });
+    if (pattern.version === 1) return JSON.stringify({ version: 1, blockedDates: [...(pattern.blockedDates ?? [])].sort(), weekdays: sortNumbers([...pattern.weekdays]) });
     return JSON.stringify({
         version: 2,
+        blockedDates: [...(pattern.blockedDates ?? [])].sort(),
         timezone: pattern.timezone,
         weekdays: sortNumbers([...pattern.weekdays]),
         standardMinutesPerDay: pattern.standardMinutesPerDay,

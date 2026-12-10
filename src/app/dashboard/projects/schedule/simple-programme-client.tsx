@@ -638,12 +638,22 @@ function ProgrammeEditor({
                                         if (isWorkingPatternV2Draft(draft.workingPattern)) {
                                             store.dispatch({ type: "field/change", patch: { workingPattern: { ...draft.workingPattern, weekdays } } });
                                         } else {
-                                            store.dispatch({ type: "field/change", patch: { workingPattern: { version: 1, weekdays } } });
+                                            store.dispatch({ type: "field/change", patch: { workingPattern: { version: 1, weekdays, blockedDates: resolveJobWorkingPattern(draft.workingPattern)?.blockedDates } } });
                                         }
                                     }} />
                                 {day === 6 ? "Work on Saturdays" : "Work on Sundays"}
                             </label>
                         ))}
+                        <label htmlFor="programme-blocked-dates" className={`block text-sm ${s.body}`}>
+                            Blocked dates — no work, including overnight spill (YYYY-MM-DD, comma separated)
+                            <input id="programme-blocked-dates" type="text"
+                                defaultValue={resolveJobWorkingPattern(draft.workingPattern)?.blockedDates?.join(", ") ?? ""}
+                                onBlur={event => {
+                                    const blockedDates = event.target.value.split(/[,\s]+/).filter(Boolean);
+                                    const current = draft.workingPattern ?? { version: 1 as const, weekdays: [1, 2, 3, 4, 5] };
+                                    store.dispatch({ type: "field/change", patch: { workingPattern: { ...current, blockedDates } } });
+                                }} className={`${s.input} mt-1.5 w-full min-h-11`} />
+                        </label>
                         {errorText("programme-working-days-error", fieldErrors.workingPattern)}
                         <label className={`flex items-center gap-3 min-h-11 text-sm ${s.body}`}>
                             <input type="checkbox" id="programme-local-hours" className="w-5 h-5 flex-shrink-0"
@@ -651,11 +661,11 @@ function ProgrammeEditor({
                                 onChange={event => {
                                     if (event.target.checked) {
                                         store.dispatch({ type: "field/change", patch: {
-                                            workingPattern: createWorkingPatternV2Draft(draftWeekdays(draft.workingPattern)),
+                                            workingPattern: { ...createWorkingPatternV2Draft(draftWeekdays(draft.workingPattern)), blockedDates: [...(resolveJobWorkingPattern(draft.workingPattern)?.blockedDates ?? [])] },
                                         } });
                                     } else if (isWorkingPatternV2Draft(draft.workingPattern)) {
                                         store.dispatch({ type: "field/change", patch: {
-                                            workingPattern: { version: 1, weekdays: [...draft.workingPattern.weekdays] },
+                                            workingPattern: { version: 1, weekdays: [...draft.workingPattern.weekdays], blockedDates: draft.workingPattern.blockedDates },
                                         } });
                                     }
                                 }} />

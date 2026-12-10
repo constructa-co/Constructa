@@ -15,6 +15,8 @@ import {
 export interface JobWorkingPatternV1 {
     readonly version: 1;
     readonly weekdays: readonly number[];
+    /** Whole local civil dates with no work, including overnight spill. */
+    readonly blockedDates?: readonly string[];
 }
 
 /** Explicit local timezone, intervals and capacity — all fields required; nothing is inferred. */
@@ -28,6 +30,8 @@ export interface JobWorkingPatternV2 {
     readonly version: 2;
     readonly timezone: string;
     readonly weekdays: readonly number[];
+    /** Whole local civil dates with no work, including overnight spill. */
+    readonly blockedDates?: readonly string[];
     readonly intervals: readonly JobWorkingInterval[];
     readonly standardMinutesPerDay: number;
     readonly productivityPct: number;
@@ -44,8 +48,15 @@ export function isJobWorkingPatternV2(pattern: JobWorkingPattern): pattern is Jo
     return pattern.version === 2;
 }
 
-function freezeV1(weekdays: number[]): JobWorkingPatternV1 {
-    return Object.freeze({ version: 1, weekdays: Object.freeze([...weekdays]) });
+function freezeV1(weekdays: number[], blockedDates: string[]): JobWorkingPatternV1 {
+    return Object.freeze({ version: 1, weekdays: Object.freeze([...weekdays]), ...(blockedDates.length ? { blockedDates: Object.freeze(blockedDates) } : {}) });
+}
+
+function parseBlockedDates(value: unknown): string[] | null {
+    if (value === undefined) return [];
+    if (!Array.isArray(value) || value.length > 366) return null;
+    if (value.some(date => typeof date !== "string" || parseIsoDate(date) === null)) return null;
+    return [...new Set(value as string[])].sort();
 }
 
 function parseWeekdays(value: unknown): number[] | null {
@@ -168,8 +179,10 @@ export function explainWorkingPatternDraft(value: unknown, startIso?: string | n
 
 function resolveV2(row: Record<string, unknown>): JobWorkingPatternV2 | null {
     if (row.version !== 2) return null;
-    const allowed = new Set(["version", "timezone", "weekdays", "intervals", "standardMinutesPerDay", "productivityPct"]);
+    const allowed = new Set(["version", "timezone", "weekdays", "intervals", "standardMinutesPerDay", "productivityPct", "blockedDates"]);
     if (Object.keys(row).some(key => !allowed.has(key))) return null;
+    const blockedDates = parseBlockedDates(row.blockedDates);
+    if (!blockedDates) return null;
     const timezone = row.timezone;
     if (typeof timezone !== "string" || !isValidIanaTimeZone(timezone)) return null;
     const weekdays = parseWeekdays(row.weekdays);
@@ -191,6 +204,7 @@ function resolveV2(row: Record<string, unknown>): JobWorkingPatternV2 | null {
     if (!validateV2IntervalsStructural(draft)) return null;
     return Object.freeze({
         version: 2,
+        ...(blockedDates.length ? { blockedDates: Object.freeze(blockedDates) } : {}),
         timezone,
         weekdays: Object.freeze(weekdays),
         intervals: Object.freeze(intervals.map(interval => Object.freeze({ ...interval! }))),
@@ -205,9 +219,10 @@ export function resolveJobWorkingPattern(value: unknown): JobWorkingPattern | nu
     if (typeof value !== "object" || Array.isArray(value)) return null;
     const row = value as Record<string, unknown>;
     if (row.version === 2) return resolveV2(row);
-    if (Object.keys(row).some(key => key !== "version" && key !== "weekdays") || row.version !== 1 || !Array.isArray(row.weekdays)) return null;
+    if (Object.keys(row).some(key => key !== "version" && key !== "weekdays" && key !== "blockedDates") || row.version !== 1 || !Array.isArray(row.weekdays)) return null;
     const weekdays = parseWeekdays(row.weekdays);
-    return weekdays ? freezeV1(weekdays) : null;
+    const blockedDates = parseBlockedDates(row.blockedDates);
+    return weekdays && blockedDates ? freezeV1(weekdays, blockedDates) : null;
 }
 
 export interface ProgrammeCalendar {
@@ -248,7 +263,7 @@ export function programmeCalendarForProject(project: { region?: string | null },
 
 /** Weekday order does not change the meaning of the legacy Monday-Friday week. Version 2 is never default. */
 export function isDefaultJobWorkingPattern(pattern: JobWorkingPattern): boolean {
-    if (pattern.version !== 1) return false;
+    if (pattern.version !== 1 || pattern.blockedDates?.length) return false;
     return pattern.weekdays.length === 5 && DEFAULT_JOB_WORKING_PATTERN.weekdays.every(day => pattern.weekdays.includes(day));
 }
 
@@ -305,6 +320,7 @@ function dayMinutesCacheKey(iso: string, pattern: JobWorkingPatternV2): string {
 
 /** Capacity on one local civil date; null when elapsed time cannot be resolved on that date. */
 export function effectiveLocalDayMinutesOnDate(iso: string, pattern: JobWorkingPatternV2): number | null {
+    if (pattern.blockedDates?.includes(iso)) return 0;
     const key = dayMinutesCacheKey(iso, pattern);
     if (dayMinutesCache.has(key)) return dayMinutesCache.get(key)!;
     const weekday = localWeekday(iso, pattern.timezone);
@@ -405,7 +421,7 @@ const DAY_MS = 86_400_000;
 function worksUtc(ms: number, pattern: JobWorkingPatternV1, calendar: ProgrammeCalendar): boolean {
     if (!pattern.weekdays.includes(new Date(ms).getUTCDay())) return false;
     const iso = isoDateUtc(ms);
-    return iso !== null && !isUkBankHoliday(iso, calendar.bankHolidayDivision);
+    return iso !== null && !pattern.blockedDates?.includes(iso) && !isUkBankHoliday(iso, calendar.bankHolidayDivision);
 }
 
 function rollForwardUtc(ms: number, pattern: JobWorkingPatternV1, calendar: ProgrammeCalendar): number | null {
@@ -556,7 +572,8 @@ export function jobCalendarOffset(fromIso: string, toIso: string): number | null
 }
 
 export function describeJobWorkingPattern(pattern: JobWorkingPattern, bankHolidayDivision?: ProgrammeCalendar["bankHolidayDivision"]): string {
-    const bankClause = ukBankHolidayWorkingDayClause(bankHolidayDivision ?? "england-and-wales");
+    const bankClause = ukBankHolidayWorkingDayClause(bankHolidayDivision ?? "england-and-wales")
+        + (pattern.blockedDates?.length ? ` Blocked dates (no work, including overnight spill): ${pattern.blockedDates.join(", ")}.` : "");
     if (pattern.version === 1) {
         const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
         const selected = weekdays.filter((_, day) => pattern.weekdays.includes(day)).join(", ");

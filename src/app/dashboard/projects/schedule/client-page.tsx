@@ -659,7 +659,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             if (currentOffset === undefined || currentOffset === drag.originalValue) return;
             const before = phasesRef.current;
             setPhases(() => {
-                const reconciled = reconcileDependenciesAfterMove(before, drag.phaseIndex, daysPerWeek);
+                const reconciled = reconcileDependenciesAfterMove(before, drag.phaseIndex, daysPerWeek, toInputDate(programmeStart), programmeCalendar);
                 return reconciled.map((p, i) => {
                     if (p.startOffset === before[i].startOffset) return p;
                     return ("start_date" in p
@@ -706,14 +706,24 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         setPhases((prev) => {
             const u = [...prev];
             u[idx] = { ...u[idx], dependsOn: depIdx >= 0 ? [depIdx] : [] };
-            // Snap successor to start exactly when predecessor finishes
-            if (depIdx >= 0 && depIdx < prev.length) {
-                const pred = u[depIdx];
-                const predEnd = nextOffset(pred);
-                u[idx] = { ...u[idx], startOffset: predEnd,
-                    ...("start_date" in u[idx] ? { start_date: toInputDate(addDays(programmeStart, predEnd)) } : {}) };
+            if (depIdx >= 0) {
+                u[idx] = { ...u[idx], startOffset: 0, ...("start_date" in u[idx] ? { start_date: toInputDate(programmeStart) } : {}) };
+                return reconcileDependenciesAfterMove(u, idx, daysPerWeek, toInputDate(programmeStart), programmeCalendar);
             }
             return u;
+        });
+    };
+
+    const handleLag = (idx: number, value: string) => {
+        const lagDays = Number(value);
+        if (!Number.isInteger(lagDays) || Math.abs(lagDays) > 365) {
+            toast.error("Enter whole working days from −365 to 365; negative days overlap.");
+            return;
+        }
+        setPhases(prev => {
+            const next = prev.map((phase, index) => index === idx
+                ? { ...phase, lagDays, startOffset: 0, ...("start_date" in phase ? { start_date: toInputDate(programmeStart) } : {}) } : phase);
+            return reconcileDependenciesAfterMove(next, idx, daysPerWeek, toInputDate(programmeStart), programmeCalendar);
         });
     };
 
@@ -949,6 +959,20 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     ))}
                 </div>
             )}
+
+                    <div className="grid gap-3 sm:grid-cols-2" aria-label="Dependency working-day lag">
+                        {phases.map((phase, idx) => (phase.dependsOn?.length ?? 0) > 0 && (
+                            <label key={idx} className="min-w-0 text-sm text-slate-300">
+                                {phase.name}: lag / overlap (working days)
+                                <input aria-label={`${phase.name} lag / overlap in working days`} type="number" min={-365} max={365} step={1}
+                                    defaultValue={phase.lagDays ?? 0} key={`${idx}-${phase.lagDays ?? 0}`}
+                                    onBlur={event => handleLag(idx, event.target.value)}
+                                    className="mt-1 block min-h-11 w-full rounded border border-slate-600 bg-slate-900 px-3" />
+                                <span className="block text-xs">0: next working day; positive: wait; negative: overlap.</span>
+                            </label>
+                        ))}
+                        {!displayPlan && phases.length > 0 && <p role="alert">Check stage dates, durations and links: this programme cannot be placed on the working calendar.</p>}
+                    </div>
 
             {/* ── Drag hint ── */}
             {phases.length > 0 && (

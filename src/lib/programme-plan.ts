@@ -11,6 +11,7 @@
  * counts. Shift/hour capacity uses version 2 patterns.
  */
 
+import { resolveProgrammeLinkDates, type LinkedProgrammePhase } from "./programme-link-dates";
 import { parseIsoDate } from "./programme-date";
 import {
     addJobWorkingDays, countJobWorkingDays, describeJobWorkingPattern, isDefaultJobWorkingPattern, isJobWorkingDay, isJobWorkingPatternV2,
@@ -295,7 +296,11 @@ export function computeProgrammePlan(
     if (phases.some(phase => asRecord(phase).timeBasis != null || asRecord(phase).workingDayOffset != null || Object.hasOwn(asRecord(phase), "programmeIntent"))) return null;
     const programmeStartMs = parseIsoDate(startDate);
 
-    const read = phases
+    const hasLinks = phases.some(phase => Array.isArray(asRecord(phase).dependsOn) && (asRecord(phase).dependsOn as unknown[]).length > 0);
+    const linked = hasLinks && typeof startDate === "string"
+        ? resolveProgrammeLinkDates(phases as LinkedProgrammePhase[], startDate, calendar) : phases;
+    if (!linked) return null;
+    const read = linked
         .slice(0, 200)
         .map((entry, index) => readPhase(entry, index, programmeStartMs, calendar))
         .filter((phase): phase is ReadPhase => phase !== null);

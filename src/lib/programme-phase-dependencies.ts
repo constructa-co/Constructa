@@ -1,3 +1,4 @@
+import { resolveProgrammeLinkDates } from "./programme-link-dates";
 import { plannerCalendarDays } from "./planner-phases";
 
 /** Minimal programme stage shape for dependency checks and drag reconciliation. */
@@ -6,6 +7,7 @@ export interface ProgrammePhaseLink {
     calculatedDays: number;
     manualDays: number | null;
     dependsOn?: number[];
+    lagDays?: number;
 }
 
 export const PROGRAMME_CIRCULAR_DEPENDENCY_ERROR =
@@ -112,7 +114,11 @@ export function reconcileDependenciesAfterMove<T extends ProgrammePhaseLink>(
     phases: readonly T[],
     movedIdx: number,
     daysPerWeek: number,
+    startDate?: string,
+    calendar?: unknown,
 ): T[] {
+    if (startDate) return resolveProgrammeLinkDates(phases, startDate, calendar) ?? phases.map(p => ({ ...p }));
+    if (!validateProgrammeDependencies(phases).ok) return phases.map(p => ({ ...p }));
     if (movedIdx < 0 || movedIdx >= phases.length) return phases.map(p => ({ ...p }));
     const next = phases.map(p => ({ ...p }));
     let changed = true;

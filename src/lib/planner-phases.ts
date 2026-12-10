@@ -29,6 +29,7 @@ export interface PlannerPhase {
     startOffset: number;
     color?: string;
     dependsOn?: number[];
+    lagDays?: number;
     pct_complete?: number;
     /** Set when the length could not be worked out (e.g. a quantity of 0) and the contractor should check it. */
     needsReview?: boolean;

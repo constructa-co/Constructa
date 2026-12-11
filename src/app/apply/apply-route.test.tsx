@@ -39,7 +39,7 @@ describe("/apply founding cohort route", () => {
   it("exposes a header Apply CTA distinct from sign-in", () => {
     const html = renderToStaticMarkup(<MarketingHeader />);
     expect(html).toContain('href="/apply"');
-    expect(html).toContain("Apply to the founding cohort");
+    expect(html).toContain("Applications not open yet");
     expect(html).toContain('href="/login"');
     expect(html).toContain("Sign in");
     const applyIndex = html.indexOf('href="/apply"');
@@ -52,7 +52,7 @@ describe("/apply founding cohort route", () => {
   it("keeps the launch date and sign-in separation under the full profile", () => {
     launch.profile = "full";
     const html = renderToStaticMarkup(<ApplyPage />);
-    expect(html).toContain("Apply to the founding cohort");
+    expect(html).toContain("Applications not open yet");
     expect(html).toContain("Founding cohort planned for January 2027, subject to readiness checks and release approval.");
     expect(html).not.toContain("7 December");
     expect(html).toContain("not the same as signing in");

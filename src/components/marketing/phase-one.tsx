@@ -215,7 +215,7 @@ export function PhaseOnePricing() {
           <Link href="/features" className={ui.textLink}>Explore the phase-one scope <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
         <p>
-          Want access but not signed in yet? <Link href="/apply" className={ui.textLink}>Applications not open yet <ArrowRight size={16} aria-hidden="true" /></Link>
+          Interested in the founding cohort? <Link href="/apply" className={ui.textLink}>Applications not open yet <ArrowRight size={16} aria-hidden="true" /></Link>
           {' · '}
           <Link href="/contact" className={ui.textLink}>Questions about preview access <ArrowRight size={16} aria-hidden="true" /></Link>
         </p>

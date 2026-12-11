@@ -1777,3 +1777,15 @@ Import preview now names visible tabs whose headings could not be recognised, st
 Added an unused pure pence calculator and bounded design for direct/construction/running/named-prior bases, ordered fixed/percentage adjustments, explicit mark-up versus margin, validated supplied phase shares and signed penny rounding. Existing financial.ts, defaults and production consumers are unchanged. Baseline adce4a57 deliberately delegated to legacy arithmetic; cloud CI47583638910 confirmed two numerical selected-base failures while the legacy golden passed. The same original tests then passed with the implementation (28-test suite on b7e3adee).
 
 Follow-up cases explicitly cover a synthetic £1.5M package (150,000,000p), JSON-safe output and wrong-version rejection. No private benchmark cells are used; supplied programme totals do not prove calendar/crew derivation. Fresh final-head cloud verification and targeted independent-review confirmation are pending. Local tests/builds remain NOT RUN below16GiB. No UI, persistence, schema, VAT, hosted action or default changes.
+
+## 11 December 2026 — D164 current-main EstimateClient layout captures (test-only)
+
+| Path | Intent |
+|------|--------|
+| `e2e/import-fixture/app/estimate-layout/page.tsx` | Guarded route (`CONSTRUCTA_IMPORT_FIXTURE`); `domestic` / `commercial` query only. |
+| `e2e/import-fixture/app/estimate-layout/layout-host.tsx` | Renders actual `EstimateClient` with `ThemeProvider`, `DashboardRouteShell`, `ProjectNavBar`; refusing synthetic `EstimatingServer`; assistant off. |
+| `e2e/import-fixture/app/estimate-layout/fixture-data.ts` | 12-line domestic and 55-line / 16-section commercial saved lines (BoQ-shaped synthetic); `representativeInput` scope notes, opening, full scope, experience; expected totals via `summarisePrice`. |
+| `e2e/import-fixture/estimate-layout.fixture.ts` | Desktop-only 375/1440 full-page + viewport/table/first-line shots; JSON metrics (first line Y, row count, helper presence); no horizontal overflow; blocks non-GET. |
+| `e2e/import-fixture/guard.test.ts` | Registers `estimate-layout/page.tsx` env gate. |
+
+No production `src/` changes, no CI/workflow edits, no saves/actions invoked. Cloud capture not run in this authoring session.

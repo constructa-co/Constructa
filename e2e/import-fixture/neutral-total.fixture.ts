@@ -23,7 +23,7 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         await dock.screenshot({ path: info.outputPath(`neutral-dock-${scenario}-${width}.png`) });
         await expect.soft(total).not.toContainText("Saved total before VAT");
         await expect.soft(dock).not.toContainText("Saved total before VAT");
-        await expect.soft(dock).toContainText("Check the save message for each change before using this total.");
+        await expect.soft(dock).toContainText("May include changes not yet confirmed.");
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         expect(writes).toEqual([]);
     });

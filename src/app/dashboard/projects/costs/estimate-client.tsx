@@ -897,7 +897,7 @@ export default function EstimateClient({
                         <>
                             {(hasLines || showInlineNew) && <table ref={priceTableRef} id="price-line-table" className={ui.priceLinesTable}
                                 aria-describedby={showActivityGroups && hasLines ? "price-activity-help" : undefined}>
-                                <caption className={ui.priceTableCaption}>Change a line to edit it. Check the save message for each change before using this total.</caption>
+                                <caption className={ui.priceTableCaption}>Change a line to edit it. Totals may include changes not yet confirmed.</caption>
                                 <thead>
                                     <tr>
                                         <th scope="col">Work</th>
@@ -1083,7 +1083,7 @@ export default function EstimateClient({
                                 <strong data-in-view-draft-contract-sum>{formatGBP(draftPreview.contractSum)}</strong>.
                             </p>
                         ) : (
-                            <p>Check the save message for each change before using this total.</p>
+                            <p>May include changes not yet confirmed.</p>
                         )}
                     </div>
                 </details>

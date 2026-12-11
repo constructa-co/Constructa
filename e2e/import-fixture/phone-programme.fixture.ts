@@ -1,0 +1,64 @@
+import { writeFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+
+for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial"]) {
+    test(`phone programme fields ${scenario} ${width}`, async ({ page, context }, info) => {
+        test.skip(info.project.name !== "desktop", "Pointer viewport and focused Tab checks; not touch/full keyboard or hosted saves.");
+        await page.setViewportSize({ width, height: 900 });
+        const blocked: string[] = [];
+        await context.route("**/*", route => {
+            const request = route.request();
+            if (!["GET", "HEAD"].includes(request.method())) {
+                blocked.push(request.method()); return route.abort();
+            }
+            if (new URL(request.url()).hostname !== "127.0.0.1") return route.abort();
+            return route.continue();
+        });
+        await page.goto(`/admin-e2e-import-fixture/phone-programme?scenario=${scenario}`);
+        const table = page.locator("[data-planner-editing-table-scroll]");
+        const names = table.locator("input:not([type])");
+        const count = scenario === "commercial" ? 16 : 6;
+        await expect(names).toHaveCount(count);
+        const dates = await page.locator("[data-planner-phone-phase-dates]").allTextContents();
+        const values = await table.locator("input, select").evaluateAll(elements => elements.map(element => (element as HTMLInputElement).value));
+        const first = names.first();
+        await first.scrollIntoViewIfNeeded();
+        const metrics = await table.evaluate(root => {
+            const bounds = root.getBoundingClientRect();
+            const fields = [...root.querySelectorAll("input, select")].map(element => {
+                const box = element.getBoundingClientRect();
+                return { left: box.left, right: box.right, width: box.width };
+            });
+            const rows = [...root.querySelectorAll("input:not([type])")].map(element => {
+                const row = element.closest('div[style*="height"]')!.getBoundingClientRect();
+                return { top: row.top, height: row.height };
+            });
+            return { clientWidth: root.clientWidth, scrollWidth: root.scrollWidth, left: bounds.left, right: bounds.right, fields, rows };
+        });
+        writeFileSync(info.outputPath(`phone-fields-${scenario}-${width}.json`), JSON.stringify({ width, scenario, dates, values, metrics }, null, 2));
+        await page.screenshot({ path: info.outputPath(`phone-fields-${scenario}-${width}-viewport.png`) });
+        await table.screenshot({ path: info.outputPath(`phone-fields-${scenario}-${width}-editor.png`) });
+        if (width === 375) {
+            expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+            metrics.fields.forEach(field => {
+                expect(field.left).toBeGreaterThanOrEqual(metrics.left - 1);
+                expect(field.right).toBeLessThanOrEqual(metrics.right + 1);
+                expect(field.width).toBeGreaterThan(0);
+            });
+        } else {
+            metrics.rows.forEach(row => expect(row.height).toBe(52));
+        }
+        const duration = table.locator('input[type="number"]').first();
+        await duration.fill("0"); // Existing invalid path never changes phases or saves.
+        await expect(page.locator("#phase-duration-feedback-0")).toBeVisible();
+        await first.focus();
+        await page.keyboard.press("Tab");
+        await expect(table.locator('button[title="Remove phase"]').first()).toBeFocused();
+        await page.keyboard.press("Tab"); await expect(duration).toBeFocused();
+        await page.keyboard.press("Tab"); await expect(table.locator("select").first()).toBeFocused();
+        expect(await table.locator("input, select").evaluateAll(elements => elements.map(element => (element as HTMLInputElement).value))).toEqual(values);
+        expect(await page.locator("[data-planner-phone-phase-dates]").allTextContents()).toEqual(dates);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        expect(blocked).toEqual([]);
+    });
+}

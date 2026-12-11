@@ -21,50 +21,37 @@ declare global {
     }
 }
 
-const memoryStorage = (): Storage => {
-    const values = new Map<string, string>();
-    return {
-        get length() { return values.size; },
-        clear: () => values.clear(),
-        key: (index: number) => [...values.keys()][index] ?? null,
-        getItem: (key: string) => values.get(key) ?? null,
-        setItem: (key: string, value: string) => { values.set(String(key), String(value)); },
-        removeItem: (key: string) => { values.delete(key); },
-    };
-};
-if (typeof window !== "undefined") {
-    Object.defineProperty(window, "localStorage", { value: memoryStorage() });
-    Object.defineProperty(window, "sessionStorage", { value: memoryStorage() });
-}
+const REFUSE_ERROR = "Import fixture: price saves are outside this offline capture.";
+const ADVANCED_REFUSE = "Import fixture: advanced estimating data is outside this offline capture.";
 
 export default function EstimateLayoutHost({ scenario }: { scenario: EstimateLayoutScenario }) {
     const built = useMemo(() => buildEstimateLayoutFixture(scenario), [scenario]);
     const callsRef = useRef<string[]>([]);
-    const captureRef = useRef<EstimateLayoutCaptureWindow>({
-        scenario,
-        meta: built.meta,
-        simpleServerCalls: callsRef.current,
-    });
 
-    const server = useMemo((): EstimatingServer => {
-        const refuse = (name: string) => async () => {
-            callsRef.current.push(name);
-            return { ok: false as const, success: false as const, error: "Import fixture: price saves are outside this offline capture." };
-        };
-        return {
-            saveLine: refuse("saveLine"),
-            updateLine: refuse("updateLine"),
-            deleteLine: refuse("deleteLine"),
-            saveAdjustments: refuse("saveAdjustments"),
-        } as unknown as EstimatingServer;
-    }, []);
+    const server = useMemo((): EstimatingServer => ({
+        saveLine: async () => {
+            callsRef.current.push("saveLine");
+            return { ok: false, error: REFUSE_ERROR };
+        },
+        updateLine: async () => {
+            callsRef.current.push("updateLine");
+            return { ok: false, error: REFUSE_ERROR };
+        },
+        deleteLine: async () => {
+            callsRef.current.push("deleteLine");
+            return { ok: false, error: REFUSE_ERROR };
+        },
+        saveAdjustments: async () => {
+            callsRef.current.push("saveAdjustments");
+            return { ok: false, error: REFUSE_ERROR };
+        },
+    }), []);
 
     useEffect(() => {
-        callsRef.current = [];
-        captureRef.current = { scenario, meta: built.meta, simpleServerCalls: callsRef.current };
-        window.__estimateLayoutCapture = captureRef.current;
-        (window as unknown as { __buildUpLocal: { answer: (n: string) => Promise<never> } }).__buildUpLocal = {
-            async answer(name: string) { throw new Error(`Import fixture does not answer ${name}`); },
+        window.__estimateLayoutCapture = {
+            scenario,
+            meta: built.meta,
+            simpleServerCalls: callsRef.current,
         };
     }, [scenario, built.meta]);
 
@@ -83,10 +70,7 @@ export default function EstimateLayoutHost({ scenario }: { scenario: EstimateLay
                         server={server}
                         pricingAssistantEnabled={false}
                         pricingAssistantOffReason="not_approved"
-                        loadAdvancedData={async () => ({
-                            ok: true,
-                            data: { orgId: "fixture-org", costLibrary: [], rateBuildups: [], labourRates: [], preferredTrades: [] },
-                        })}
+                        loadAdvancedData={async () => ({ ok: false, error: ADVANCED_REFUSE })}
                     />
                 </div>
             </DashboardRouteShell>

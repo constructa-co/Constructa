@@ -1782,3 +1782,5 @@ Follow-up cases explicitly cover a synthetic £1.5M package (150,000,000p), JSON
 D164 C row6 phone programme fields: test-first same main planner over static synthetic6/16stages in existing guarded harness. Before/after375/1440 captures, no inner pan/fieldbounds, existing52pxdesktoprows, unchangeddates/inputvalues, Tabfocus/invalidduration/no writes. No local runtime/newrunner; source layout pending.
 
 D164 C phone fields layout: belowlg only, existing single editor rows stack identity/calculated/manual/dependency fields with visible labels and wrapped feedback. Same inputs/values/handlers, no new state or saves. Desktop inlineROW_H52/columns/chart unchanged. Read-only canonical phone date list retained; this is pan removal, not card/table consolidation or44px-target/full-name work fromheld358/364.
+
+Actualbaseline1e3 CI48814543767 browser30PASS4FAIL8SKIP6.2m:2validphonepanRED444pxvs349px;2desktopmeasurementerrors51pxinnercolumnvs52pxrow(notproductfailures). Correctmetrictoactualnearestinline-heightrow, retaining52pxexpectation; no appchange or stalePASSclaim.

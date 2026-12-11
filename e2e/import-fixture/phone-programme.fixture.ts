@@ -30,7 +30,7 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
                 return { left: box.left, right: box.right, width: box.width };
             });
             const rows = [...root.querySelectorAll("input:not([type])")].map(element => {
-                const row = element.parentElement!.parentElement!.getBoundingClientRect();
+                const row = element.closest('div[style*="height"]')!.getBoundingClientRect();
                 return { top: row.top, height: row.height };
             });
             return { clientWidth: root.clientWidth, scrollWidth: root.scrollWidth, left: bounds.left, right: bounds.right, fields, rows };

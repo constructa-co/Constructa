@@ -18,7 +18,8 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         await expect(doc.getByRole("heading", { level: 1 })).toContainText(`TEST DATA ${scenario}`);
         const totals = page.locator("[data-doc-totals]");
         const expected = scenario === "commercial" ? ["£487.03", "£97.41", "£584.44"] : ["£106.26", "£21.25", "£127.51"];
-        for (const amount of expected) await expect(totals).toContainText(amount);
+        for (const amount of expected.slice(0, 2)) await expect(totals).toContainText(amount);
+        await expect(page.locator("[data-key-fact]").filter({ hasText: "Price including VAT" })).toContainText(expected[2]);
         await expect(page.locator("[data-doc-price]")).toContainText(`TEST DATA item ${scenario === "commercial" ? 55 : 12}`);
         await page.screenshot({ path: info.outputPath(`client-document-${scenario}-${width}-full.png`), fullPage: true });
         for (const section of ["price", "programme"]) {

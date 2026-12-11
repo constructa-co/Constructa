@@ -146,7 +146,7 @@ export function PhaseOneAbout() {
           </p>
           <div className={styles.actions}>
             <Link href="/apply" className={ui.primary}>
-              Applications not open yet →
+              Apply to the founding cohort →
             </Link>
             <Link href="/pricing" className={ui.textLink}>
               Preview access →

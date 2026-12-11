@@ -1793,3 +1793,5 @@ No production `src/` changes, no CI/workflow edits, no saves/actions invoked. Cl
 Repair after source review reject of `c418bc3e`: single Playwright route handler (non-GET/HEAD + off-host abort); persistent `simpleServerCalls` ref; pinned DOM money (`data-contract-sum`, VAT, `data-total-inc-vat`, per-row `data-label=Price`); `details[open]` helper checks; `loadAdvancedData` refuses; metrics JSON `writeFileSync` to `info.outputPath`; removed storage/`__buildUpLocal` stubs.
 
 Cloud CI `48794377126` job `150015531789` (`8549c5bb`): import-fixture compile failed before server start — `fixture-data.ts` imported `roundMoney` from `@/lib/simple-estimate` (not exported); use `@/lib/financial` instead. No browser artifacts.
+
+Same run health job `150015531035` (`8549c5bb`/`2840e2f6`): TypeScript — `fixture-data.ts` `scope_text` null/undefined vs `string | null`; canonical scope narrow + reuse; `estimate-layout.fixture.ts` remove `jsonValue<>` generic and guard capture meta before asserts. No browser artifacts.

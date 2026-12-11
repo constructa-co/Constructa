@@ -9,6 +9,18 @@ const PINNED_MONEY = {
     commercial: { contractSum: "£562.51", vat: "£112.50", totalIncVat: "£675.01", directTotal: 385 },
 } as const;
 
+function isCaptureMeta(
+    value: unknown,
+): value is { lineCount: number; sectionCount: number; directTotal: number } {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        typeof (value as { lineCount: unknown }).lineCount === "number" &&
+        typeof (value as { sectionCount: unknown }).sectionCount === "number" &&
+        typeof (value as { directTotal: unknown }).directTotal === "number"
+    );
+}
+
 for (const scenario of ["domestic", "commercial"] as const) {
     for (const width of [375, 1440] as const) {
         test(`current-main EstimateClient ${scenario} ${width}px offline capture`, async ({ page, context }, info) => {
@@ -35,7 +47,11 @@ for (const scenario of ["domestic", "commercial"] as const) {
             const expectedSections = scenario === "domestic" ? 1 : 16;
 
             const metaHandle = await page.waitForFunction(() => window.__estimateLayoutCapture?.meta);
-            const captureMeta = await metaHandle.jsonValue<{ lineCount: number; sectionCount: number; directTotal: number }>();
+            const captureMetaRaw = await metaHandle.jsonValue();
+            if (!isCaptureMeta(captureMetaRaw)) {
+                throw new Error("estimate-layout harness did not expose numeric capture meta");
+            }
+            const captureMeta = captureMetaRaw;
             expect(captureMeta.lineCount).toBe(expectedLines);
             expect(captureMeta.sectionCount).toBe(expectedSections);
             expect(captureMeta.directTotal).toBe(pinned.directTotal);

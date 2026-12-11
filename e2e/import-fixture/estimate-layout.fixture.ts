@@ -142,11 +142,12 @@ for (const scenario of ["domestic", "commercial"] as const) {
                 const review = section.getByRole("button", { name: editor.button, exact: true });
                 await review.focus();
                 await review.press("Enter");
+                await expect(page.locator(editor.section)).toHaveCount(1);
                 const draft = section.locator(editor.input);
                 await draft.fill("TEST DATA retained unsaved wording");
                 await page.getByRole("button", { name: /^(Show|Hide) quantities and rates$/ }).click();
                 await expect(draft).toHaveValue("TEST DATA retained unsaved wording");
-                await expect(section.getByText(/Unsaved (scope|opening message)\./)).toBeVisible();
+                await expect(section.getByText(/Unsaved (scope draft|opening message)\./)).toBeVisible();
                 await section.getByRole("button", { name: "Cancel", exact: true }).click();
                 await expect(draft).toHaveCount(0);
             }

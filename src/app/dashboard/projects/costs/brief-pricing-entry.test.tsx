@@ -79,12 +79,12 @@ describe("reviewed brief-to-draft entry", () => {
         const price = children.findIndex(node => node.props["aria-labelledby"] === "price-lines-title");
         const total = children.findIndex(node => "summary" in node.props && "draftPreview" in node.props);
         expect(price).toBeGreaterThan(-1); expect(total).toBeGreaterThan(price);
-        for (const component of [PricingExperienceEditor, PricingFullScopeEditor, PricingOpeningEditor]) {
+        for (const [component, identity] of [[PricingExperienceEditor, "experience"], [PricingFullScopeEditor, "full-scope"], [PricingOpeningEditor, "opening"]] as const) {
             const index = children.findIndex(node => node.type === component);
             expect(index).toBeGreaterThan(total);
             const editor = children[index];
             expect(editor.props.projectId).toBe("job");
-            expect(editor.key).toBe("job");
+            expect(editor.key).toBe(`${identity}:job`);
             (editor.props.onWorkChange as (open: boolean) => void)(true);
             expect(pricing().find(node => node.props["data-brief-excerpt"])!.props.blocked).toBe(true);
             (editor.props.onWorkChange as (open: boolean) => void)(false);

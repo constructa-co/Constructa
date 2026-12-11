@@ -141,8 +141,8 @@ describe("detailed planner ordinary controls use the programme sage/ink", () => 
         const scroll = tree.find(n => n.type === "div" && n.props["data-planner-editing-table-scroll"] !== undefined)!;
         expect(classes(scroll)).toEqual(expect.arrayContaining(["overflow-x-auto", "lg:overflow-x-visible"]));
         const [header, body] = tree.filter(n => n.type === "div" && classes(n).includes("lg:min-w-[900px]"));
-        expect(classes(header)).toEqual(expect.arrayContaining(["min-w-[444px]", "lg:min-w-[900px]", "lg:sticky", "lg:top-0", "lg:z-40", "lg:bg-slate-900"]));
-        expect(classes(body)).toEqual(expect.arrayContaining(["min-w-[444px]", "lg:min-w-[900px]"]));
+        expect(classes(header)).toEqual(expect.arrayContaining(["min-w-[460px]", "lg:min-w-[900px]", "lg:sticky", "lg:top-0", "lg:z-40", "lg:bg-slate-900"]));
+        expect(classes(body)).toEqual(expect.arrayContaining(["min-w-[460px]", "lg:min-w-[900px]"]));
         expect(classes(body)).not.toContain("lg:sticky");
         const panel = tree.find(n => n.type === "div" && classes(n).includes("lg:left-0") && classes(n).includes("lg:z-30"))!;
         expect(classes(panel)).toEqual(expect.arrayContaining(["shrink-0", "lg:sticky", "lg:bg-slate-900"]));

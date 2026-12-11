@@ -27,6 +27,12 @@ const pictures = () => html().match(/<picture>[\s\S]*?<\/picture>/g) ?? [];
 const srcset = (tag: string) => decodeURIComponent(tag.match(/srcset="([^"]+)"/i)?.[1] ?? '');
 
 describe('phase-one product screenshots', () => {
+  it('uses fresh styled component captures with an explicit offline-only date', () => {
+    expect(html()).toContain('11 December 2026');
+    expect(html()).toContain('Offline render');
+    expect(source('./product-screenshots.tsx')).toContain('marketing-styled-captures-20261211');
+  });
+
   it('sits on the features view after the review guide, exactly once, with no repeated scope block', () => {
     const page = renderToStaticMarkup(<PhaseOneFeatures />);
     const [guide, shots, scope] = ['id="product-review-guide"', MARKER, 'id="phase-one"'].map(marker => page.indexOf(marker));

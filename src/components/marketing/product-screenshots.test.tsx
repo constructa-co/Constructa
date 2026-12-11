@@ -50,9 +50,9 @@ describe('phase-one product screenshots', () => {
     expect(html().match(/<figure\b/g)).toHaveLength(2);
     expect(html().match(/<figcaption\b/g)).toHaveLength(2);
     expect(images).toHaveLength(2);
-    for (const image of images) {
+    for (const [index, image] of images.entries()) {
       expect(image).toContain('width="1440"');
-      expect(image).toContain('height="900"');
+      expect(image).toContain(`height="${[2367, 2126][index]}"`);
       expect(image).toContain('sizes=');
       expect(image).toMatch(/alt="Constructa [^"]{120,}"/);
       expect(image).not.toMatch(/src="https?:/);
@@ -75,8 +75,8 @@ describe('phase-one product screenshots', () => {
       expect(picture.indexOf('<source')).toBeLessThan(picture.indexOf('<img'));
       expect(sources[0]).toContain('media="(max-width: 600px)"');
       expect(sources[0]).toContain('sizes="88vw"');
-      expect(sources[0]).toContain('width="390"');
-      expect(sources[0]).toContain('height="844"');
+      expect(sources[0]).toContain('width="1960"');
+      expect(sources[0]).toContain(`height="${[4782, 4248][index]}"`);
       expect(srcset(sources[0]!)).toContain(phone);
       expect(srcset(sources[0]!)).not.toContain(desktop);
       expect(srcset(image)).toContain(desktop);
@@ -134,28 +134,22 @@ describe('phase-one product screenshots', () => {
   it('frames each capture in a device chrome with a neutral window label', () => {
     expect(html().match(/class="[^"]*frameBar[^"]*"/g)).toHaveLength(2);
     expect(html().match(/Constructa review interface/g)).toHaveLength(2);
-    for (const label of ['Price adjustments', 'programme at a glance']) {
+    for (const label of ['Price adjustments', 'Saved programme stages']) {
       expect(html()).toContain(label);
     }
   });
 
-  it('notes the zoomed desktop view and the full-length small-screen view in each caption', () => {
+  it('describes full uncropped captures at every screen size', () => {
     const captions = html().match(/<figcaption[\s\S]*?<\/figcaption>/g) ?? [];
     for (const caption of captions) {
-      expect(caption).toMatch(/larger screens/i);
-      expect(caption).toMatch(/smaller screens show the full(?:-length)? capture/i);
+      expect(caption).toContain('The full capture is shown at every screen size, without zooming or cropping.');
     }
-    expect(captions[0]).toContain('running total, price adjustments and save control');
-    expect(captions[1]).toContain('programme at a glance');
   });
 
-  it('zooms each desktop capture into its readable band only on larger screens', () => {
+  it('lets intrinsic image height frame the full capture without desktop transforms', () => {
     const styles = source('./product-screenshots.module.css');
-    expect(styles).toContain('@media (min-width: 601px)');
-    expect(styles).toContain('.zoomEstimate img { transform: translateY(-34%); }');
-    expect(styles).toContain('.zoomProgramme img { transform: translateY(-26%) scale(1.45); }');
-    expect(styles).toContain('overflow: hidden');
-    expect(styles).not.toContain('@media (max-width: 600px)');
+    expect(styles).toContain('.figure img { display: block; width: 100%; height: auto; }');
+    expect(styles).not.toMatch(/transform:|padding-top: 56%|height: 0/);
   });
 
   it('imports the unchanged committed evidence images rather than copies', () => {

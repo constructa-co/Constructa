@@ -1777,3 +1777,10 @@ Import preview now names visible tabs whose headings could not be recognised, st
 Added an unused pure pence calculator and bounded design for direct/construction/running/named-prior bases, ordered fixed/percentage adjustments, explicit mark-up versus margin, validated supplied phase shares and signed penny rounding. Existing financial.ts, defaults and production consumers are unchanged. Baseline adce4a57 deliberately delegated to legacy arithmetic; cloud CI47583638910 confirmed two numerical selected-base failures while the legacy golden passed. The same original tests then passed with the implementation (28-test suite on b7e3adee).
 
 Follow-up cases explicitly cover a synthetic £1.5M package (150,000,000p), JSON-safe output and wrong-version rejection. No private benchmark cells are used; supplied programme totals do not prove calendar/crew derivation. Fresh final-head cloud verification and targeted independent-review confirmation are pending. Local tests/builds remain NOT RUN below16GiB. No UI, persistence, schema, VAT, hosted action or default changes.
+
+
+D164 C row5 price-entry-first, 11Dec: test-first current-main full EstimateClient harness reused as test support only. New order/gain and real scope/opening unsaved-draft keyboard activation/parent-rerender checks; original money/no-write assertions retained. Baseline application unchanged, expected ordering regression failure; no local runtime.
+
+D164 C row5 application repair: move existing experience/fallback, full-scope and opening cards after running total and before payment stages. Props, keys, callbacks, editors, state, saves and calculations unchanged; brief/scope notes/work/uncertain-save warnings stay above pricing. No collapsible wrapper or content removal.
+
+Actual6a cloud48801907166 browser30PASS4FAIL8SKIP7.2m: order/gain/money checks passed; all4keyboard-open scope forms absent. Failed PNG shows duplicated full-scope/experience cards after parent work-state update. Three sibling editors shared project.id keys; give each a stable editor-specific prefix. Retain interaction assertions/add singleton check; align actual Unsaved scope draft copy. No save/engine changes.

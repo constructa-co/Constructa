@@ -1,0 +1,12 @@
+import { notFound } from "next/navigation";
+import EstimateLayoutHost from "./layout-host";
+import type { EstimateLayoutScenario } from "./fixture-data";
+
+export const dynamic = "force-dynamic";
+
+export default async function EstimateLayoutFixturePage(props: { searchParams: Promise<{ scenario?: string }> }) {
+    if (process.env.CONSTRUCTA_IMPORT_FIXTURE !== "1") notFound();
+    const scenario = (await props.searchParams).scenario;
+    if (scenario !== "domestic" && scenario !== "commercial") notFound();
+    return <EstimateLayoutHost scenario={scenario as EstimateLayoutScenario} />;
+}

@@ -790,13 +790,6 @@ export default function EstimateClient({
 
             {project.scope_notes && <PricingScopeNotesEditor projectId={project.id} source={project.scope_notes}
                 lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={scopeNotesWorkChanged} />}
-            {project.experience && <PricingExperienceEditor key={project.id} projectId={project.id} source={project.experience}
-                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={experienceWorkChanged} />}
-            {project.experience === null && <p className={s.muted}>Saved experience sources could not be read. No choices have been changed; review experience on the proposal page.</p>}
-            {project.full_scope && <PricingFullScopeEditor key={project.id} projectId={project.id} source={savedFullScope ?? project.full_scope}
-                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={fullScopeWorkChanged} onScopeSaved={setSavedFullScope} />}
-            {project.proposal_introduction !== undefined && <PricingOpeningEditor key={project.id} projectId={project.id} source={project.proposal_introduction}
-                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={openingWorkChanged} />}
 
             <p className={`text-sm ${s.muted}`} data-estimating-helpers-note>
                 Estimating helpers copy your wording into unpriced drafts. They do not suggest rates, quantities or cost-library prices — you enter every price yourself.
@@ -1025,6 +1018,15 @@ export default function EstimateClient({
                     onCancel={cancelHighDiscountConfirm}
                 />
             )}
+
+            {/* Proposal preparation remains available after the pricing task and total. */}
+            {project.experience && <PricingExperienceEditor key={`experience:${project.id}`} projectId={project.id} source={project.experience}
+                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={experienceWorkChanged} />}
+            {project.experience === null && <p className={s.muted}>Saved experience sources could not be read. No choices have been changed; review experience on the proposal page.</p>}
+            {project.full_scope && <PricingFullScopeEditor key={`full-scope:${project.id}`} projectId={project.id} source={savedFullScope ?? project.full_scope}
+                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={fullScopeWorkChanged} onScopeSaved={setSavedFullScope} />}
+            {project.proposal_introduction !== undefined && <PricingOpeningEditor key={`opening:${project.id}`} projectId={project.id} source={project.proposal_introduction}
+                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={openingWorkChanged} />}
 
             {project.payment_schedule !== undefined && <PricingPaymentStages projectId={project.id} schedule={project.payment_schedule}
                 lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={paymentWorkChanged} />}

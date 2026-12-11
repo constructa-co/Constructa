@@ -17,6 +17,8 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         await expect(total.locator("[data-contract-sum]")).toHaveText(expected[0]);
         await expect(total.locator("[data-total-inc-vat] dd")).toHaveText(expected[1]);
         expect(await total.locator("h2").evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+        // Keep the page's fixed total dock outside the component image, without hiding or editing any UI.
+        await total.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
         await total.screenshot({ path: info.outputPath(`styled-estimate-${scenario}-${width}.png`) });
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         await page.goto(`/admin-e2e-import-fixture/styled-captures?scenario=${scenario}&screen=programme`);

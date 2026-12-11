@@ -241,7 +241,7 @@ describe("detailed planner calendar-axis geometry", () => {
 
     it("puts dependency endpoints on the inclusive dated finish and next saved start", () => {
         const html = render([phase(0), { ...phase(7), dependsOn: [0] }, phase(14)]);
-        expect(html).toContain(`d="M ${5 / 28 * 1000} 26 C ${(5 / 28 * 1000 + 250) / 2} 26 ${(5 / 28 * 1000 + 250) / 2} 78 250 78"`);
+        expect(html).toContain(`d="M ${5 / 28 * 1000} 44 C ${(5 / 28 * 1000 + 250) / 2} 44 ${(5 / 28 * 1000 + 250) / 2} 132 250 132"`);
     });
 
     it.each(["move", "resize"] as const)("uses the displayed axis for controlled %s input", type => {
@@ -438,7 +438,7 @@ describe("dependency connectors use actual displayed bar endpoints", () => {
         const phases = [{ ...phase(0), dependsOn: [1] }, phase(21)], before = JSON.stringify(phases);
         const html = render(phases);
         const end = 26 / 28 * 1000;
-        expect(connectors(html)).toEqual([[end, 78, end / 2, 78, end / 2, 26, 0, 26]]);
+        expect(connectors(html)).toEqual([[end, 132, end / 2, 132, end / 2, 44, 0, 44]]);
         expect(barStyles(html)).toEqual([{ left: 0, width: 5 / 28 * 100 }, { left: 75, width: 5 / 28 * 100 }]);
         expect(JSON.stringify(phases)).toBe(before);
     });
@@ -462,14 +462,14 @@ describe("dependency connectors use actual displayed bar endpoints", () => {
         expect(paths).toHaveLength(1);
         expect(paths[0][0]).toBeCloseTo((bars[1].left + bars[1].width) * 10);
         expect(paths[0][6]).toBeCloseTo(bars[0].left * 10);
-        expect(paths[0][1]).toBe(78); expect(paths[0][7]).toBe(26);
+        expect(paths[0][1]).toBe(132); expect(paths[0][7]).toBe(44);
     });
     it("anchors the arrowhead tip,not its centre,to the successor endpoint", () => {
         const html = render([{ ...phase(0), dependsOn: [1] }, phase(21)]);
         expect(html).toMatch(/<marker id="dep-arrow"[^>]*refX="6"[^>]*refY="3.5"[^>]*orient="auto"/);
         expect(html).toContain('d="M 0 1 L 6 3.5 L 0 6 Z"');
         expect(html).toContain('class="absolute inset-0 pointer-events-none"');
-        expect(html).toContain('viewBox="0 0 1000 104"');
+        expect(html).toContain('viewBox="0 0 1000 176"');
         expect(html).toContain('preserveAspectRatio="none"');
     });
     it("retains existing self,negative and out-of-range dependency exclusions", () => {

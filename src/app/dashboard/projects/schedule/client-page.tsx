@@ -123,8 +123,7 @@ function activityTone(phase: Phase, needsCheck: boolean): ActivityTone {
     return (phase.pct_complete ?? 0) >= 100 ? "complete" : "planned";
 }
 
-// Space for a 44px editor and two 20px feedback lines; chart geometry shares this height.
-const ROW_H  = 88;
+const ROW_H  = 52;
 const BAR_H  = 30;
 const BAR_PAD = (ROW_H - BAR_H) / 2;
 
@@ -1034,7 +1033,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl lg:overflow-x-auto lg:max-h-[75vh]">
                     <div data-planner-editing-table-scroll className="overflow-x-auto lg:overflow-x-visible">
                     {/* Column headers */}
-                    <div className="flex min-w-[460px] lg:min-w-[900px] border-b border-slate-700/50 bg-slate-900/40 lg:sticky lg:top-0 lg:z-40 lg:bg-slate-900">
+                    <div className="flex min-w-[444px] lg:min-w-[900px] border-b border-slate-700/50 bg-slate-900/40 lg:sticky lg:top-0 lg:z-40 lg:bg-slate-900">
                         <div className="flex shrink-0 w-full lg:w-auto lg:sticky lg:left-0 lg:z-10 lg:bg-slate-900">
                             <div className="w-[216px] lg:w-[264px] shrink-0 border-r border-slate-700/50 px-3 py-2.5">
                                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Phase / Trade</span>
@@ -1043,7 +1042,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">Calc</span>
                                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">days</span>
                             </div>
-                            <div className="w-20 shrink-0 border-r border-slate-700/50 text-center py-2 leading-tight">
+                            <div className="w-16 shrink-0 border-r border-slate-700/50 text-center py-2 leading-tight">
                                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">Working</span>
                                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">days</span>
                             </div>
@@ -1070,7 +1069,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     </div>
 
                     {/* Body */}
-                    <div className="flex min-w-[460px] lg:min-w-[900px]">
+                    <div className="flex min-w-[444px] lg:min-w-[900px]">
 
                         {/* Left panel */}
                         <div className="shrink-0 w-full lg:w-auto border-slate-700/50 lg:border-r lg:sticky lg:left-0 lg:z-30 lg:bg-slate-900">
@@ -1094,14 +1093,12 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                             <div className="flex items-center gap-1.5">
                                                 <div className={`w-2 h-2 rounded-full shrink-0 ${tone.dot}${isFinalWeek ? " ring-1 ring-offset-1 ring-offset-slate-900 ring-yellow-400" : ""}`} />
                                                 <input
-                                                    aria-label={`Stage ${idx + 1} name`}
-                                                    className="flex-1 min-w-0 h-11 font-medium text-base text-slate-100 bg-transparent border-b border-transparent hover:border-slate-600 focus:border-slate-500 outline-none truncate"
+                                                    className="flex-1 min-w-0 font-medium text-sm text-slate-100 bg-transparent border-b border-transparent hover:border-slate-600 focus:border-slate-500 outline-none truncate"
                                                     value={phase.name}
                                                     onChange={(e) => updatePhaseName(idx, e.target.value)}
                                                 />
                                                 <button type="button" onClick={() => deletePhase(idx)}
-                                                    aria-label={`Remove stage ${idx + 1}: ${phase.name || "Unnamed stage"}`}
-                                                    className="shrink-0 w-11 h-11 inline-flex items-center justify-center rounded text-slate-400 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 transition-colors text-lg leading-none" title="Remove phase">
+                                                    className="shrink-0 w-4 text-slate-400 hover:text-red-400 transition-colors text-lg leading-none" title="Remove phase">
                                                     ×
                                                 </button>
                                             </div>
@@ -1122,16 +1119,15 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                         </div>
 
                                         {/* Manual override (working days) */}
-                                        <div className="w-20 flex flex-col items-center justify-center border-r border-slate-700/30">
+                                        <div className="w-16 flex flex-col items-center justify-center border-r border-slate-700/30">
                                             <input
                                                 type="number"
-                                                aria-label={`Working days for stage ${idx + 1}: ${phase.name || "Unnamed stage"}`}
                                                 min={1}
                                                 max={MAX_WORKING_DAYS}
                                                 aria-invalid={durationError?.phase === phase || undefined}
                                                 aria-describedby={durationError?.phase === phase || showDurationWarning
                                                     ? `phase-duration-feedback-${idx}` : undefined}
-                                                className="w-12 h-11 px-1 text-center text-base border border-slate-700 rounded bg-slate-900/50 text-slate-100 focus:outline-none focus:border-emerald-500/50"
+                                                className="w-12 h-7 px-1 text-center text-xs border border-slate-700 rounded bg-slate-900/50 text-slate-100 focus:outline-none focus:border-emerald-500/50"
                                                 value={phase.manualDays ?? ""}
                                                 onChange={(e) => handleManualDuration(idx, e.currentTarget)}
                                                 onBlur={() => setDurationError(null)}
@@ -1140,11 +1136,11 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                                     ? "Duration from the saved programme" : undefined}
                                             />
                                             {durationError?.phase === phase ? (
-                                                <span id={`phase-duration-feedback-${idx}`} role="alert" className="whitespace-normal break-words text-sm leading-5 text-red-300">
+                                                <span id={`phase-duration-feedback-${idx}`} role="alert" className="whitespace-nowrap text-[9px] text-red-300">
                                                     {durationError.message}
                                                 </span>
                                             ) : showDurationWarning && (
-                                                <span id={`phase-duration-feedback-${idx}`} className="whitespace-normal break-words text-sm leading-5 text-amber-300">
+                                                <span id={`phase-duration-feedback-${idx}`} className="whitespace-nowrap text-[9px] text-amber-300">
                                                     Over 120 days
                                                 </span>
                                             )}
@@ -1153,8 +1149,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                         {/* Starts After */}
                                         <div className="w-[108px] flex items-center justify-center border-r border-slate-700/30 px-1.5">
                                             <select
-                                                aria-label={`Starts after for stage ${idx + 1}: ${phase.name || "Unnamed stage"}`}
-                                                className="w-full h-11 px-1 text-base border border-slate-700 rounded bg-slate-900/50 text-slate-300 focus:outline-none focus:border-emerald-500/50"
+                                                className="w-full h-7 px-1 text-[11px] border border-slate-700 rounded bg-slate-900/50 text-slate-300 focus:outline-none focus:border-emerald-500/50"
                                                 value={predIdx !== undefined && predIdx >= 0 ? predIdx : ""}
                                                 onChange={(e) => handleSetDependency(idx, e.target.value)}
                                             >

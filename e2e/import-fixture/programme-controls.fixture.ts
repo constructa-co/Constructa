@@ -19,9 +19,12 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         const dependency = table.locator("select").first();
         const dates = await page.locator("[data-planner-phone-phase-dates]").allTextContents();
         const originalDays = await duration.inputValue();
+        await duration.evaluate(el => el.scrollIntoView({ block: "center", inline: "nearest" }));
+        await expect(duration).toBeInViewport();
         await duration.fill("0"); // Invalid: existing handler reports an error, never changes phases.
         const error = page.locator("#phase-duration-feedback-0");
         await expect(error).toBeVisible();
+        await expect(error).toBeInViewport();
         await page.screenshot({ path: info.outputPath(`programme-${scenario}-${width}-error.png`) });
         for (const control of [name, remove, duration, dependency]) {
             const box = await control.boundingBox();
@@ -53,6 +56,8 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
             });
         }
         await name.focus(); await page.keyboard.press("Tab"); await expect(remove).toBeFocused();
+        await remove.evaluate(el => el.scrollIntoView({ block: "center", inline: "nearest" }));
+        await expect(remove).toBeInViewport();
         await page.screenshot({ path: info.outputPath(`programme-${scenario}-${width}-focus.png`) });
         await page.keyboard.press("Tab"); await expect(duration).toBeFocused();
         await page.keyboard.press("Tab"); await expect(dependency).toBeFocused();

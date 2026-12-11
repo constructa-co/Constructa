@@ -1777,3 +1777,23 @@ Import preview now names visible tabs whose headings could not be recognised, st
 Added an unused pure pence calculator and bounded design for direct/construction/running/named-prior bases, ordered fixed/percentage adjustments, explicit mark-up versus margin, validated supplied phase shares and signed penny rounding. Existing financial.ts, defaults and production consumers are unchanged. Baseline adce4a57 deliberately delegated to legacy arithmetic; cloud CI47583638910 confirmed two numerical selected-base failures while the legacy golden passed. The same original tests then passed with the implementation (28-test suite on b7e3adee).
 
 Follow-up cases explicitly cover a synthetic £1.5M package (150,000,000p), JSON-safe output and wrong-version rejection. No private benchmark cells are used; supplied programme totals do not prove calendar/crew derivation. Fresh final-head cloud verification and targeted independent-review confirmation are pending. Local tests/builds remain NOT RUN below16GiB. No UI, persistence, schema, VAT, hosted action or default changes.
+
+## 11 December 2026 — D164 current-main EstimateClient layout captures (test-only)
+
+| Path | Intent |
+|------|--------|
+| `e2e/import-fixture/app/estimate-layout/page.tsx` | Guarded route (`CONSTRUCTA_IMPORT_FIXTURE`); `domestic` / `commercial` query only. |
+| `e2e/import-fixture/app/estimate-layout/layout-host.tsx` | Renders actual `EstimateClient` with `ThemeProvider`, `DashboardRouteShell`, `ProjectNavBar`; refusing synthetic `EstimatingServer`; assistant off. |
+| `e2e/import-fixture/app/estimate-layout/fixture-data.ts` | 12-line domestic and 55-line / 16-section commercial saved lines (BoQ-shaped synthetic); `representativeInput` scope notes, opening, full scope, experience; expected totals via `summarisePrice`. |
+| `e2e/import-fixture/estimate-layout.fixture.ts` | Desktop-only 375/1440 full-page + viewport/table/first-line shots; JSON metrics (first line Y, row count, helper presence); no horizontal overflow; blocks non-GET. |
+| `e2e/import-fixture/guard.test.ts` | Registers `estimate-layout/page.tsx` env gate. |
+
+No production `src/` changes, no CI/workflow edits, no saves/actions invoked. Cloud capture not run in this authoring session.
+
+Repair after source review reject of `c418bc3e`: single Playwright route handler (non-GET/HEAD + off-host abort); persistent `simpleServerCalls` ref; pinned DOM money (`data-contract-sum`, VAT, `data-total-inc-vat`, per-row `data-label=Price`); `details[open]` helper checks; `loadAdvancedData` refuses; metrics JSON `writeFileSync` to `info.outputPath`; removed storage/`__buildUpLocal` stubs.
+
+Cloud CI `48794377126` job `150015531789` (`8549c5bb`): import-fixture compile failed before server start — `fixture-data.ts` imported `roundMoney` from `@/lib/simple-estimate` (not exported); use `@/lib/financial` instead. No browser artifacts.
+
+Same run health job `150015531035` (`8549c5bb`/`2840e2f6`): TypeScript — `fixture-data.ts` `scope_text` null/undefined vs `string | null`; canonical scope narrow + reuse; `estimate-layout.fixture.ts` remove `jsonValue<>` generic and guard capture meta before asserts. No browser artifacts.
+
+Cloud CI `48795269923` browser job `150018634269` (`4a82ec00`): 30 pass, 4 fail, 8 skip — all 4 failures at exclusions visibility assert (`No decorating…`); canonical `representativeInput` `exclusions_text` line is `Decorating outside the bathroom` (no leading `No`). Assertion aligned to canonical fixture; clarifications/opening strings unchanged.

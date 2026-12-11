@@ -1083,7 +1083,7 @@ export default function EstimateClient({
                                 <strong data-in-view-draft-contract-sum>{formatGBP(draftPreview.contractSum)}</strong>.
                             </p>
                         ) : (
-                            <p>May include changes not yet confirmed.</p>
+                            <p>Open edits are not included in the saved total.</p>
                         )}
                     </div>
                 </details>

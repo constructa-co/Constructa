@@ -76,7 +76,7 @@ describe("programme and preliminaries hint (D96 S6)", () => {
 });
 
 describe("in-view estimate total", () => {
-    it("repeats the existing summary figure with an honest uncertainty note and no save control", () => {
+    it("repeats the existing summary figure with explicit saved-versus-open-edit wording and no save control", () => {
         const html = markup(savedState());
         const dock = html.match(/<aside[^>]*data-running-total[\s\S]*?<\/aside>/)?.[0];
         expect(dock).toBeDefined();
@@ -84,11 +84,11 @@ describe("in-view estimate total", () => {
         expect(cardValue).toBe("£1,100.00");
         expect(dock?.match(/data-in-view-contract-sum[^>]*>([^<]+)/)?.[1]).toBe(cardValue);
         expect(dock).toContain("Saved total before VAT");
-        expect(dock).toContain("May include changes not yet confirmed.");
+        expect(dock).toContain("Open edits are not included in the saved total.");
         expect(dock).not.toContain("data-in-view-draft-contract-sum");
         expect(dock).toMatch(/<details[^>]*open[^>]*data-running-total-disclosure/);
         expect(dock).toMatch(/<summary[^>]*>[\s\S]*Estimate total[\s\S]*data-in-view-contract-sum[^>]*>£1,100\.00[\s\S]*<\/summary>/);
-        expect(dock).toMatch(/<div[^>]*data-running-total-values[\s\S]*Saved total before VAT[\s\S]*May include changes not yet confirmed\.[\s\S]*<\/div>\s*<\/details>/);
+        expect(dock).toMatch(/<div[^>]*data-running-total-values[\s\S]*Saved total before VAT[\s\S]*Open edits are not included in the saved total\.[\s\S]*<\/div>\s*<\/details>/);
         expect(dock).not.toMatch(/<button|<input|<a /);
     });
 
@@ -129,7 +129,7 @@ describe("in-view estimate total", () => {
         const html = markup(state);
         expect(html.match(/data-in-view-contract-sum[^>]*>([^<]+)/)?.[1]).toBe("£1,100.00");
         expect(html).not.toContain("data-in-view-draft-contract-sum");
-        expect(html).toContain("May include changes not yet confirmed.");
+        expect(html).toContain("Open edits are not included in the saved total.");
     });
 
     it("labels a valid unsaved adjustment draft in the dock without changing saved contract sums", () => {

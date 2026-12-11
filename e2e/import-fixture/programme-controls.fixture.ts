@@ -36,9 +36,12 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         expect.soft(await duration.getAttribute("aria-label")).toBe("Working days for stage 1: TEST DATA Stage 1");
         expect.soft(await dependency.getAttribute("aria-label")).toBe("Starts after for stage 1: TEST DATA Stage 1");
         expect.soft(await error.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
-        const errorBox = await error.boundingBox();
-        const rowBox = await duration.locator("..").locator("..").boundingBox();
-        expect.soft(errorBox!.y + errorBox!.height).toBeLessThanOrEqual(rowBox!.y + rowBox!.height + 1);
+        // Read both rectangles in one frame: global smooth scrolling can move the page between protocol calls.
+        const feedbackFitsRow = await error.evaluate(el => {
+            const row = el.parentElement!.parentElement!;
+            return el.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom + 1;
+        });
+        expect.soft(feedbackFitsRow).toBe(true);
         if (width === 1440) {
             const geometry = await table.evaluate(root => {
                 const box = (el: Element) => { const r = el.getBoundingClientRect(); return { y: r.y, height: r.height }; };

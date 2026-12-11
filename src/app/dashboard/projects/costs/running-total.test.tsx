@@ -83,12 +83,14 @@ describe("in-view estimate total", () => {
         const cardValue = html.match(/data-contract-sum[^>]*>([^<]+)/)?.[1];
         expect(cardValue).toBe("£1,100.00");
         expect(dock?.match(/data-in-view-contract-sum[^>]*>([^<]+)/)?.[1]).toBe(cardValue);
-        expect(dock).toContain("Saved total before VAT");
-        expect(dock).toContain("May include changes not yet confirmed.");
+        expect(dock).toContain("Total before VAT");
+        expect(html).not.toContain("Saved total before VAT");
+        expect(html).toContain("Change a line to edit it. Check the save message for each change before using this total.");
+        expect(dock).toContain("Check the save message for each change before using this total.");
         expect(dock).not.toContain("data-in-view-draft-contract-sum");
         expect(dock).toMatch(/<details[^>]*open[^>]*data-running-total-disclosure/);
         expect(dock).toMatch(/<summary[^>]*>[\s\S]*Estimate total[\s\S]*data-in-view-contract-sum[^>]*>£1,100\.00[\s\S]*<\/summary>/);
-        expect(dock).toMatch(/<div[^>]*data-running-total-values[\s\S]*Saved total before VAT[\s\S]*May include changes not yet confirmed\.[\s\S]*<\/div>\s*<\/details>/);
+        expect(dock).toMatch(/<div[^>]*data-running-total-values[\s\S]*Total before VAT[\s\S]*Check the save message for each change before using this total\.[\s\S]*<\/div>\s*<\/details>/);
         expect(dock).not.toMatch(/<button|<input|<a /);
     });
 
@@ -129,7 +131,7 @@ describe("in-view estimate total", () => {
         const html = markup(state);
         expect(html.match(/data-in-view-contract-sum[^>]*>([^<]+)/)?.[1]).toBe("£1,100.00");
         expect(html).not.toContain("data-in-view-draft-contract-sum");
-        expect(html).toContain("May include changes not yet confirmed.");
+        expect(html).toContain("Check the save message for each change before using this total.");
     });
 
     it("labels a valid unsaved adjustment draft in the dock without changing saved contract sums", () => {

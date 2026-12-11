@@ -1157,7 +1157,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                                 {phases.map((p, i) =>
                                                     i !== idx ? (
                                                         <option key={i} value={i}>
-                                                            {i + 1}. {p.name.length > 12 ? p.name.slice(0, 12) + "…" : p.name}
+                                                            {i + 1}. {p.name}
                                                         </option>
                                                     ) : null
                                                 )}
@@ -1309,6 +1309,15 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         </button>
                     </div>
                 </div>
+            )}
+
+            {phases.length > 0 && (
+                <details className="hidden lg:block" data-planner-full-names>
+                    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-slate-100 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">Full stage names</summary>
+                    <ol className="list-decimal pl-6 space-y-2 text-sm text-slate-200">
+                        {phases.map((phase, idx) => <li key={idx} className="min-w-0 break-words">{phase.name}</li>)}
+                    </ol>
+                </details>
             )}
 
             {/* ── Live Tracking Panel (Sprint 31) ── */}

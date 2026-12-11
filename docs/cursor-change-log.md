@@ -1791,3 +1791,5 @@ Follow-up cases explicitly cover a synthetic £1.5M package (150,000,000p), JSON
 No production `src/` changes, no CI/workflow edits, no saves/actions invoked. Cloud capture not run in this authoring session.
 
 Repair after source review reject of `c418bc3e`: single Playwright route handler (non-GET/HEAD + off-host abort); persistent `simpleServerCalls` ref; pinned DOM money (`data-contract-sum`, VAT, `data-total-inc-vat`, per-row `data-label=Price`); `details[open]` helper checks; `loadAdvancedData` refuses; metrics JSON `writeFileSync` to `info.outputPath`; removed storage/`__buildUpLocal` stubs.
+
+Cloud CI `48794377126` job `150015531789` (`8549c5bb`): import-fixture compile failed before server start — `fixture-data.ts` imported `roundMoney` from `@/lib/simple-estimate` (not exported); use `@/lib/financial` instead. No browser artifacts.

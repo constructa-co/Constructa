@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { representativeInput } from "@/lib/__fixtures__/proposal";
-import { roundMoney, summarisePrice, formatGBP } from "@/lib/simple-estimate";
+import { summarisePrice, formatGBP } from "@/lib/simple-estimate";
+import { roundMoney } from "@/lib/financial";
 import { pricingExperienceSource } from "@/lib/pricing-experience";
 import type { Estimate, EstimateLine } from "@/app/dashboard/projects/costs/types";
 import EstimateClient from "@/app/dashboard/projects/costs/estimate-client";

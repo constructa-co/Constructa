@@ -1,0 +1,186 @@
+[
+  {
+    "path": "docs/uiux/screens/public/01-home-375-hero__1796960107020-gj9ihr.jpg",
+    "sha256": "8181a74d54636c99c7780e7fa292e0157d0b3565317a09a594378397ceb4d71e",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/02-home-375-interface-heading__1796960139244-v1g1c8.jpg",
+    "sha256": "7f8470cf6d2b521eff796ed512d5d47334edad74597bb3947fec9637aa8f055c",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/03-home-375-estimate-image__1796960139244-7yzorp.jpg",
+    "sha256": "5cf041dc69b7d8d285f71ddfadbd268978db17d93a8ba5f86fbdca786eb19d53",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/04-home-375-footer__1796960139244-1t428y.jpg",
+    "sha256": "bfa0c7b0ff1f7cf02dc1b58495445c6ed020b9c51400b30957efa4097101b472",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/05-features-375-hero__1796960169926-gdjifh.jpg",
+    "sha256": "e619156012086ee053b5eedf3684e2604370bceb28e76cbfdc9a376508a5e95e",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/06-pricing-375__1796960200083-aacvk2.jpg",
+    "sha256": "e232092836fbccd9911e76d18edab3ecaed4a0424ba1d95d7811b8ea612b41f1",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/07-apply-375-top__1796960200083-cqh8xt.jpg",
+    "sha256": "bd358a18e77428d887c626d4c1dc8d5658d952a2a6d3ee9ca5666c610ccc4e45",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/08-apply-375-form__1796960219940-a5ufrj.jpg",
+    "sha256": "48511b88bfaa07461718b41ec04ff0a33bb4857c30b1c6f7cc3020d7ae3c2c3e",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/09-guides-375__1796960219941-7i1e4c.jpg",
+    "sha256": "0e3b22344d5ed6566d19deb1ba92824fda658774dbf630a099195c5466d3c62b",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/10-guide-estimate-review-375__1796960239025-vuilze.jpg",
+    "sha256": "184cd85380a9c9a72f772aa9ff733a118de06da8743333d4defec8a66457064c",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/11-login-375__1796960239025-sy5llb.jpg",
+    "sha256": "4a1194cb7ece0f33a6f75345c46478fc89115ea8ceef7d8474b1925e63a19022",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/12-login-375-focus-email__1796960253381-sxn7f7.jpg",
+    "sha256": "7ad4e89e02c5ddafbeadefec2a2a7de2542c31f5eda9009ce9ab0c77f97d50aa",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/13-login-375-focus-signin__1796960253381-mdzefv.jpg",
+    "sha256": "24fc42ac78217886958f7eea79bf51101e051599d0744a28446256f890700b35",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/14-home-1440-hero__1796960253381-ygimw7.jpg",
+    "sha256": "3949621de835bbe82c26d4cc5b3b9210393951a111e6dd0dfac27df38254ff26",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/15-home-1440-focus__1796960253381-vwql4l.jpg",
+    "sha256": "bd8a79e183e28403e8f2ced90478d62f233e5f9c8025ac4dce6b3560ab86e3f6",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/16-features-1440-examples-heading__1796960277218-6ln8dl.jpg",
+    "sha256": "f69f558939acea8408a67aedb57027bd12732a278af1c4ebd9c3e7b5c487d2f6",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/17-features-1440-example-crop__1796960277220-5sk59t.jpg",
+    "sha256": "466017472cd6a968a7a8cbe5a9e4e2afd4ea7b0c7e37b7b24bb976ad19f4fe9c",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/18-features-1440-programme-end__1796960314538-qdfwqx.jpg",
+    "sha256": "7b0eee167d513e3f27fd69ab7d55ded555796f2171d716785cf8e341de8835e5",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/19-pricing-1440__1796960314538-pd40sy.jpg",
+    "sha256": "d6d160e1a8b9775b56a779b4ea4c69fa1c556cc1bff9216f4c500b7dc451fef5",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/20-apply-1440__1796960314538-bybvzh.jpg",
+    "sha256": "1a64efb6e7641a9e2068cf5a8bfa387a8b32a24553b6d1de479d1fbbf54a44f5",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/21-guides-1440__1796960314538-f0fw0v.jpg",
+    "sha256": "67ee52c161f06490ac92844d47616e194f402c058974b100b23a3456131a157d",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/public/22-login-1440__1796960314539-ckwyau.jpg",
+    "sha256": "bffa208e58d3139e0e4a460e6fb5341ebb22f1d13b1ee10a5e47a59e8de1d204",
+    "class": "LIVE_PUBLIC_SCALED_VIEWPORT",
+    "captured": "2026-12-11",
+    "deployedSha": "UNVERIFIED"
+  },
+  {
+    "path": "docs/uiux/screens/held-a6/domestic-375-applied.png",
+    "sha256": "67ecee081315265d1b59fe6ed1f9865630f3d6359d65e85c0a4916630a96d954",
+    "class": "HELD_DRAFT_SYNTHETIC_NOT_MAIN",
+    "sourceSha": "df2baf31a937dbb5f24fd08b4489e4fb8f2314a8"
+  },
+  {
+    "path": "docs/uiux/screens/held-a6/domestic-375-review.png",
+    "sha256": "9ed8c3304c5b9883b33aaddcce7d0e6e1eb6ed9ff7f2f258812bf9b8d665f896",
+    "class": "HELD_DRAFT_SYNTHETIC_NOT_MAIN",
+    "sourceSha": "df2baf31a937dbb5f24fd08b4489e4fb8f2314a8"
+  },
+  {
+    "path": "docs/uiux/screens/held-a6/unpriced-375-warning.png",
+    "sha256": "08c12da771c03cbcfce252e903f70e27f4c4a37990aa3b07329b104f24ba788a",
+    "class": "HELD_DRAFT_SYNTHETIC_NOT_MAIN",
+    "sourceSha": "df2baf31a937dbb5f24fd08b4489e4fb8f2314a8"
+  },
+  {
+    "path": "docs/uiux/screens/held-a8/quote-check-375.png",
+    "sha256": "f3affb9c7d5c418c2817c84121d039917ef8dfb76abc064f19fb7eefe5955086",
+    "class": "HELD_DRAFT_SYNTHETIC_NOT_MAIN",
+    "sourceSha": "47edf81dfef8177dd7ed022e67454e220fa08b78"
+  },
+  {
+    "path": "docs/uiux/screens/held-a8/quote-check-1440.png",
+    "sha256": "7fa3f3963d89868c5ef07c77a91ca1c9e63c58dcc632b403f5e11890e3d6a168",
+    "class": "HELD_DRAFT_SYNTHETIC_NOT_MAIN",
+    "sourceSha": "47edf81dfef8177dd7ed022e67454e220fa08b78"
+  }
+]

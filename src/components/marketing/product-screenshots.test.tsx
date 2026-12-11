@@ -18,10 +18,10 @@ const MARKER = 'id="product-screenshots"';
 const source = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8');
 const html = () => renderToStaticMarkup(<ProductScreenshots />);
 const assets = [
-  ['docs/evidence/marketing-styled-captures-20261211/estimate-domestic-1440.png', 'f8dc2019e137cb2755e68c5135152d41865f338e'],
-  ['docs/evidence/marketing-styled-captures-20261211/estimate-domestic-375.png', 'b6f84a7484bb15c62b694d403dfac17b348407a4'],
-  ['docs/evidence/marketing-styled-captures-20261211/programme-domestic-1440.png', '7b140d13996207df5b7db6022f0f34acff855a5b'],
-  ['docs/evidence/marketing-styled-captures-20261211/programme-domestic-375.png', '08e8c4ce25df2feaa1e77ab6dacf591a4693ff13'],
+  ['docs/evidence/marketing-styled-captures-20261211/estimate-domestic-1440.png', '1d0c7b38832a46e7d1c30f9b5bd91344f349719e'],
+  ['docs/evidence/marketing-styled-captures-20261211/estimate-domestic-375.png', 'db5e8d10b64b51733d8e188b37f8f2db5eebe81e'],
+  ['docs/evidence/marketing-styled-captures-20261211/programme-domestic-1440.png', '73a2f49f14e9e26fc85aedd2e5d026acf224aa42'],
+  ['docs/evidence/marketing-styled-captures-20261211/programme-domestic-375.png', 'ea13ff32a8fb4946c1e97ab20ed5feae1895c0ba'],
 ] as const;
 const pictures = () => html().match(/<picture>[\s\S]*?<\/picture>/g) ?? [];
 const srcset = (tag: string) => decodeURIComponent(tag.match(/srcset="([^"]+)"/i)?.[1] ?? '');
@@ -57,8 +57,8 @@ describe('phase-one product screenshots', () => {
     expect(html().match(/<figcaption\b/g)).toHaveLength(2);
     expect(images).toHaveLength(2);
     for (const [index, image] of images.entries()) {
-      expect(image).toContain(`width="${[1118, 1214][index]}"`);
-      expect(image).toContain(`height="${[506, 372][index]}"`);
+      expect(image).toContain(`width="${[3354, 3642][index]}"`);
+      expect(image).toContain(`height="${[1518, 1116][index]}"`);
       expect(image).toContain('sizes=');
       expect(image).toMatch(/alt="Constructa [^"]{120,}"/);
       expect(image).not.toMatch(/src="https?:/);
@@ -81,8 +81,8 @@ describe('phase-one product screenshots', () => {
       expect(picture.indexOf('<source')).toBeLessThan(picture.indexOf('<img'));
       expect(sources[0]).toContain('media="(max-width: 800px)"');
       expect(sources[0]).toContain('sizes="(max-width: 440px) 88vw, 390px"');
-      expect(sources[0]).toContain(`width="${[327, 351][index]}"`);
-      expect(sources[0]).toContain(`height="${[570, 522][index]}"`);
+      expect(sources[0]).toContain(`width="${[981, 1053][index]}"`);
+      expect(sources[0]).toContain(`height="${[1710, 1566][index]}"`);
       expect(srcset(sources[0]!)).toContain(phone);
       expect(srcset(sources[0]!)).not.toContain(desktop);
       expect(srcset(image)).toContain(desktop);

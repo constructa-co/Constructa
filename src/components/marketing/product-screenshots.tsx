@@ -10,7 +10,7 @@ import shots from './product-screenshots.module.css';
 export const captures = [
   {
     src: estimateCapture, phoneSrc: estimatePhoneCapture,
-    desktopSize: { width: 1118, height: 506 }, phoneSize: { width: 327, height: 570 },
+    desktopSize: { width: 3354, height: 1518 }, phoneSize: { width: 981, height: 1710 },
     alt: 'Constructa estimate running total with sample data. Price lines, preliminaries, overhead, risk and profit lead to a total before VAT, a separate VAT amount and a prominent total including VAT.',
     title: 'Estimate totals and VAT',
     description: 'Read price lines and allowances, then check the total before VAT, VAT and total including VAT.',
@@ -20,7 +20,7 @@ export const captures = [
   },
   {
     src: programmeCapture, phoneSrc: programmePhoneCapture,
-    desktopSize: { width: 1214, height: 372 }, phoneSize: { width: 351, height: 522 },
+    desktopSize: { width: 3642, height: 1116 }, phoneSize: { width: 1053, height: 1566 },
     alt: 'Constructa programme with six sample stages, from Prepare site through Groundworks, Build structure, Roof and windows and First fix to Finishes. Each stage shows its working-day length and dates.',
     title: 'Programme stages and dates',
     description: 'See the order of work and stage dates in a desktop planner or a compact list on a phone.',

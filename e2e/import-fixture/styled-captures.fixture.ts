@@ -41,7 +41,9 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
                 expect(bounds.src).toContain(`domestic-${width === 375 ? 375 : 1440}`);
                 expect(bounds.left).toBeGreaterThanOrEqual(0);
                 expect(bounds.right).toBeLessThanOrEqual(width);
-                expect(bounds.width / bounds.height).toBeCloseTo(bounds.naturalWidth / bounds.naturalHeight, 2);
+                // naturalWidth can be density-rounded by responsive srcset. Use the independently PNG-header-verified aspect.
+                const aspect = (width === 375 ? [327 / 570, 351 / 522] : [1118 / 506, 1214 / 372])[index];
+                expect(Math.abs(bounds.height - bounds.width / aspect)).toBeLessThanOrEqual(1);
                 expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
                 await figure.screenshot({ path: info.outputPath(`public-example-${index}-${width}.png`) });
             }

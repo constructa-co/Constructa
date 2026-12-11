@@ -2,6 +2,9 @@
 import { notFound } from "next/navigation";
 import EstimateClient from "@/app/dashboard/projects/costs/estimate-client";
 import ClientSchedulePage from "@/app/dashboard/projects/schedule/client-page";
+import { HomeReviewCaptures } from "@/components/marketing/home-review-captures";
+import { HomeReviewCaptures as FrozenHomeReviewCaptures } from "./frozen-home-review-captures";
+import ui from "@/components/marketing/phase-one.module.css";
 import { PhaseOneFeatures } from "@/components/marketing/phase-one";
 import type { Estimate, EstimateLine } from "@/app/dashboard/projects/costs/types";
 import type { PlannerPhase } from "@/lib/planner-phases";
@@ -10,6 +13,9 @@ export default async function StyledCaptureFixture(props: { searchParams: Promis
     if (process.env.CONSTRUCTA_IMPORT_FIXTURE !== "1") notFound();
     const { scenario, screen } = await props.searchParams;
     if (screen === "public") return <main><PhaseOneFeatures /></main>;
+    if (screen === "home" || screen === "home-before") return <main className={`${ui.theme} ${ui.root}`}>
+        {screen === "home-before" ? <FrozenHomeReviewCaptures /> : <HomeReviewCaptures />}
+    </main>;
     const commercial = scenario === "commercial";
     const id = commercial ? "synthetic-commercial-capture" : "synthetic-domestic-capture";
     const lines: EstimateLine[] = Array.from({ length: commercial ? 55 : 12 }, (_, i) => ({

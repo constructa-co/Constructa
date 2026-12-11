@@ -17,7 +17,7 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         await expect(total.locator("[data-contract-sum]")).toHaveText(expected[0]);
         await expect(total.locator("[data-total-inc-vat] dd")).toHaveText(expected[1]);
         expect(await total.locator("h2").evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
-        // Keep the page's fixed total dock outside the component image, without hiding or editing any UI.
+        // Centre the real component without hiding UI. A thin page-dock edge remains in the phone PNG.
         await total.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
         await total.screenshot({ path: info.outputPath(`styled-estimate-${scenario}-${width}.png`) });
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -39,6 +39,17 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
             }
             await expect.soft(figures.first()).toContainText("11 December 2026");
             await expect.soft(figures.first()).toContainText("Offline render");
+            for (const screen of ["home-before", "home"]) {
+                await page.goto(`/admin-e2e-import-fixture/styled-captures?screen=${screen}`);
+                const homeFigures = page.locator("#review-captures figure");
+                for (const index of [0, 1]) {
+                    const figure = homeFigures.nth(index);
+                    await figure.locator("img").scrollIntoViewIfNeeded();
+                    await expect.poll(() => figure.locator("img").evaluate(el => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
+                    await figure.screenshot({ path: info.outputPath(`${screen}-${index}-${width}.png`) });
+                }
+                await expect(homeFigures.first()).toContainText(screen === "home-before" ? "15 November 2026" : "11 December 2026");
+            }
         }
         expect(writes).toEqual([]);
     });

@@ -17,13 +17,8 @@ section.screenshots { padding-top: 0; }
 .figure p:last-child { margin-bottom: 0; }
 .figure .capturedLine { color: #c0cdc3; font-size: 14px; }
 .figure .zoomNote { color: #8f9a92; font-size: 14px; }
-@media (min-width: 601px) {
-  .viewport { height: 0; padding-top: 56%; }
-  .viewport img { position: absolute; top: 0; left: 0; transform-origin: left top; }
-  .zoomEstimate img { transform: translateY(-34%); }
-  .zoomProgramme img { transform: translateY(-26%) scale(1.45); }
-}
 @media (max-width: 800px) {
+  .frame, .figure picture { max-width: 390px; margin-inline: auto; }
   .qualification { padding: 16px 14px; margin-bottom: 16px; }
   .figures { gap: 22px; }
   .figure figcaption { grid-template-columns: 1fr; gap: 10px; padding-top: 10px; }

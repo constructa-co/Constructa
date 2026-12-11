@@ -18,10 +18,10 @@ const MARKER = 'id="product-screenshots"';
 const source = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8');
 const html = () => renderToStaticMarkup(<ProductScreenshots />);
 const assets = [
-  ['docs/evidence/marketing-product-screenshots-2026-11-15/01-estimate-price-adjustments-1440x900.jpg', 'effe3af0316d58d4461080f8bda88f0b3678b3ed'],
-  ['docs/evidence/marketing-product-screenshots-2026-11-15/01-estimate-price-adjustments-390x844.jpg', '036872b525a146177800cf1387ce08dc75d54fe4'],
-  ['docs/evidence/marketing-product-screenshots-2026-11-15/02-programme-saved-stages-1440x900.jpg', '27b071871edab8a7336d1426d25061257d2b5eb7'],
-  ['docs/evidence/marketing-product-screenshots-2026-11-15/02-programme-saved-stages-390x844.jpg', 'dbb47364cc6f40989839e3cdb9540e24d74799ad'],
+  ['docs/evidence/marketing-styled-captures-20261211/estimate-domestic-1440.png', 'f8dc2019e137cb2755e68c5135152d41865f338e'],
+  ['docs/evidence/marketing-styled-captures-20261211/estimate-domestic-375.png', 'b6f84a7484bb15c62b694d403dfac17b348407a4'],
+  ['docs/evidence/marketing-styled-captures-20261211/programme-domestic-1440.png', '7b140d13996207df5b7db6022f0f34acff855a5b'],
+  ['docs/evidence/marketing-styled-captures-20261211/programme-domestic-375.png', '08e8c4ce25df2feaa1e77ab6dacf591a4693ff13'],
 ] as const;
 const pictures = () => html().match(/<picture>[\s\S]*?<\/picture>/g) ?? [];
 const srcset = (tag: string) => decodeURIComponent(tag.match(/srcset="([^"]+)"/i)?.[1] ?? '');
@@ -56,21 +56,21 @@ describe('phase-one product screenshots', () => {
     expect(html().match(/<figure\b/g)).toHaveLength(2);
     expect(html().match(/<figcaption\b/g)).toHaveLength(2);
     expect(images).toHaveLength(2);
-    for (const image of images) {
-      expect(image).toContain('width="1440"');
-      expect(image).toContain('height="900"');
+    for (const [index, image] of images.entries()) {
+      expect(image).toContain(`width="${[1118, 1214][index]}"`);
+      expect(image).toContain(`height="${[506, 372][index]}"`);
       expect(image).toContain('sizes=');
       expect(image).toMatch(/alt="Constructa [^"]{120,}"/);
       expect(image).not.toMatch(/src="https?:/);
     }
-    expect(images[0]).toContain('Price adjustments');
-    expect(images[1]).toContain('Strip out');
+    expect(images[0]).toContain('total before VAT');
+    expect(images[1]).toContain('Prepare site');
   });
 
   it('swaps each figure to its own phone capture through a declarative narrow source', () => {
     const pairs = [
-      ['01-estimate-price-adjustments-390x844.jpg', '01-estimate-price-adjustments-1440x900.jpg'],
-      ['02-programme-saved-stages-390x844.jpg', '02-programme-saved-stages-1440x900.jpg'],
+      ['estimate-domestic-375.png', 'estimate-domestic-1440.png'],
+      ['programme-domestic-375.png', 'programme-domestic-1440.png'],
     ];
     expect(pictures()).toHaveLength(2);
     pictures().forEach((picture, index) => {
@@ -79,10 +79,10 @@ describe('phase-one product screenshots', () => {
       const image = picture.match(/<img\b[^>]*>/)?.[0] ?? '';
       expect(sources).toHaveLength(1);
       expect(picture.indexOf('<source')).toBeLessThan(picture.indexOf('<img'));
-      expect(sources[0]).toContain('media="(max-width: 600px)"');
-      expect(sources[0]).toContain('sizes="88vw"');
-      expect(sources[0]).toContain('width="390"');
-      expect(sources[0]).toContain('height="844"');
+      expect(sources[0]).toContain('media="(max-width: 800px)"');
+      expect(sources[0]).toContain('sizes="(max-width: 440px) 88vw, 390px"');
+      expect(sources[0]).toContain(`width="${[327, 351][index]}"`);
+      expect(sources[0]).toContain(`height="${[570, 522][index]}"`);
       expect(srcset(sources[0]!)).toContain(phone);
       expect(srcset(sources[0]!)).not.toContain(desktop);
       expect(srcset(image)).toContain(desktop);
@@ -96,26 +96,26 @@ describe('phase-one product screenshots', () => {
     expect(alts).toHaveLength(2);
     expect(alts[0]).toContain('overhead');
     expect(alts[0]).toContain('risk');
-    expect(alts[1]).toContain('Strip out');
+    expect(alts[1]).toContain('Prepare site');
     expect(alts[1]).toContain('First fix');
   });
 
   it('states the section qualification in visible text', () => {
     const visible = html().replace(/<img\b[^>]*>/g, '');
     for (const fact of [
-      'These screens show the product with sample data from a synthetic journey fixture, captured on 15 November 2026 with simulated saving.',
-      'Live signup, email and production saving require separate verification.',
+      'Captured on 11 December 2026 with sample data.',
+      'Offline render: these component images do not verify live accounts, saving, email or publication.',
       'Controls may change before release.',
       'Example screens',
-      'From the current review interface.',
+      'From the styled review interface.',
     ]) expect(visible).toContain(fact);
   });
 
   it('dates and qualifies each figure in its own caption', () => {
     const captions = html().match(/<figcaption[\s\S]*?<\/figcaption>/g) ?? [];
-    for (const caption of captions) expect(caption).toMatch(/<time datetime="2026-11-15">15 November 2026<\/time>/i);
-    for (const caption of captions) for (const label of ['Example screen', 'Sample data', 'Simulated saving']) expect(caption).toContain(label);
-    expect(captions[0]).toContain('They are not prices, typical margins or a quote.');
+    for (const caption of captions) expect(caption).toMatch(/<time datetime="2026-12-11">11 December 2026<\/time>/i);
+    for (const caption of captions) for (const label of ['Example component', 'Sample data', 'Offline render']) expect(caption).toContain(label);
+    expect(captions[0]).toContain('They are not market prices, typical margins or a quote.');
     expect(captions[1]).toContain('not a standard programme or a promise of how long any job takes');
   });
 
@@ -140,31 +140,24 @@ describe('phase-one product screenshots', () => {
   it('frames each capture in a device chrome with a neutral window label', () => {
     expect(html().match(/class="[^"]*frameBar[^"]*"/g)).toHaveLength(2);
     expect(html().match(/Constructa review interface/g)).toHaveLength(2);
-    for (const label of ['Price adjustments', 'programme at a glance']) {
+    for (const label of ['Estimate totals and VAT', 'Programme stages and dates']) {
       expect(html()).toContain(label);
     }
   });
 
-  it('notes the zoomed desktop view and the full-length small-screen view in each caption', () => {
+  it('describes complete static component images without suggesting they are interactive', () => {
     const captions = html().match(/<figcaption[\s\S]*?<\/figcaption>/g) ?? [];
-    for (const caption of captions) {
-      expect(caption).toMatch(/larger screens/i);
-      expect(caption).toMatch(/smaller screens show the full(?:-length)? capture/i);
-    }
-    expect(captions[0]).toContain('running total, price adjustments and save control');
-    expect(captions[1]).toContain('programme at a glance');
+    for (const caption of captions) expect(caption).toContain('Full component image. The controls in this picture are not interactive.');
   });
 
-  it('zooms each desktop capture into its readable band only on larger screens', () => {
+  it('fits complete captures and keeps readable phone images through the narrow layout', () => {
     const styles = source('./product-screenshots.module.css');
-    expect(styles).toContain('@media (min-width: 601px)');
-    expect(styles).toContain('.zoomEstimate img { transform: translateY(-34%); }');
-    expect(styles).toContain('.zoomProgramme img { transform: translateY(-26%) scale(1.45); }');
-    expect(styles).toContain('overflow: hidden');
-    expect(styles).not.toContain('@media (max-width: 600px)');
+    expect(styles).toContain('.figure img { display: block; width: 100%; height: auto; }');
+    expect(styles).not.toMatch(/transform:|padding-top: 56%|height: 0/);
+    expect(styles).toContain('max-width: 390px');
   });
 
-  it('imports the unchanged committed evidence images rather than copies', () => {
+  it('imports the byte-verified raw component evidence images', () => {
     const component = source('./product-screenshots.tsx');
     for (const [path, blob] of assets) {
       expect(component).toContain(`from '../../../${path}'`);

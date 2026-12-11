@@ -64,7 +64,7 @@ for (const scenario of ["domestic", "commercial"] as const) {
             await expect(page.locator("[data-price-total]").getByText(pinned.vat, { exact: true })).toBeVisible();
             await expect(page.getByText("Saved total before VAT", { exact: false }).first()).toBeVisible();
 
-            await expect(page.getByText("No decorating outside the bathroom", { exact: false })).toBeVisible();
+            await expect(page.getByText("Decorating outside the bathroom", { exact: false })).toBeVisible();
             await expect(page.getByText("Price assumes the floor joists are sound", { exact: false })).toBeVisible();
             await expect(page.getByText("Thank you for showing us round on Tuesday", { exact: false })).toBeVisible();
 

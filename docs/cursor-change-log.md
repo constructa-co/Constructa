@@ -1795,3 +1795,5 @@ Repair after source review reject of `c418bc3e`: single Playwright route handler
 Cloud CI `48794377126` job `150015531789` (`8549c5bb`): import-fixture compile failed before server start — `fixture-data.ts` imported `roundMoney` from `@/lib/simple-estimate` (not exported); use `@/lib/financial` instead. No browser artifacts.
 
 Same run health job `150015531035` (`8549c5bb`/`2840e2f6`): TypeScript — `fixture-data.ts` `scope_text` null/undefined vs `string | null`; canonical scope narrow + reuse; `estimate-layout.fixture.ts` remove `jsonValue<>` generic and guard capture meta before asserts. No browser artifacts.
+
+Cloud CI `48795269923` browser job `150018634269` (`4a82ec00`): 30 pass, 4 fail, 8 skip — all 4 failures at exclusions visibility assert (`No decorating…`); canonical `representativeInput` `exclusions_text` line is `Decorating outside the bathroom` (no leading `No`). Assertion aligned to canonical fixture; clarifications/opening strings unchanged.

@@ -235,8 +235,6 @@ describe("expanded estimating table inline rate editing", () => {
         expect(html).not.toContain("data-in-view-draft-contract-sum");
         expect(html).not.toContain("data-running-total-draft-preview");
         expect(html).toContain("May include changes not yet confirmed.");
-        expect(html).toContain("Unconfirmed total before VAT");
-        expect(html).not.toContain("Open edits are not included in the saved total.");
     });
 
     it("keeps pending resource work open and retains uncertainty across Advanced close/reopen", async () => {

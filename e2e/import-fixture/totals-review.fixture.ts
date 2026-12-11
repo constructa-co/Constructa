@@ -19,9 +19,11 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         await expect.soft(total).toContainText("Additional preliminaries (0%)");
         await expect.soft(total).toContainText(`${included} of preliminaries is already included in Your price lines above.`);
         await expect.soft(total.locator("[data-contract-sum]")).toHaveText(saved);
-        await expect.soft(total).toContainText(scenario === "commercial" ? "£12,305.00" : "£1,584.66");
+        await expect.soft(total.locator("[data-total-inc-vat] dd")).toHaveText(scenario === "commercial" ? "£12,305.00" : "£1,584.66");
+        const vatLabel = scenario === "commercial" ? "VAT (domestic reverse charge, 0%)" : "VAT (20%)";
+        await expect.soft(total.getByText(vatLabel, { exact: true }).locator("..")).toContainText(scenario === "commercial" ? "£0.00" : "£264.11");
         const dock = page.locator("[data-running-total]");
-        await expect.soft(dock).toContainText("Open edits are not included in the saved total.");
+        await expect.soft(dock).toContainText("May include changes not yet confirmed.");
         await expect.soft(dock.locator("[data-in-view-contract-sum]").first()).toHaveText(saved);
         expect.soft(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         expect(outside).toEqual([]);

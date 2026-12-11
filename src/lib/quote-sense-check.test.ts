@@ -24,6 +24,8 @@ describe("quote sense-check is advisory about saved facts", () => {
     it("checks net preliminaries rather than positive lines alone",()=>{const i=input();const line=i.estimate!.estimate_lines[0];line.trade_section="Preliminaries";i.estimate!.estimate_lines.push({...line,id:"credit",line_total:-100});expect(check(i,"prelims").state).toBe("review");});
     it("warns when discount removes the profit despite normal markup",()=>{const i=input();i.estimate!.discount_pct=20;expect(check(i,"profit").state).toBe("checked");expect(check(i,"margin").state).toBe("review");});
     it("does not report a margin for zero sales",()=>{const i=input();i.estimate!.discount_pct=100;expect(check(i,"margin").state).toBe("review");expect(check(i,"margin").text).toContain("zero or negative");});
+    it("labels typed clarification text unsaved rather than checked",()=>{const i={...input(),clarifications:"Draft",clarificationsUnsaved:true};expect(check(i,"clarifications").state).toBe("review");expect(check(i,"clarifications").text).toContain("Unsaved clarifications");});
+    it("labels cleared unsaved clarifications without pretending saved wording is gone",()=>{const i={...input(),clarifications:"",clarificationsUnsaved:true};expect(check(i,"clarifications").text).toContain("blank in your unsaved edit");});
     it("never mutates money, programme, notes or inputs",()=>{const i=input();const before=JSON.stringify(i);quoteSenseCheck(i);expect(JSON.stringify(i)).toBe(before);});
     it("has no all-clear for a blank estimate",()=>expect(quoteSenseCheck({...input(),estimate:null})[0].state).toBe("not-checked"));
 });

@@ -8,6 +8,7 @@ export type QuoteCheckInput = {
     estimate: Estimate | null;
     programme?: ProgrammeCostSource | null;
     clarifications?: string | null;
+    clarificationsUnsaved?: boolean;
     /** Review-only reference, never a stored price or inferred client total. */
     clientTotal: string;
     crewSize: string;
@@ -54,6 +55,9 @@ export function quoteSenseCheck(input: QuoteCheckInput): QuoteCheck[] {
     checks.push({ id: "profit", state: profit <= 0 || profit > 30 ? "review" : "checked", text: `${profit <= 0 || profit > 30 ? "Review profit:" : "Profit check:"} ${profit}% markup on the configured cost base, not sales margin. The review band is above 0% to 30%; it is a prompt, not a recommended price. Bundled margins in one-price lines are not known.` });
     const margin = sum.contractSum > 0 ? (sum.profitAmount - sum.discountAmount) / sum.contractSum * 100 : null;
     checks.push({ id: "margin", state: margin === null || margin <= 0 || margin > 30 ? "review" : "checked", text: margin === null ? "Sales margin cannot be stated because the saved total before VAT is zero or negative. Review the quote." : `Indicative sales margin after discount: ${margin.toFixed(2)}% of the saved total before VAT. Review band: above 0% to 30%. This uses recorded profit less the discount; bundled margins and actual supplier costs are not known.` });
-    checks.push({ id: "clarifications", state: input.clarifications?.trim() ? "checked" : "review", text: input.clarifications?.trim() ? "Saved clarifications are present. Check they cover assumptions and qualifications." : "No saved clarifications. Check assumptions, qualifications and exclusions before sending." });
+    checks.push({ id: "clarifications", state: input.clarificationsUnsaved ? "review" : input.clarifications?.trim() ? "checked" : "review",
+        text: input.clarificationsUnsaved
+            ? input.clarifications?.trim() ? "Unsaved clarifications are being reviewed. Save price notes explicitly; this wording is not confirmed for the proposal." : "Clarifications are blank in your unsaved edit. Save or cancel price notes to confirm the proposal wording."
+            : input.clarifications?.trim() ? "Saved clarifications are present. Check they cover assumptions and qualifications." : "No saved clarifications. Check assumptions, qualifications and exclusions before sending." });
     return checks;
 }

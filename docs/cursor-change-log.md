@@ -1780,3 +1780,5 @@ Follow-up cases explicitly cover a synthetic £1.5M package (150,000,000p), JSON
 
 
 D164 C row5 price-entry-first, 11Dec: test-first current-main full EstimateClient harness reused as test support only. New order/gain and real scope/opening unsaved-draft keyboard activation/parent-rerender checks; original money/no-write assertions retained. Baseline application unchanged, expected ordering regression failure; no local runtime.
+
+D164 C row5 application repair: move existing experience/fallback, full-scope and opening cards after running total and before payment stages. Props, keys, callbacks, editors, state, saves and calculations unchanged; brief/scope notes/work/uncertain-save warnings stay above pricing. No collapsible wrapper or content removal.

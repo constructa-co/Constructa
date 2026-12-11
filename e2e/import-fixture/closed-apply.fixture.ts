@@ -24,7 +24,7 @@ for (const width of [375, 1440]) for (const screen of ["home", "preview"]) {
         for (const label of labels) expect.soft(label).toContain("Applications not open yet");
         const form = page.getByRole("region", { name: "Closed application form" });
         await expect(form.getByRole("button")).toBeDisabled();
-        expect(await form.locator("input:not([type="hidden"]):enabled, textarea:enabled, select:enabled").count()).toBe(0);
+        expect(await form.locator('input:not([type="hidden"]):enabled, textarea:enabled, select:enabled').count()).toBe(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         expect(writes).toEqual([]);
     });

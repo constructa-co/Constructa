@@ -36,6 +36,22 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         const errorBox = await error.boundingBox();
         const rowBox = await duration.locator("..").locator("..").boundingBox();
         expect.soft(errorBox!.y + errorBox!.height).toBeLessThanOrEqual(rowBox!.y + rowBox!.height + 1);
+        if (width === 1440) {
+            const geometry = await table.evaluate(root => {
+                const box = (el: Element) => { const r = el.getBoundingClientRect(); return { y: r.y, height: r.height }; };
+                return {
+                    rows: [...root.querySelectorAll("input:not([type])")].map(el => box(el.closest('div[style*="height"]')!)),
+                    bars: [...root.querySelectorAll("[data-planner-duration]")].map(el => box(el.parentElement!)),
+                };
+            });
+            expect(geometry.rows).toHaveLength(scenario === "commercial" ? 16 : 6);
+            expect(geometry.bars).toHaveLength(geometry.rows.length);
+            geometry.rows.forEach((row, index) => {
+                const bar = geometry.bars[index];
+                expect(Math.abs(row.y + row.height / 2 - bar.y - bar.height / 2)).toBeLessThanOrEqual(1);
+                expect(bar.height).toBe(30);
+            });
+        }
         await name.focus(); await page.keyboard.press("Tab"); await expect(remove).toBeFocused();
         await page.screenshot({ path: info.outputPath(`programme-${scenario}-${width}-focus.png`) });
         await page.keyboard.press("Tab"); await expect(duration).toBeFocused();

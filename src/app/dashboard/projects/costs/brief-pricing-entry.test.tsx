@@ -24,6 +24,9 @@ vi.mock("@/lib/use-reducer-store", () => ({ useReducerStore: () => [current.stat
 vi.mock("@/lib/theme-context", () => ({ useTheme: () => ({ theme: "dark" }) }));
 vi.mock("./simple-actions", () => ({ saveSimplePriceLineAction: current.server, updateSimplePriceLineAction: current.server, deleteSimplePriceLineAction: current.server, savePriceAdjustmentsAction: current.server, loadAdvancedEstimatingDataAction: current.server }));
 import EstimateClient from "./estimate-client";
+import PricingExperienceEditor from "./experience-selection";
+import PricingFullScopeEditor from "./full-scope";
+import PricingOpeningEditor from "./opening-message";
 type Element = ReactElement<Record<string, unknown>>;
 function nodes(value: unknown): Element[] {
     if (Array.isArray(value)) return value.flatMap(nodes);
@@ -66,6 +69,30 @@ beforeEach(() => {
     current.dispatch.mockReset().mockImplementation(action => { current.state = estimatingReducer(current.state!, action); });
 });
 describe("reviewed brief-to-draft entry", () => {
+    it("puts price entry and its total before proposal preparation without dropping editor sources or work guards", () => {
+        const project = { id: "job", name: "Example", client_name: "", brief_scope: "Paint walls.",
+            experience: { catalogKey: "saved", selected: [], options: [], retained: [], notes: [] },
+            full_scope: { scope_text: "Saved full scope", brief_scope: "Paint walls." },
+            proposal_introduction: "Saved opening" };
+        const pricing = () => { current.cursor = 0; return nodes(EstimateClient({ estimates: [], project })); };
+        const children = pricing();
+        const price = children.findIndex(node => node.props["aria-labelledby"] === "price-lines-title");
+        const total = children.findIndex(node => "summary" in node.props && "draftPreview" in node.props);
+        expect(price).toBeGreaterThan(-1); expect(total).toBeGreaterThan(price);
+        for (const component of [PricingExperienceEditor, PricingFullScopeEditor, PricingOpeningEditor]) {
+            const index = children.findIndex(node => node.type === component);
+            expect(index).toBeGreaterThan(total);
+            const editor = children[index];
+            expect(editor.props.projectId).toBe("job");
+            expect(editor.key).toBe("job");
+            (editor.props.onWorkChange as (open: boolean) => void)(true);
+            expect(pricing().find(node => node.props["data-brief-excerpt"])!.props.blocked).toBe(true);
+            (editor.props.onWorkChange as (open: boolean) => void)(false);
+        }
+        expect(children.find(node => node.type === PricingFullScopeEditor)!.props.source).toEqual(project.full_scope);
+        expect(children.find(node => node.type === PricingOpeningEditor)!.props.source).toBe(project.proposal_introduction);
+        expect(current.server).not.toHaveBeenCalled();
+    });
     it("keeps payment and scope-note drafts independently guarded on the real pricing parent", () => {
         const pricing = () => {
             current.cursor = 0;

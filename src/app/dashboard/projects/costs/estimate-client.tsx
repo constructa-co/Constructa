@@ -897,7 +897,7 @@ export default function EstimateClient({
                         <>
                             {(hasLines || showInlineNew) && <table ref={priceTableRef} id="price-line-table" className={ui.priceLinesTable}
                                 aria-describedby={showActivityGroups && hasLines ? "price-activity-help" : undefined}>
-                                <caption className={ui.priceTableCaption}>Change a line to edit it. Totals update after a confirmed save.</caption>
+                                <caption className={ui.priceTableCaption}>Change a line to edit it. Totals may include changes not yet confirmed.</caption>
                                 <thead>
                                     <tr>
                                         <th scope="col">Work</th>
@@ -1075,7 +1075,7 @@ export default function EstimateClient({
                         <strong className={ui.totalDockFoldedSum} data-in-view-contract-sum>{formatGBP(summary.contractSum)}</strong>
                     </summary>
                     <div className={ui.totalDockValues} data-running-total-values>
-                        <span>Saved total before VAT</span>
+                        <span>Total before VAT</span>
                         <strong data-in-view-contract-sum>{formatGBP(summary.contractSum)}</strong>
                         {draftPreview ? (
                             <p data-running-total-draft-preview>
@@ -1706,7 +1706,7 @@ function TotalCard({
                     </div>
                 ))}
                 <div className={`${row} pt-2 border-t ${s.divider}`}>
-                    <dt className={`text-base font-bold ${s.heading}`}>Saved total before VAT</dt>
+                    <dt className={`text-base font-bold ${s.heading}`}>Total before VAT</dt>
                     <dd className={`text-xl font-bold ${s.heading}`} data-contract-sum>{formatGBP(summary.contractSum)}</dd>
                 </div>
                 {draftPreview && (

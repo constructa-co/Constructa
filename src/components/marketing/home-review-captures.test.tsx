@@ -34,9 +34,9 @@ describe('home review captures (CON-051)', () => {
     expect(html().match(/<figure\b/g)).toHaveLength(2);
     expect(html().match(/<figcaption\b/g)).toHaveLength(2);
     expect(images).toHaveLength(2);
-    for (const image of images) {
-      expect(image).toContain('width="1440"');
-      expect(image).toContain('height="900"');
+    for (const [index, image] of images.entries()) {
+      expect(image).toContain(`width="${[3354, 3642][index]}"`);
+      expect(image).toContain(`height="${[1518, 1116][index]}"`);
       expect(image).toMatch(/alt="Constructa [^"]{120,}"/);
       expect(image).not.toMatch(/src="https?:/);
     }
@@ -44,15 +44,15 @@ describe('home review captures (CON-051)', () => {
 
   it('keeps the synthetic-journey disclosure in the qualification and both figure captions', () => {
     const visible = html().replace(/<img\b[^>]*>/g, '');
-    expect(visible).toContain('synthetic journey fixture captures from 15 November 2026');
-    expect(visible).toContain('made-up data and simulated saves');
-    expect(visible).toContain('Live signup, email and production saving require separate verification.');
+    expect(visible).toContain('Captured on 11 December 2026 with sample data.');
+    expect(visible).toContain('Offline render: these component images do not verify live accounts,');
+    expect(visible).toContain('saving, email or publication. The Saved label is seeded sample state; nothing was saved. Controls may change before release.');
     const captions = html().match(/<figcaption[\s\S]*?<\/figcaption>/g) ?? [];
     expect(captions).toHaveLength(2);
     for (const caption of captions) {
-      expect(caption).toContain('Synthetic journey fixture capture');
-      expect(caption).toMatch(/<time datetime="2026-11-15">15 November 2026<\/time>/i);
-      expect(caption).toContain('Simulated saves');
+      expect(caption).toContain('Example component');
+      expect(caption).toMatch(/<time datetime="2026-12-11">11 December 2026<\/time>/i);
+      expect(caption).toContain('Offline render');
     }
   });
 

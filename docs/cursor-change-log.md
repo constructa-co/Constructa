@@ -1777,3 +1777,10 @@ Import preview now names visible tabs whose headings could not be recognised, st
 Added an unused pure pence calculator and bounded design for direct/construction/running/named-prior bases, ordered fixed/percentage adjustments, explicit mark-up versus margin, validated supplied phase shares and signed penny rounding. Existing financial.ts, defaults and production consumers are unchanged. Baseline adce4a57 deliberately delegated to legacy arithmetic; cloud CI47583638910 confirmed two numerical selected-base failures while the legacy golden passed. The same original tests then passed with the implementation (28-test suite on b7e3adee).
 
 Follow-up cases explicitly cover a synthetic £1.5M package (150,000,000p), JSON-safe output and wrong-version rejection. No private benchmark cells are used; supplied programme totals do not prove calendar/crew derivation. Fresh final-head cloud verification and targeted independent-review confirmation are pending. Local tests/builds remain NOT RUN below16GiB. No UI, persistence, schema, VAT, hosted action or default changes.
+
+
+## D164 C — synthetic client document and PDF review, 11 December 2026
+
+Codex: existing offline harness real ProposalDocumentView/PublicPdfButton over synthetic12/55-line,6/16-stage snapshots,375/1440. No token resolution/response controls/viewed-status RPC/email/DB. Real PDF downloads retained as base64 JSON in existing cloud artifacts for read-only PDF inspection. No application/workflow/runner changes. Independent review/cloud/visual results pending.
+
+Cloud f53 CI48843194725: health/four unit shards pass; browser30PASS4FAIL8SKIP7.6m. Four new cases used the lower totals block for including-VAT price, but presentation v2 places it on the cover. Test correction preserves all three pinned amounts: ex/VAT in lower block, inc in the labelled cover fact. No application change or PDF result yet.

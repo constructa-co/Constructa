@@ -18,7 +18,7 @@ for (const width of [375, 1440]) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
         const checklist = page.getByRole("region", { name: "Quote sense-check" });
         await page.getByRole("button", { name: "Review price notes" }).click();
-        await page.getByLabel("Clarifications", { exact: true }).fill("Access agreed with client.");
+        await page.getByRole("textbox", { name: /^Clarifications/ }).fill("Access agreed with client.");
         await expect(checklist).toContainText("Unsaved clarifications are being reviewed");
         await expect(checklist).not.toContainText("Saved clarifications are present");
         await page.getByRole("button", { name: "Save price notes", exact: true }).click();
@@ -26,7 +26,7 @@ for (const width of [375, 1440]) {
         await expect(checklist).not.toContainText("No saved clarifications");
         await expect(page.getByLabel(/Client whole-bill total/)).toHaveValue("100");
         await page.getByRole("button", { name: "Review price notes" }).click();
-        await page.getByLabel("Clarifications", { exact: true }).fill("");
+        await page.getByRole("textbox", { name: /^Clarifications/ }).fill("");
         await expect(checklist).toContainText("blank in your unsaved edit");
         await page.getByRole("button", { name: "Cancel", exact: true }).click();
         await expect(checklist).toContainText("Saved clarifications are present");

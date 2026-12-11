@@ -22,6 +22,5 @@ section.screenshots { padding-top: 0; }
   .qualification { padding: 16px 14px; margin-bottom: 16px; }
   .figures { gap: 22px; }
   .figure figcaption { grid-template-columns: 1fr; gap: 10px; padding-top: 10px; }
-  .zoomNote { display: none; }
   .frameBar { padding: 8px 12px; }
 }

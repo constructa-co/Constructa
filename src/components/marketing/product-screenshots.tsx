@@ -48,7 +48,7 @@ export function ProductScreenshots() {
       <p>A closer look at estimate totals and programme stages, shown with sample data.</p>
     </div>
     <p className={shots.qualification}>
-      Captured on 11 December 2026 with sample data. Offline render: these component images do not verify live accounts, saving, email or publication. Controls may change before release.
+      Captured on 11 December 2026 with sample data. Offline render: these component images do not verify live accounts, saving, email or publication. The Saved label is seeded sample state; nothing was saved. Controls may change before release.
     </p>
     <div className={shots.figures}>{captures.map(capture => <figure key={capture.title} className={shots.figure}>
       <div className={shots.frame}>

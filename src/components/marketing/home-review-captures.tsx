@@ -15,7 +15,7 @@ export function HomeReviewCaptures() {
 
       <p className={shots.qualification}>
         Captured on 11 December 2026 with sample data. Offline render: these component images do not verify live accounts,
-        saving, email or publication. Controls may change before release.
+        saving, email or publication. The Saved label is seeded sample state; nothing was saved. Controls may change before release.
       </p>
 
       <div className={shots.figures}>
@@ -31,6 +31,7 @@ export function HomeReviewCaptures() {
                 </p>
               </div>
               <div>
+                <p>{capture.viewNote}</p>
                 <p>{capture.description}</p>
                 <p>{capture.sample}</p>
               </div>

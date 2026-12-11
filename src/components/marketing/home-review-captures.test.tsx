@@ -46,7 +46,7 @@ describe('home review captures (CON-051)', () => {
     const visible = html().replace(/<img\b[^>]*>/g, '');
     expect(visible).toContain('Captured on 11 December 2026 with sample data.');
     expect(visible).toContain('Offline render: these component images do not verify live accounts,');
-    expect(visible).toContain('saving, email or publication. Controls may change before release.');
+    expect(visible).toContain('saving, email or publication. The Saved label is seeded sample state; nothing was saved. Controls may change before release.');
     const captions = html().match(/<figcaption[\s\S]*?<\/figcaption>/g) ?? [];
     expect(captions).toHaveLength(2);
     for (const caption of captions) {

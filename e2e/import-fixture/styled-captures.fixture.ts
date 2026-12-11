@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+// Capture real pixels at 3× density, retaining the 375/1440 CSS viewports.
+test.use({ deviceScaleFactor: 3 });
 for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial"]) {
     test(`styled captures ${scenario} ${width}`, async ({ page }, info) => {
         test.skip(info.project.name !== "desktop", "Synthetic component images at two widths, not touch, save or full journey acceptance.");
@@ -35,6 +37,12 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
                 const figure = figures.nth(index);
                 await figure.locator("img").scrollIntoViewIfNeeded();
                 await expect.poll(() => figure.locator("img").evaluate(el => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
+                const bounds = await figure.locator("img").evaluate(el => { const image = el as HTMLImageElement; const r = image.getBoundingClientRect(); return { src: image.currentSrc, left: r.left, right: r.right, width: r.width, height: r.height, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight }; });
+                expect(bounds.src).toContain(`domestic-${width === 375 ? 375 : 1440}`);
+                expect(bounds.left).toBeGreaterThanOrEqual(0);
+                expect(bounds.right).toBeLessThanOrEqual(width);
+                expect(bounds.width / bounds.height).toBeCloseTo(bounds.naturalWidth / bounds.naturalHeight, 2);
+                expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
                 await figure.screenshot({ path: info.outputPath(`public-example-${index}-${width}.png`) });
             }
             await expect.soft(figures.first()).toContainText("11 December 2026");
@@ -46,6 +54,13 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
                     const figure = homeFigures.nth(index);
                     await figure.locator("img").scrollIntoViewIfNeeded();
                     await expect.poll(() => figure.locator("img").evaluate(el => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
+                    const bounds = await figure.locator("img").evaluate(el => { const image = el as HTMLImageElement; const r = image.getBoundingClientRect(); return { src: image.currentSrc, left: r.left, right: r.right }; });
+                    if (screen === "home") {
+                        expect(bounds.src).toContain(`domestic-${width === 375 ? 375 : 1440}`);
+                        expect(bounds.left).toBeGreaterThanOrEqual(0);
+                        expect(bounds.right).toBeLessThanOrEqual(width);
+                    }
+                    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
                     await figure.screenshot({ path: info.outputPath(`${screen}-${index}-${width}.png`) });
                 }
                 await expect(homeFigures.first()).toContainText(screen === "home-before" ? "15 November 2026" : "11 December 2026");

@@ -52,7 +52,7 @@ describe("/apply founding cohort route", () => {
   it("keeps the launch date and sign-in separation under the full profile", () => {
     launch.profile = "full";
     const html = renderToStaticMarkup(<ApplyPage />);
-    expect(html).toContain("Applications not open yet");
+    expect(html).toContain("Apply to the founding cohort");
     expect(html).toContain("Founding cohort planned for January 2027, subject to readiness checks and release approval.");
     expect(html).not.toContain("7 December");
     expect(html).toContain("not the same as signing in");

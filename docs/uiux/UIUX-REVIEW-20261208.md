@@ -2,6 +2,8 @@
 
 This is the requested D164 review document, retained at its requested 8 December filename; actual work and captures are from **11 December**, not backdated. **First pass returned; full journey acceptance remains open.** Claude Sonnet 5.5 High supplied the visual review; Codex independently checked the priority source findings and representative images. No application change is included.
 
+**Package provenance:** draft PR #356, branch `codex/d164-uiux-review-20261211`, based on fetched main `43eaea804735c9d1fd50707b18aec9803fc9c164`. First packaged commit: `813e03607e1b40b9a85785cd74a158a93df1844d`; subsequent corrections are normal commits on that branch. The PR head is the package version. The separate, frozen Claude session checkout quoted below was held A8 `47edf81d`, not this package. There are 27 added screenshots: 22 live-public scaled viewport captures and five held-draft synthetic captures (A6 `df2baf31`, A8 `47edf81d`).
+
 Codex grading: row 16 is a **P0 display-wording risk**, not a wrong calculation: priced preliminaries remain in the price-line sum; the zero row is the additional percentage allowance. The fix must explain inclusion without adding that money twice. Rows 4 and 17 match fetched main `43eaea804735c9d1fd50707b18aec9803fc9c164`. Row 17's delete button has `title="Remove phase"` and visible `×`; the missing item-specific name is established, but its exact computed accessible name has **not** been measured. Do not claim it is wholly unnamed. Removal changes unsaved editor state; this review did not prove permanent deletion or a saved-data loss.
 
 D124 README and manifest source SHAs differ; historical images are not fresh current-main proof. Current main, historical source and held A6/A8 images are separate evidence classes. Source-derived sizes are not browser measurements. Live-page measurements and contrast results are Claude's returned observations, not a reproduced Codex audit; screenshots are scaled and deployed SHA remains unverified. No new account, login, hosted write, form enablement, pricing publication or release approval follows from this review. Addenda below supersede the original suggested launch date and multi-cluster batch.
@@ -20,7 +22,7 @@ Repository source links below are repo-relative references; use the cited main S
 
 **Verdict:** one P0, a wording fault in the running total. The P1s cluster around phone layouts and the public journey. This is visual advice only, with no calculation authority.
 
-**Checked:** `/Users/robertsmith/dev/constructa-fresh-20261025`, branch `codex/d182-quote-sense-check-20261211` @ `47edf81dfef8177dd7ed022e67454e220fa08b78`, local `origin/main` @ `43eaea804735c9d1fd50707b18aec9803fc9c164` (not fetched). All match. No repo files, index or branches changed, and the three untracked originals were not opened.
+**Frozen review-session checkout (not this docs package):** `/Users/robertsmith/dev/constructa-fresh-20261025`, branch `codex/d182-quote-sense-check-20261211` @ `47edf81dfef8177dd7ed022e67454e220fa08b78`, local `origin/main` @ `43eaea804735c9d1fd50707b18aec9803fc9c164` (not fetched). Those were the checkout values observed during Claude’s read-only review. They do not identify the documentation branch or current PR head. Claude changed no repo files, index or branches during that review, and did not open the three untracked originals.
 
 ## Top P0/P1 clusters
 
@@ -64,7 +66,7 @@ Repository source links below are repo-relative references; use the cited main S
 | # | Sev | Where | Risk | Suggested fix | Effort |
 |---|---|---|---|---|---|
 | 16 | **P0** | Running total, [simple-estimate.ts](../../src/lib/simple-estimate.ts) main:271–279 | When preliminaries are priced as lines, the row shows £0.00, with an explanation only if the percentage is above 0. Seen on A6 `domestic-375-applied.png`: "Preliminaries (0%) £0.00" while £6,805 of them sit inside "Your price lines". The total itself adds up | Display only: "Preliminaries: £X, included in price lines above" | S |
-| 17 | P1 | Programme editor, [client-page.tsx](../../src/app/dashboard/projects/schedule/client-page.tsx) main:1100–1155 | Delete "×" is 16px wide, has no proper accessible name and removes immediately. Days and "Starts after" controls are 28px high. Error text is 9px | 44px targets, "Remove [stage]" label, undo, 14px errors | S |
+| 17 | P1 | Programme editor, [client-page.tsx](../../src/app/dashboard/projects/schedule/client-page.tsx) main:1100–1155 | Delete "×" has source-derived 16px width, a generic title, no item-specific label and removes from unsaved editor state immediately. Days and "Starts after" controls are 28px high. Error text is 9px | 44px targets, "Remove [stage]" label, undo, 14px errors | S |
 | 18 | P2 | Programme and estimate wording | "Weekly move and resize snapping is unchanged", "ticks and grips are controls", "manhours" | Rewrite for the user, or remove | S |
 | 19 | P3 | Print | The only `@media print` rule found in `src` is for animations. No print layout for app screens | Add print styles, or direct people to the PDF | M |
 
@@ -130,7 +132,7 @@ All line numbers are from `origin/main` @ `43eaea804735c9d1fd50707b18aec9803fc9c
 
 - **262**: `const prelimsFromLines = lines.some(isPricedPreliminariesLine);`
 - **265**: when `prelimsFromLines`, `linesTotal` is `sum.totalConstructionCost`, so preliminaries lines are inside "Your price lines".
-- **271-279**: the Preliminaries row is always pushed (unlike overhead, risk, profit and discount, which line 268 only pushes when the percentage is above 0).
+- **271-279**: the Preliminaries row is always pushed (overhead, risk, profit and discount use the separate `push` helper, whose line 268 adds their rows only when the percentage is above 0).
 - **275**: `amount: prelimsFromLines ? 0 : roundMoney(sum.prelimsTotal),`
 - **276-278**: the explanatory note exists only when `prelimsFromLines && prelimsPct > 0`.
 
@@ -155,7 +157,7 @@ Rendered evidence: `docs/evidence/d127-quote-programme-layout/after/estimate_375
 
 `src/app/dashboard/projects/schedule/client-page.tsx`
 
-- **1100-1103**: delete button is `shrink-0 w-4 ... text-lg`, content `×`, `title="Remove phase"`, no `aria-label`. The accessible name therefore comes from the `×` character.
+- **1100-1103**: delete button is `shrink-0 w-4 ... text-lg`, content `×`, `title="Remove phase"`, no `aria-label`. The exact computed accessible name was not measured; the button has no stage-specific name.
 - **720-730**: `deletePhase` filters the stage out at once, with no confirmation or undo in this function. It changes editor state; persistence happens on save.
 - **1130**: working-days input is `w-12 h-7` (28px high), `text-xs`.
 - **1139**: validation error (`role="alert"`) is `text-[9px]`.

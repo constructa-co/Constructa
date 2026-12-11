@@ -1075,7 +1075,7 @@ export default function EstimateClient({
                         <strong className={ui.totalDockFoldedSum} data-in-view-contract-sum>{formatGBP(summary.contractSum)}</strong>
                     </summary>
                     <div className={ui.totalDockValues} data-running-total-values>
-                        <span>Saved total before VAT</span>
+                        <span>{refuseDraftPreview ? "Unconfirmed total before VAT" : "Saved total before VAT"}</span>
                         <strong data-in-view-contract-sum>{formatGBP(summary.contractSum)}</strong>
                         {draftPreview ? (
                             <p data-running-total-draft-preview>
@@ -1083,7 +1083,7 @@ export default function EstimateClient({
                                 <strong data-in-view-draft-contract-sum>{formatGBP(draftPreview.contractSum)}</strong>.
                             </p>
                         ) : (
-                            <p>Open edits are not included in the saved total.</p>
+                            <p>{refuseDraftPreview ? "May include changes not yet confirmed." : "Open edits are not included in the saved total."}</p>
                         )}
                     </div>
                 </details>

@@ -165,7 +165,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
         const amount = values.locator("[data-in-view-contract-sum]");
         await expect(disclosure).toHaveAttribute("open", "");
         await expect(amount).toHaveText(CONTRACT_BEFORE);
-        await expect(values).toContainText("May include changes not yet confirmed.");
+        await expect(values).toContainText("Open edits are not included in the saved total.");
         const expanded = await dock.boundingBox();
         expect(expanded).not.toBeNull();
         const before = await snapshot(page);
@@ -215,7 +215,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
         await expect(editor).toHaveCount(0);
         await expect(amount).toHaveText(CONTRACT_AFTER_EDIT);
         await expect(page.locator("[data-contract-sum]")).toHaveText(CONTRACT_AFTER_EDIT);
-        await expect(values).toContainText("May include changes not yet confirmed.");
+        await expect(values).toContainText("Open edits are not included in the saved total.");
         const finished = await snapshot(page);
         expect(finished.updateAttempts).toHaveLength(2);
         expect(finished.updateAttempts[1]).toEqual(finished.updateAttempts[0]);

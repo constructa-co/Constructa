@@ -33,7 +33,7 @@ export function MarketingHeader() {
           <Link href="/guides">Guides</Link>
         </nav>
         <div className={ui.headerActions}>
-          <Link className={ui.applyCta} href="/apply" aria-label="Applications not open yet">Not open yet <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link className={ui.applyCta} href="/apply" aria-label="Applications not open yet">Not open <ArrowRight size={16} aria-hidden="true" /></Link>
           <Link className={ui.signIn} href="/login">Sign in <ArrowRight size={16} aria-hidden="true" /></Link>
           <MarketingMobileMenu />
         </div>

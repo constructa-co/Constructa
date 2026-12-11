@@ -1777,3 +1777,8 @@ Import preview now names visible tabs whose headings could not be recognised, st
 Added an unused pure pence calculator and bounded design for direct/construction/running/named-prior bases, ordered fixed/percentage adjustments, explicit mark-up versus margin, validated supplied phase shares and signed penny rounding. Existing financial.ts, defaults and production consumers are unchanged. Baseline adce4a57 deliberately delegated to legacy arithmetic; cloud CI47583638910 confirmed two numerical selected-base failures while the legacy golden passed. The same original tests then passed with the implementation (28-test suite on b7e3adee).
 
 Follow-up cases explicitly cover a synthetic £1.5M package (150,000,000p), JSON-safe output and wrong-version rejection. No private benchmark cells are used; supplied programme totals do not prove calendar/crew derivation. Fresh final-head cloud verification and targeted independent-review confirmation are pending. Local tests/builds remain NOT RUN below16GiB. No UI, persistence, schema, VAT, hosted action or default changes.
+
+
+## D164 C — current-main Brief review evidence, 11 December 2026
+
+Codex: test-only existing offline harness page/host and browser cases for the real unchanged BriefClient, synthetic domestic/commercial contexts at 375/1440. Three steps, local draft retention, keyboard stage activation and refused-save focus; all saves refuse locally, AI off, outbound/non-GET requests abort. No application/runtime/workflow/settings changes. Cloud results and independent Cursor review pending; no visual or hosted acceptance claimed.

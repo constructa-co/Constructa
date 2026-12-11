@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PhaseOneHome, PhaseOnePricing, PhaseOneFeatures, MarketingHeader, MarketingFooter } from './phase-one';
+import { PhaseOneAbout } from './cohort-about';
 import { MarketingMobileMenu, closeMobileMenu } from './marketing-mobile-menu';
 import Home from '@/app/page';
 import Landing from '@/app/landing/page';
@@ -44,7 +45,15 @@ describe('phase-one marketing integration', () => {
     const html = renderToStaticMarkup(<MarketingMobileMenu />);
     expect(html).toMatch(/^<details\b(?![^>]*\bopen\b)[^>]*><summary>Menu<\/summary>/);
     const links = [...html.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map(match => [match[1], match[2]]);
-    expect(links).toEqual([['/features', 'Product'], ['/pricing', 'Preview access'], ['/about', 'About'], ['/guides', 'Guides'], ['/apply', 'Apply to the founding cohort'], ['/login', 'Sign in']]);
+    expect(links).toEqual([['/features', 'Product'], ['/pricing', 'Preview access'], ['/about', 'About'], ['/guides', 'Guides'], ['/apply', 'Applications not open yet'], ['/login', 'Sign in']]);
+  });
+
+  it.each([['header', MarketingHeader], ['footer', MarketingFooter], ['home', PhaseOneHome], ['product', PhaseOneFeatures], ['preview', PhaseOnePricing], ['about', PhaseOneAbout]])('labels every %s application link as closed without changing its destination', (_name, Component) => {
+    const html = renderToStaticMarkup(<Component />);
+    const links = [...html.matchAll(/<a\b[^>]*href="\/apply"[^>]*>[\s\S]*?<\/a>/g)].map(match => match[0]);
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link).toContain('Applications not open yet');
+    expect(html).not.toContain('Opens 2027');
   });
 
   it('closes the open mobile menu on selection without moving focus', () => {
@@ -149,7 +158,7 @@ describe('phase-one marketing integration', () => {
     for (const label of ['Scope first.', 'Price the work.', 'Sequence the job.', 'Check the proposal.']) expect(html).toContain(label);
     expect(html).toContain('href="/login"');
     expect(html).toContain('href="/apply"');
-    expect(html).toContain('Apply to the founding cohort');
+    expect(html).toContain('Applications not open yet');
     expect(html).toContain('Founding cohort planned for January 2027, subject to release approval.');
     expect(html).not.toContain('7 December');
     expect(html).toContain('id="how-it-works"');
@@ -207,7 +216,7 @@ describe('phase-one marketing integration', () => {
     expect(html).toContain('href="/guides"');
     expect(html).toContain('href="/login"');
     expect(html).toContain('href="/apply"');
-    expect(html).toContain('Apply to the founding cohort');
+    expect(html).toContain('Applications not open yet');
     expect(html).toContain('href="/privacy-policy"');
     expect(html).toContain('href="/terms-of-service"');
     expect(html).not.toContain('/dashboard/resources');

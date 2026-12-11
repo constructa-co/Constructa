@@ -34,9 +34,9 @@ describe('home review captures (CON-051)', () => {
     expect(html().match(/<figure\b/g)).toHaveLength(2);
     expect(html().match(/<figcaption\b/g)).toHaveLength(2);
     expect(images).toHaveLength(2);
-    for (const image of images) {
+    for (const [index, image] of images.entries()) {
       expect(image).toContain('width="1440"');
-      expect(image).toContain('height="900"');
+      expect(image).toContain(`height="${[2367, 2126][index]}"`);
       expect(image).toMatch(/alt="Constructa [^"]{120,}"/);
       expect(image).not.toMatch(/src="https?:/);
     }

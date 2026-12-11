@@ -11,36 +11,38 @@ export const captures = [
   {
     src: estimateCapture,
     phoneSrc: estimatePhoneCapture,
+    desktopSize: { width: 1440, height: 2367 },
+    phoneSize: { width: 1960, height: 4782 },
     alt: 'Constructa estimating screen from a sample phase-one job. It shows the Price adjustments panel with percentage fields for overhead, risk and profit, an optional discount reason, and a grey control reading No changes to save when nothing has changed.',
     title: 'Price percentages on an estimate',
     description: 'Adjust overhead, risk, profit and discount on a priced estimate. The control stays inactive while nothing has changed.',
     sample: 'All figures are sample data from a demo roof repair job. They are not prices, typical margins or a quote.',
-    zoomClass: 'zoomEstimate',
-    zoomNote: 'Larger screens show the running total, price adjustments and save control. Smaller screens show the full capture.',
+    zoomNote: 'The full capture is shown at every screen size, without zooming or cropping.',
     capturedOn: '2026-11-15',
     capturedLabel: '15 November 2026',
   },
   {
     src: programmeCapture,
     phoneSrc: programmePhoneCapture,
+    desktopSize: { width: 1440, height: 2126 },
+    phoneSize: { width: 1960, height: 4248 },
     alt: 'Constructa programme screen from a sample phase-one job. It shows saved stages named Strip out and First fix, each with stage lengths and dates in the proposal preview.',
     title: 'Saved programme stages',
     description: 'Name stages in your own words, set lengths, and preview how they read on the proposal before continuing.',
     sample: 'Stage names, lengths and dates are sample entries. They are not a standard programme or a promise of how long any job takes.',
-    zoomClass: 'zoomProgramme',
-    zoomNote: 'Shown zoomed to the programme at a glance on larger screens; smaller screens show the full-length capture instead.',
+    zoomNote: 'The full capture is shown at every screen size, without zooming or cropping.',
     capturedOn: '2026-11-15',
     capturedLabel: '15 November 2026',
   },
 ] as const;
 
 export function CapturePicture({ capture }: { capture: (typeof captures)[number] }) {
-  const { alt, src, phoneSrc } = capture;
-  const { props: { srcSet: phoneSrcSet } } = getImageProps({ src: phoneSrc, alt, width: 390, height: 844, sizes: '88vw' });
-  const { props: desktop } = getImageProps({ src, alt, width: 1440, height: 900, sizes: '(max-width: 1422px) 100vw, 1440px' });
+  const { alt, src, phoneSrc, desktopSize, phoneSize } = capture;
+  const { props: { srcSet: phoneSrcSet } } = getImageProps({ src: phoneSrc, alt, ...phoneSize, sizes: '88vw' });
+  const { props: desktop } = getImageProps({ src, alt, ...desktopSize, sizes: '(max-width: 1422px) 100vw, 1440px' });
   return (
     <picture>
-      <source media="(max-width: 600px)" srcSet={phoneSrcSet} sizes="88vw" width={390} height={844} />
+      <source media="(max-width: 600px)" srcSet={phoneSrcSet} sizes="88vw" width={phoneSize.width} height={phoneSize.height} />
       <img {...desktop} alt={alt} />
     </picture>
   );
@@ -67,7 +69,7 @@ export function ProductScreenshots() {
                 <i /><i /><i />
                 <span className={shots.frameTitle}>Constructa review interface</span>
               </div>
-              <div className={`${shots.viewport} ${shots[capture.zoomClass]}`}>
+              <div className={shots.viewport}>
                 <CapturePicture capture={capture} />
               </div>
             </div>

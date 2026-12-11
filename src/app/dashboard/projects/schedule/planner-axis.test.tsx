@@ -453,7 +453,7 @@ describe("dependency connectors use actual displayed bar endpoints", () => {
     it("keeps near-end and reverse connections on their declared row endpoints", () => {
         const html = render([{ ...phase(0), dependsOn: [1] }, phase(2793)]);
         const end = 2798 / 2800 * 1000;
-        expect(connectors(html)).toEqual([[end, 78, end / 2, 78, end / 2, 26, 0, 26]]);
+        expect(connectors(html)).toEqual([[end, 132, end / 2, 132, end / 2, 44, 0, 44]]);
     });
     it.each([4, 5, 6, 7])("shares the existing %i-day bar scale without changing its calendar", days => {
         vi.stubGlobal("window", {}); vi.stubGlobal("localStorage", { getItem: () => String(days) });

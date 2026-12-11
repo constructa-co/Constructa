@@ -34,6 +34,8 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         await summary.focus(); await summary.press("Space");
         await expect(disclosure).toHaveAttribute("open", "");
         for (const item of await disclosure.locator("[data-recommended-item]").all()) await expect(item).toBeVisible();
+        await expect(disclosure.locator("[data-recommended-item]").first()).toHaveCSS("border-top-width", "1px");
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         await readiness.screenshot({ path: info.outputPath(`optional-open-${scenario}-${width}.png`) });
         await summary.press("Space");
         await expect(disclosure).not.toHaveAttribute("open");

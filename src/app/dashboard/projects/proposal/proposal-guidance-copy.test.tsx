@@ -109,7 +109,7 @@ describe("optional additions guidance", () => {
     });
 
     it("starts optional suggestions closed without hiding a selected-case failure or changing readiness", () => {
-        const ctx = context({ ...GAPS, selected_case_study_ids: ["missing-case"] });
+        const ctx = context({ ...GAPS, selected_case_study_ids: ["lib:00000000-0000-4000-8000-000000000000"] });
         const markup = review(ctx);
         const disclosure = markup.match(/<details[^>]*data-proposal-optional[^>]*>[\s\S]*?<\/details>/)?.[0];
         expect(disclosure).toBeDefined();

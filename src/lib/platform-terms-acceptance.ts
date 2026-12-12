@@ -3,6 +3,7 @@ import {
     PLATFORM_TERMS_DOCUMENT_ID,
     isRecognizedPlatformTermsRevision,
 } from "@/lib/platform-terms";
+import { isPlatformTermsConsentTableMissing } from "@/lib/platform-terms-consent-storage";
 
 // A023 — durable, server-side record of platform terms acceptance.
 //
@@ -29,8 +30,11 @@ import {
 //     Throws are caught and mapped to honest typed failures —
 //     unauthenticated when identity could not be established, storage-error
 //     when the write could not be confirmed — never a persistence claim.
-//   - Idempotence: one current record per (user, document). A repeat
-//     acceptance is reported as already-recorded, not an error.
+//   - Idempotence: one record per (user, document, revision) once the
+//     per-version migration (20261114032000) is applied; before it, one per
+//     (user, document). A repeat acceptance of the same revision is reported
+//     as already-recorded, not an error. A NEW revision is a new row, which is
+//     what makes re-acceptance possible.
 //
 // This module records platform terms of service acceptance only; the
 // twelve proposal contract clauses are unaffected.
@@ -39,7 +43,7 @@ export type RecordPlatformTermsAcceptanceResult =
     | { ok: true; outcome: "recorded" | "already-recorded"; userId: string; revision: string }
     | {
           ok: false;
-          code: "refused" | "unauthenticated" | "unrecognized-revision" | "storage-error";
+          code: "refused" | "unauthenticated" | "unrecognized-revision" | "storage-not-installed" | "storage-error";
       };
 
 export interface RecordPlatformTermsAcceptanceInput {
@@ -120,6 +124,9 @@ export async function recordPlatformTermsAcceptance(
     if (error) {
         if ((error as { code?: string }).code === UNIQUE_VIOLATION) {
             return { ok: true, outcome: "already-recorded", userId: user.id, revision };
+        }
+        if (isPlatformTermsConsentTableMissing(error)) {
+            return { ok: false, code: "storage-not-installed" };
         }
         console.error("recordPlatformTermsAcceptance failed", {
             code: (error as { code?: string }).code,

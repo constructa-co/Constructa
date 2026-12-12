@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { HARNESS_ROUTE, refusal } from "./prepare.mjs";
 
 const root = path.resolve(__dirname, "../..");
@@ -15,11 +15,58 @@ const run = promisify(execFile);
 const GIT_DEADLINE_MS = 4000;
 // .gitignore is tracked, so an index Git cannot see lists nothing and fails the exact match.
 const HARNESS_UNTRACKED = [".gitignore"];
+// Inherited core.fsmonitor (common on macOS) can block git ls-files for minutes waiting on Watchman.
+// Disable it for subprocess checks only — no repo metadata changes.
+const GIT_SUBPROCESS_CONFIG = ["-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false"] as const;
+
+type ExecResult = { stdout: string };
+
+// A089 D24: elapsed time of each bounded Git subprocess, kept apart from the case's own clock
+// so a slow run shows whether the time went to Git or to the rest of the case. Observation only.
+const gitTimings: Array<{ subcommand: string; deadlineMs: number; elapsedMs: number; outcome: string }> = [];
+afterAll(() => {
+    console.info(`[A089 D24] git subprocess timings: ${JSON.stringify(gitTimings)}`);
+});
+
+function argvForGit(binary: string, subcommand: string, args: string[]): string[] {
+    return binary === "git" ? [...GIT_SUBPROCESS_CONFIG, subcommand, ...args] : [subcommand, ...args];
+}
+
+async function runGit(
+    binary: string,
+    subcommand: string,
+    args: string[],
+    options: { cwd: string; deadlineMs?: number; env?: NodeJS.ProcessEnv },
+): Promise<ExecResult> {
+    const deadlineMs = options.deadlineMs ?? GIT_DEADLINE_MS;
+    const started = performance.now();
+    const record = (outcome: string) => gitTimings.push({
+        subcommand,
+        deadlineMs,
+        elapsedMs: Math.round((performance.now() - started) * 10) / 10,
+        outcome,
+    });
+    try {
+        const result = await (run(binary, argvForGit(binary, subcommand, args), {
+            cwd: options.cwd,
+            env: options.env ?? process.env,
+            encoding: "utf8",
+            timeout: deadlineMs,
+            killSignal: "SIGKILL",
+        }) as Promise<ExecResult>);
+        record("ok");
+        return result;
+    } catch (error) {
+        const { code, signal } = error as NodeJS.ErrnoException & { signal?: string };
+        record(signal ? `signal:${signal}` : `code:${String(code)}`);
+        throw error;
+    }
+}
 
 // Asynchronous so the event loop, and with it the Vitest timer, survives a child that cannot be killed.
 async function trackedAmong(cwd: string, git = "git", deadlineMs = GIT_DEADLINE_MS, env: NodeJS.ProcessEnv = process.env) {
     try {
-        const { stdout } = await run(git, ["ls-files", "--", `src/app/${HARNESS_ROUTE}`, ".gitignore"], { cwd, env, encoding: "utf8", timeout: deadlineMs, killSignal: "SIGKILL" });
+        const { stdout } = await runGit(git, "ls-files", ["--", `src/app/${HARNESS_ROUTE}`, ".gitignore"], { cwd, deadlineMs, env });
         return stdout.split("\n").filter(Boolean);
     } catch (error) {
         const { code, signal, killed, stderr } = error as NodeJS.ErrnoException & { signal?: string; killed?: boolean; stderr?: string };
@@ -30,9 +77,9 @@ async function trackedAmong(cwd: string, git = "git", deadlineMs = GIT_DEADLINE_
 async function withScratchRepo(check: (dir: string) => Promise<void>) {
     const dir = mkdtempSync(path.join(tmpdir(), "import-fixture-guard-"));
     try {
-        await run("git", ["init", "-q"], { cwd: dir, timeout: GIT_DEADLINE_MS, killSignal: "SIGKILL" });
+        await runGit("git", "init", ["-q"], { cwd: dir });
         writeFileSync(path.join(dir, ".gitignore"), "x\n");
-        await run("git", ["add", ".gitignore"], { cwd: dir, timeout: GIT_DEADLINE_MS, killSignal: "SIGKILL" });
+        await runGit("git", "add", [".gitignore"], { cwd: dir });
         await check(dir);
     } finally {
         rmSync(dir, { recursive: true, force: true });
@@ -68,7 +115,7 @@ describe("website-import fixture harness", () => {
             const file = `src/app/${HARNESS_ROUTE}/page.tsx`;
             mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
             writeFileSync(path.join(dir, file), "x\n");
-            await run("git", ["add", file], { cwd: dir, timeout: GIT_DEADLINE_MS, killSignal: "SIGKILL" });
+            await runGit("git", "add", [file], { cwd: dir });
             expect(await trackedAmong(dir)).not.toEqual(HARNESS_UNTRACKED);
         });
     });
@@ -98,6 +145,18 @@ describe("website-import fixture harness", () => {
             const started = performance.now();
             await expect(trackedAmong(dir, stalled, 200)).rejects.toThrow(/"signal":"SIGKILL"/);
             expect(performance.now() - started).toBeLessThan(GIT_DEADLINE_MS);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("distinguishes a synthetic command failure from a deadline", async () => {
+        const dir = mkdtempSync(path.join(tmpdir(), "import-fixture-diagnostic-"));
+        try {
+            const failed = path.join(dir, "failed-git");
+            writeFileSync(failed, "#!/bin/sh\nprintf 'synthetic-index-failure' >&2\nexit 23\n", { mode: 0o755 });
+            await expect(trackedAmong(dir, failed)).rejects.toThrow(/"code":23.*"signal":null.*synthetic-index-failure/);
+            await expect(trackedAmong(dir, path.join(dir, "missing-git"))).rejects.toThrow(/ENOENT/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

@@ -6,6 +6,7 @@ import { isPlatformSignupDisabled } from "@/lib/platform-signup-policy";
 import { isRecognizedPlatformTermsRevision } from "@/lib/platform-terms";
 import { recordPlatformTermsAcceptance } from "@/lib/platform-terms-acceptance";
 import { platformTermsConfirmationRedirect } from "@/lib/platform-terms-completion";
+import { buildPlatformTermsSignupEvidence } from "@/lib/platform-terms-signup-evidence";
 
 // A023 (Rob 15:05; coordinator source repair 15:46) — server-side signup
 // orchestration seam with consent.
@@ -31,6 +32,11 @@ import { platformTermsConfirmationRedirect } from "@/lib/platform-terms-completi
 //     (email confirmation required), the result acknowledges only the
 //     account-creation request. It does NOT claim a stored consent record
 //     and the recorder is never called without a session.
+//   - Missing consent table: when the recorder reports storage-not-installed
+//     the result is consent-not-stored, the same as any other failed write.
+//     The revision and timestamp placed in user_metadata at signUp are
+//     supplementary only (user-editable, app-server clock) and are never
+//     presented as a stored consent record.
 //   - No silent recreation: one signUp attempt per invocation; a failed or
 //     thrown consent write never triggers an internal retry of signUp. The
 //     typed consent-not-stored result tells the caller to sign in to
@@ -83,7 +89,7 @@ type ServerClient = Awaited<ReturnType<typeof createClient>>;
 async function trustedEmailRedirect(): Promise<{ emailRedirectTo: string } | undefined> {
     try {
         const baseUrl = requireTrustedAppUrl(
-            process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_TRUSTED_APP_URL,
+            process.env.NEXT_PUBLIC_SITE_URL?.trim() || DEFAULT_TRUSTED_APP_URL,
         ).replace(/\/+$/, "");
         // The confirmed user lands on the explicit platform terms completion page.
         return { emailRedirectTo: platformTermsConfirmationRedirect(baseUrl) };
@@ -116,6 +122,10 @@ export async function platformSignupAction(input: PlatformSignupInput): Promise<
         return { ok: false, code: "unrecognized-revision" };
     }
 
+    const acceptedRevision = input.revision;
+    const acceptedAt = new Date().toISOString();
+    const termsEvidence = buildPlatformTermsSignupEvidence(acceptedRevision, acceptedAt);
+
     // 4. Account creation via the normal cookie-bound server client, with
     //    the confirmation redirect derived from the trusted app URL only.
     let session: unknown = null;
@@ -125,7 +135,10 @@ export async function platformSignupAction(input: PlatformSignupInput): Promise<
         const { data, error } = await supabase.auth.signUp({
             email,
             password,
-            ...(redirect ? { options: redirect } : {}),
+            options: {
+                ...(redirect ?? {}),
+                data: termsEvidence,
+            },
         });
         if (error || !data?.user) {
             console.error("platformSignupAction: signup rejected");
@@ -162,6 +175,11 @@ export async function platformSignupAction(input: PlatformSignupInput): Promise<
         return { ok: false, code: "consent-not-stored" };
     }
     if (!consent.ok) {
+        // Includes "storage-not-installed" (consent table missing). The
+        // user_metadata written at signUp is supplementary only: the signed-in
+        // user can edit it and its timestamp is the app server's clock, so it
+        // is never reported as a stored consent record. The honest answer is
+        // consent-not-stored until the table exists.
         console.error("platformSignupAction: consent not stored", { code: consent.code });
         return { ok: false, code: "consent-not-stored" };
     }

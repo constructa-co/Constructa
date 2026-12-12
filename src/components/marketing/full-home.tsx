@@ -5,10 +5,12 @@ import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Script from 'next/script';
 import FAQ from '@/app/components/FAQ';
-import {
-  trackContactFormSubmitAccepted,
-  trackTryConstructaClick,
-} from '@/lib/public-measurement';
+import { ContactMarketingForm } from '@/components/marketing/contact-marketing-form';
+import { PublicFormCollectionNotice } from '@/components/marketing/public-form-collection-notice';
+import { PUBLIC_FORM_COLLECTION_NOTICE_ID_CONTACT } from '@/components/marketing/public-form-collection-notice-ids';
+import { isPublicContactFormCollectionReady } from '@/lib/marketing/public-form-collection';
+import { trackTryConstructaClick } from '@/lib/public-measurement';
+import { ProjectCoverRender } from '@/components/marketing/project-cover-render';
 
 // Add these price calculations at the top of the file, after imports
 const PLANS = {
@@ -19,7 +21,7 @@ const PLANS = {
     features: [
       'Up to 2 projects/quarter',
       'Basic proposal templates',
-      '1 team members',
+      '1 team member',
       'Standard support'
     ]
   },
@@ -97,7 +99,7 @@ const FeatureSection = () => {
                 <div className={`absolute inset-0 transition-opacity duration-700 ${activeFeature === 0 ? 'opacity-100' : 'opacity-0'}`}>
                   <Image
                     src="/proposal.png"
-                    alt="Proposals"
+                    alt="Concept illustration of a proposal document with price lines on dark glass panels, beside a clipboard checklist and pen; not a product screenshot"
                     fill
                     className="object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_at_center,black_85%,transparent_100%)]"
                     priority
@@ -106,7 +108,7 @@ const FeatureSection = () => {
                 <div className={`absolute inset-0 transition-opacity duration-700 ${activeFeature === 1 ? 'opacity-100' : 'opacity-0'}`}>
                   <Image
                     src="/Planning.png"
-                    alt="Planning"
+                    alt="Concept illustration of programme bars on a dark grid, with a hard hat, a clipboard task list and rolled drawings; not a product screenshot"
                     fill
                     className="object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_at_center,black_85%,transparent_100%)]"
                   />
@@ -114,7 +116,7 @@ const FeatureSection = () => {
                 <div className={`absolute inset-0 transition-opacity duration-700 ${activeFeature === 2 ? 'opacity-100' : 'opacity-0'}`}>
                   <Image
                     src="/One Tap Update.png"
-                    alt="Updates"
+                    alt="Concept illustration of a glowing finger tapping a glass button, surrounded by checklist and message panels; not a product screenshot"
                     fill
                     className="object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_at_center,black_85%,transparent_100%)]"
                   />
@@ -122,7 +124,7 @@ const FeatureSection = () => {
                 <div className={`absolute inset-0 transition-opacity duration-700 ${activeFeature === 3 ? 'opacity-100' : 'opacity-0'}`}>
                   <Image
                     src="/Cost Control.png"
-                    alt="Cost Control"
+                    alt="Concept illustration of dark budget panels with pound-sign coins, charts and dials; not a product screenshot"
                     fill
                     className="object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_at_center,black_85%,transparent_100%)]"
                   />
@@ -133,10 +135,10 @@ const FeatureSection = () => {
             {/* Right side - Animated text */}
             <div className="max-w-[500px] relative">
               {[
-                { title: "Fast, accurate proposals", desc: "Create professional quotes in minutes—not hours. Set clear pricing, scope, and terms so clients know exactly what they're getting.", id: "proposals" },
+                { title: "Fast, accurate proposals", desc: "Create professional quotes from your own price lines. Set clear pricing, scope, and terms so clients know exactly what they're getting.", id: "proposals" },
                 { title: "Simple project planning", desc: "Build job programmes without the complexity. Set dates, phases, and dependencies so your team stays aligned from day one.", id: "planning" },
-                { title: "One-tap updates", desc: "Keep everyone in the loop with instant updates. Share progress, changes, and important information with your team and clients.", id: "updates" },
-                { title: "Built-in cost control", desc: "Track budgets and changes as you go. Stay on top of cash flow and keep every job profitable.", id: "cost-control" }
+                { title: "One-tap updates", desc: "Keep everyone in the loop with clear updates. Record progress, changes, and important information for your team.", id: "updates" },
+                { title: "Built-in cost control", desc: "Track budgets and changes as you go. Stay on top of cash flow and see where every job stands.", id: "cost-control" }
               ].map((feat, idx) => (
                 <div key={idx} className={`transition-all duration-500 absolute inset-0 ${activeFeature === idx ? 'opacity-100 translate-y-0 relative' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
                   <h3 className="text-3xl md:text-5xl font-bold mb-6 text-white leading-tight tracking-tighter text-left uppercase">{feat.title}</h3>
@@ -145,7 +147,7 @@ const FeatureSection = () => {
                   </p>
                   <div className="text-left">
                     <a
-                      href="#"
+                      href="/apply"
                       id={`try-constructa-${feat.id}`}
                       data-section={feat.id}
                       className="inline-flex items-center px-8 py-3 rounded-full bg-white text-black text-sm font-black uppercase tracking-widest hover:bg-gray-100 transition-all duration-300 hover:scale-105 active:scale-95 shadow-xl hover:shadow-white/10"
@@ -168,33 +170,7 @@ const FeatureSection = () => {
 
 export default function Home() {
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'quarterly' | 'annual'>('monthly');
-  const [isSubmitted, setIsSubmitted] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const formData = new FormData(form);
-
-    try {
-      const response = await fetch('https://formspree.io/f/xnnprlod', {
-        method: 'POST',
-        body: formData,
-        headers: {
-          'Accept': 'application/json'
-        }
-      });
-
-      if (response.ok) {
-        trackContactFormSubmitAccepted();
-        setIsSubmitted(true);
-        form.reset();
-      } else {
-        console.error('Form submission failed');
-      }
-    } catch (error) {
-      console.error('Error submitting form:', error);
-    }
-  };
+  const contactCollectionReady = false; // Collection remains off for the client-only home panel.
 
   const getBillingText = (price: number) => {
     switch (billingPeriod) {
@@ -242,10 +218,10 @@ export default function Home() {
                 </p>
                 <div className="mt-10 animate-in fade-in slide-in-from-bottom-12 duration-1000 delay-300">
                   <a
-                    href="#contact-form"
+                    href="/apply"
                     className="inline-flex items-center px-10 py-4 rounded-full bg-white text-black text-sm font-black uppercase tracking-widest hover:bg-gray-100 transition-all duration-300 hover:scale-105 active:scale-95 shadow-2xl hover:shadow-white/20"
                   >
-                    Get Started Free
+                    Apply to the founding cohort
                   </a>
                 </div>
               </div>
@@ -262,7 +238,7 @@ export default function Home() {
             <div className="relative w-full h-[500px] flex items-center justify-center">
               <Image
                 src="/Plan Cost & Manage.png"
-                alt="Plan, cost and manage projects with ease"
+                alt="Concept illustration of connected steps labelled Estimate, Proposal, Planning and Track Costs on a dark background"
                 fill
                 className="object-contain mix-blend-screen brightness-95 [mask-image:radial-gradient(ellipse_at_center,black_0%,black_30%,transparent_75%)] transition-transform duration-700 group-hover:scale-[1.02]"
                 priority
@@ -279,7 +255,7 @@ export default function Home() {
                 </p>
                 <div className="pt-8">
                   <a
-                    href="#"
+                    href="/apply"
                     id="try-constructa-solution"
                     data-section="solution"
                     onClick={() => trackTryConstructaClick('solution')}
@@ -305,13 +281,10 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-b from-black via-gray-900/50 to-black"></div>
         <div className="relative max-w-[1400px] mx-auto px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
-            <div className="relative w-full h-[500px] flex items-center justify-center order-last lg:order-first">
-              <Image
-                src="/Setting us apart.png"
-                alt="What sets Constructa apart"
-                fill
-                className="object-contain mix-blend-screen brightness-95 [mask-image:radial-gradient(ellipse_at_center,black_0%,black_30%,transparent_75%)] transition-transform duration-700 group-hover:scale-[1.05]"
+            <div className="relative w-full h-[500px] order-last lg:order-first">
+              <ProjectCoverRender
                 priority
+                imageClassName="object-contain mix-blend-screen brightness-95 [mask-image:radial-gradient(ellipse_at_center,black_0%,black_30%,transparent_75%)] transition-transform duration-700 group-hover:scale-[1.05]"
               />
             </div>
             <div className="max-w-[500px]">
@@ -325,7 +298,7 @@ export default function Home() {
                 </p>
                 <div className="pt-8 text-left">
                   <a
-                    href="#"
+                    href="/apply"
                     id="try-constructa-apart"
                     data-section="apart"
                     onClick={() => trackTryConstructaClick('apart')}
@@ -368,7 +341,7 @@ export default function Home() {
                     <div>
                       <h3 className="text-sm md:text-base font-medium text-white mb-1">Build your quote</h3>
                       <p className="text-sm md:text-base text-gray-400">
-                        Set your price, add your capability statement, and drop in your terms. Done in minutes, not hours.
+                        Set your price, add your capability statement, and drop in your terms. Nothing is retyped between steps.
                       </p>
                     </div>
                   </div>
@@ -412,16 +385,16 @@ export default function Home() {
                       </svg>
                     </div>
                     <div>
-                      <h3 className="text-sm md:text-base font-medium text-white mb-1">Win the work</h3>
+                      <h3 className="text-sm md:text-base font-medium text-white mb-1">Share the proposal</h3>
                       <p className="text-sm md:text-base text-gray-400">
-                        Show clients you&apos;re ready to deliver&mdash;professional, prepared, and in control from day one.
+                        Share one link. Clients can confirm receipt or a non-binding intention to proceed&mdash;neither is acceptance.
                       </p>
                     </div>
                   </div>
                 </div>
                 <div className="pt-4">
                   <a
-                    href="#"
+                    href="/apply"
                     id="try-constructa-how-it-works"
                     data-section="how-it-works"
                     onClick={() => trackTryConstructaClick('how-it-works')}
@@ -438,7 +411,7 @@ export default function Home() {
             <div className="relative w-full h-[500px] flex items-center justify-center">
               <Image
                 src="/Quote Plan Deliver 1.png"
-                alt="How it works"
+                alt="Diagram graphic reading Quote it, Plan it, Deliver it, with document, calendar and tick icons"
                 fill
                 className="object-contain mix-blend-screen brightness-95 [mask-image:radial-gradient(ellipse_at_center,black_0%,black_30%,transparent_75%)] transition-transform duration-700 group-hover:scale-[1.05]"
                 priority
@@ -519,11 +492,14 @@ export default function Home() {
                       <span className="text-3xl font-bold">{getBillingText(price)}</span>
                       <div className={`text-[10px] mt-1 ${isPro ? 'text-black/40' : 'text-white/20'}`}>{getBillingSubtext()}</div>
                     </div>
-                    <button className={`w-full py-3 px-4 rounded-xl text-sm font-medium transition-colors mb-8 ${
-                      isPro ? 'bg-black text-white hover:bg-black/90' : 'bg-white/10 text-white hover:bg-white/20'
-                    }`}>
-                      Get Started
-                    </button>
+                    <a
+                      href="/apply"
+                      className={`block w-full py-3 px-4 rounded-xl text-sm font-medium text-center transition-colors mb-8 ${
+                        isPro ? 'bg-black text-white hover:bg-black/90' : 'bg-white/10 text-white hover:bg-white/20'
+                      }`}
+                    >
+                      Apply
+                    </a>
                     <div className="space-y-4">
                       <div className={`text-xs font-bold uppercase tracking-wider mb-2 ${isPro ? 'text-black/40' : 'text-white/20'}`}>What&apos;s included</div>
                       {plan.features.map((feature, fIdx) => (
@@ -584,7 +560,7 @@ export default function Home() {
             <div className="relative w-full h-[500px] flex items-center justify-center group">
               <Image
                 src="/Build Proposal.png"
-                alt="Born from Experience"
+                alt="Concept illustration of proposal, cost and schedule panels in a dark interface style; not a product screenshot"
                 fill
                 className="object-contain mix-blend-screen brightness-95 [mask-image:radial-gradient(ellipse_at_center,black_0%,black_30%,transparent_75%)] transition-transform duration-700 group-hover:scale-[1.05]"
                 priority
@@ -630,7 +606,7 @@ export default function Home() {
 
                 <div className="pt-8">
                   <a
-                    href="#"
+                    href="/apply"
                     id="try-constructa-about"
                     data-section="about"
                     onClick={() => trackTryConstructaClick('about')}
@@ -694,72 +670,13 @@ export default function Home() {
             {/* Right side form */}
             <div className="bg-white/5 p-10 rounded-[2rem] border border-white/10 backdrop-blur-xl shadow-2xl relative overflow-hidden group">
               <div className="absolute inset-0 bg-blue-500/5 mix-blend-overlay group-hover:bg-transparent transition-colors duration-500"></div>
-              {isSubmitted ? (
-                <div className="text-center py-12 animate-in zoom-in duration-500">
-                  <div className="w-20 h-20 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-8 shadow-inner">
-                    <svg className="w-10 h-10 text-white" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <h3 className="text-3xl font-black text-white mb-4 uppercase tracking-tighter">Thank You!</h3>
-                  <p className="text-gray-400 mb-10 leading-relaxed font-medium">Your message has been received. <br />Our team will get back to you shortly.</p>
-                  <button
-                    onClick={() => setIsSubmitted(false)}
-                    className="px-10 py-4 bg-white text-black text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-gray-100 transition-all duration-300 hover:scale-105 active:scale-95 shadow-xl"
-                  >
-                    Send Another Message
-                  </button>
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleSubmit}
-                  className="space-y-8"
-                >
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div>
-                      <label htmlFor="name" className="block text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-3 ml-1">Your Name</label>
-                      <input
-                        type="text"
-                        id="name"
-                        name="name"
-                        className="w-full px-6 py-4 bg-black/40 border border-white/10 rounded-2xl focus:ring-4 focus:ring-white/5 focus:border-white/20 transition-all duration-300 text-white placeholder-white/20 font-medium"
-                        placeholder="John Doe"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="email" className="block text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-3 ml-1">Email Address</label>
-                      <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        required
-                        className="w-full px-6 py-4 bg-black/40 border border-white/10 rounded-2xl focus:ring-4 focus:ring-white/5 focus:border-white/20 transition-all duration-300 text-white placeholder-white/20 font-medium"
-                        placeholder="john@example.com"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label htmlFor="message" className="block text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-3 ml-1">Message</label>
-                    <textarea
-                      id="message"
-                      name="message"
-                      rows={4}
-                      required
-                      className="w-full px-6 py-4 bg-black/40 border border-white/10 rounded-2xl focus:ring-4 focus:ring-white/5 focus:border-white/20 transition-all duration-300 text-white placeholder-white/20 font-medium resize-none"
-                      placeholder="How can we help your construction business?"
-                    ></textarea>
-                  </div>
-                  <button
-                    type="submit"
-                    className="w-full px-10 py-5 bg-white text-black text-[10px] font-black uppercase tracking-[0.2em] rounded-[1.2rem] hover:bg-gray-100 transition-all duration-300 hover:scale-[1.02] active:scale-98 shadow-2xl flex items-center justify-center group/btn"
-                  >
-                    Send Message
-                    <svg className="ml-3 w-4 h-4 transition-transform group-hover/btn:translate-x-1" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M6.5 3.5L11 8L6.5 12.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                </form>
-              )}
+              <div className="relative z-10 space-y-6">
+                <PublicFormCollectionNotice
+                  id={`${PUBLIC_FORM_COLLECTION_NOTICE_ID_CONTACT}-home`}
+                  kind="contact"
+                />
+                <ContactMarketingForm collectionReady={contactCollectionReady} collectionNoticeId={`${PUBLIC_FORM_COLLECTION_NOTICE_ID_CONTACT}-home`} />
+              </div>
             </div>
           </div>
         </div>

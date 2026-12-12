@@ -19,16 +19,21 @@ import {
     hashProposalAccessToken,
     hashProposalContent,
     hashProposalPublication,
+    PROPOSAL_ESTIMATE_SELECT,
+    proposalEstimateFromRow,
     safeImageUrl,
-    type ProposalPublicationEstimateInput,
     type ProposalPublicationSnapshot,
 } from "@/lib/proposal-publication";
 import { evaluateProposalReadiness } from "@/lib/proposal-readiness";
+import { validatePercentagePaymentStagesForPersist } from "@/lib/proposal-payment-percentages";
 import { isProposalResponseKind, responseKindOfSnapshot, type ProposalResponseKind } from "@/lib/proposal-response";
+import { isProposalCoverPhotoEnabled, parseProposalCoverPhotoChoice } from "@/lib/proposal-cover-photo";
+import { SITE_PHOTO_ELSEWHERE_ERROR, sitePhotoOrigin } from "@/lib/proposal-site-photos";
 import {
     AI_UNAVAILABLE_ERROR,
     DELIVERY_ERROR,
     DRAFT_SAVE_ERROR,
+    EMAIL_RECIPIENT_CONFIRM_ERROR,
     MAX_PAYMENT_STAGES,
     MAX_PHOTOS,
     MAX_TERMS,
@@ -85,6 +90,7 @@ const DraftSchema = z.object({
         percentage: z.number().gt(0).max(100),
     })).max(MAX_PAYMENT_STAGES).nullable(),
     photos: z.array(z.object({ url: z.string().max(2000), caption: z.string().max(300) })).max(MAX_PHOTOS),
+    coverPhoto: z.enum(["site", "illustrative_render"]).nullable(),
     caseStudyIds: z.array(z.string().min(1).max(100)).max(50),
     terms: z.array(z.object({
         clause_number: z.number().int().min(1).max(1000),
@@ -114,12 +120,26 @@ export async function saveProposalDraftAction(projectId: string, payload: Propos
     if (photos.some((photo) => photo.url === null)) {
         return { success: false, error: "One of the photos can't be used. Remove it and add it again." };
     }
-    const paymentTotal = (input.paymentSchedule ?? []).reduce((sum, row) => sum + row.percentage, 0);
-    if (paymentTotal > 100.001) return { success: false, error: "The payment stages add up to more than 100%." };
+    if (input.paymentSchedule !== null) {
+        const paymentCheck = validatePercentagePaymentStagesForPersist(input.paymentSchedule);
+        if (!paymentCheck.ok) return { success: false, error: paymentCheck.error };
+    }
+    const coverPhotoEnabled = isProposalCoverPhotoEnabled();
+    if (coverPhotoEnabled && input.coverPhoto === "site" && photos.length === 0) {
+        return { success: false, error: "Add a site photo before using it on the cover, or choose a different cover image." };
+    }
+    const coverPhoto = coverPhotoEnabled ? parseProposalCoverPhotoChoice(input.coverPhoto) : null;
 
     const { access, error: accessError } = await editableAccess(input.projectId, "You can't change this proposal.");
     if (!access) return { success: false, error: accessError };
     const { user, supabase } = access;
+
+    // A photo stored for another job, or as branding or a case study, is not
+    // a photograph of this site and is not saved as one.
+    const job = { projectId: input.projectId, userId: user.id };
+    if (photos.some((photo) => sitePhotoOrigin(photo.url ?? "", job) === "elsewhere")) {
+        return { success: false, error: SITE_PHOTO_ELSEWHERE_ERROR };
+    }
 
     if (guardPayments) {
         const { data: current, error } = await supabase.from("projects").select("id, payment_schedule")
@@ -140,6 +160,7 @@ export async function saveProposalDraftAction(projectId: string, payload: Propos
         closing_statement: input.closing.trim() || null,
         validity_days: input.validityDays,
         site_photos: photos,
+        ...(coverPhotoEnabled ? { proposal_cover_photo: coverPhoto } : {}),
         selected_case_study_ids: input.caseStudyIds,
         tc_overrides: input.terms,
     };
@@ -177,9 +198,8 @@ export async function savePricingPaymentStagesAction(
     }).strict().safeParse({ projectId, expectedSchedule, paymentSchedule });
     if (!parsed.success) return { success: false, error: "Check the payment stage names and percentages before saving." };
     const input = parsed.data;
-    if (input.paymentSchedule.reduce((total, row) => total + row.percentage, 0) > 100.001) {
-        return { success: false, error: "The payment stages add up to more than 100%." };
-    }
+    const paymentCheck = validatePercentagePaymentStagesForPersist(input.paymentSchedule);
+    if (!paymentCheck.ok) return { success: false, error: paymentCheck.error };
     const { access, error: accessError } = await editableAccess(input.projectId, "You can't change these payment stages.");
     if (!access) return { success: false, error: accessError };
     const { user, supabase } = access;
@@ -424,13 +444,21 @@ export type PublishProposalResult =
  */
 export async function publishProposalAction(
     projectId: string,
-    input: { responseKind: ProposalResponseKind; deliverByEmail: boolean; reviewedContent: string },
+    input: {
+        responseKind: ProposalResponseKind;
+        deliverByEmail: boolean;
+        emailRecipientConfirmed?: boolean;
+        reviewedContent: string;
+    },
 ): Promise<PublishProposalResult> {
     if (!z.string().uuid().safeParse(projectId).success || !isProposalResponseKind(input?.responseKind)) {
         return { success: false, error: PUBLISH_ERROR };
     }
     if (typeof input.reviewedContent !== "string" || !/^[a-f0-9]{64}$/.test(input.reviewedContent)) {
         return { success: false, error: REVIEW_CHANGED_ERROR, changed: true };
+    }
+    if (input.deliverByEmail === true && input.emailRecipientConfirmed !== true) {
+        return { success: false, error: EMAIL_RECIPIENT_CONFIRM_ERROR };
     }
     const deliverByEmail = input.deliverByEmail === true;
 
@@ -450,7 +478,7 @@ export async function publishProposalAction(
 
     const { data: estimates, error: estimateError } = await supabase
         .from("estimates")
-        .select("*, estimate_lines(id, trade_section, description, quantity, unit, line_total)")
+        .select(PROPOSAL_ESTIMATE_SELECT)
         .eq("project_id", projectId)
         .eq("is_active", true);
     if (estimateError || !estimates || estimates.length !== 1) {
@@ -469,7 +497,7 @@ export async function publishProposalAction(
         return { success: false, error: "Complete your company profile before publishing." };
     }
 
-    const estimate = estimates[0] as ProposalPublicationEstimateInput;
+    const estimate = proposalEstimateFromRow(estimates[0]);
     let terms: ProposalTermsClause[];
     try {
         terms = resolveProposalTerms(project.tc_overrides as ProposalTermsClause[] | null);
@@ -479,6 +507,7 @@ export async function publishProposalAction(
     const readiness = evaluateProposalReadiness({
         projectName: project.name,
         clientName: project.client_name,
+        siteAddress: project.site_address,
         scope: project.scope_text,
         contractSum: contractSumOf(estimate),
         programmePhases: resolveProgrammeSource(project).phases,
@@ -615,8 +644,11 @@ export async function publishProposalAction(
  */
 export async function retryProposalDeliveryAction(
     projectId: string,
-    input: { publicationId: string; url: string },
+    input: { publicationId: string; url: string; recipientEmailConfirmed?: boolean },
 ): Promise<{ success: true; delivery: DeliveryOutcome } | Failure> {
+    if (input?.recipientEmailConfirmed !== true) {
+        return { success: false, error: EMAIL_RECIPIENT_CONFIRM_ERROR };
+    }
     const token = String(input?.url ?? "").split("/").pop() ?? "";
     if (!z.string().uuid().safeParse(projectId).success || !z.string().uuid().safeParse(input?.publicationId).success) {
         return { success: false, error: DELIVERY_ERROR };

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PROPOSAL_COVER_PHOTO_ENV } from "@/lib/proposal-cover-photo";
 import { fakeSupabase } from "@/lib/__fixtures__/fake-supabase";
 import { representativeInput } from "@/lib/__fixtures__/proposal";
 
@@ -24,6 +25,7 @@ import {
     AI_UNAVAILABLE_ERROR,
     DELIVERY_ERROR,
     DRAFT_SAVE_ERROR,
+    EMAIL_RECIPIENT_CONFIRM_ERROR,
     PUBLISH_ERROR,
     REVIEW_CHANGED_ERROR,
     buildPreviewSnapshot,
@@ -32,6 +34,7 @@ import {
     type ReviewContext,
 } from "@/lib/proposal-review";
 import { responseWording, type ProposalResponseKind } from "@/lib/proposal-response";
+import { SITE_PHOTO_ELSEWHERE_ERROR } from "@/lib/proposal-site-photos";
 import {
     getProposalPublicationAction,
     publishProposalAction,
@@ -50,6 +53,8 @@ const ESTIMATE_ID = "33333333-3333-4333-8333-333333333333";
 const DELIVERY_ID = "55555555-5555-4555-8555-555555555555";
 
 const input = representativeInput();
+/** A link shaped like an upload to the photo bucket, on a synthetic host. */
+const storedPhoto = (path: string) => `https://storage.example.test/storage/v1/object/public/proposal-photos/${path}`;
 
 let world: ReturnType<typeof fakeSupabase>;
 
@@ -70,8 +75,13 @@ async function reviewedContent(responseKind: ProposalResponseKind): Promise<stri
 }
 
 /** Sends the proposal as the review screen does: with the fingerprint of what is on screen. */
-async function publishAsReviewed(responseKind: ProposalResponseKind, deliverByEmail: boolean) {
-    return publishProposalAction(PROJECT_ID, { responseKind, deliverByEmail, reviewedContent: await reviewedContent(responseKind) });
+async function publishAsReviewed(responseKind: ProposalResponseKind, deliverByEmail: boolean, emailRecipientConfirmed = deliverByEmail) {
+    return publishProposalAction(PROJECT_ID, {
+        responseKind,
+        deliverByEmail,
+        emailRecipientConfirmed: deliverByEmail ? emailRecipientConfirmed : undefined,
+        reviewedContent: await reviewedContent(responseKind),
+    });
 }
 
 function setup(projectPatch: Record<string, unknown> = {}, publications: Record<string, unknown>[] = []) {
@@ -86,6 +96,10 @@ function setup(projectPatch: Record<string, unknown> = {}, publications: Record<
             client_email: "alex@example.test",
             is_vat_reverse_charge: false,
             current_proposal_publication_id: null,
+            payment_schedule: structuredClone(input.project.payment_schedule),
+            programme_phases: structuredClone(input.project.programme_phases),
+            site_photos: structuredClone(input.project.site_photos),
+            selected_case_study_ids: structuredClone(input.project.selected_case_study_ids),
             ...projectPatch,
         }],
         estimates: [{ ...input.estimate, id: ESTIMATE_ID, project_id: PROJECT_ID, is_active: true }],
@@ -117,7 +131,11 @@ const payload: ProposalDraftPayload = {
     clarifications: "",
     closing: "",
     validityDays: 21,
-    paymentSchedule: [{ id: "p1", stage: "Deposit", description: "On booking", percentage: 30 }],
+    coverPhoto: null,
+    paymentSchedule: [
+        { id: "p1", stage: "Deposit", description: "On booking", percentage: 30 },
+        { id: "p2", stage: "Balance", description: "On completion", percentage: 70 },
+    ],
     photos: [{ url: "https://images.example.test/a.jpg", caption: "Before" }],
     caseStudyIds: ["cs-1"],
     terms: null,
@@ -131,7 +149,31 @@ beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://app.example.test");
 });
 
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
+
 describe("saveProposalDraftAction", () => {
+    it("does not write proposal_cover_photo while the rollout gate is off (pre-migration)", async () => {
+        vi.stubEnv(PROPOSAL_COVER_PHOTO_ENV, "");
+        const { db } = setup();
+        await expect(saveProposalDraftAction(PROJECT_ID, {
+            ...payload,
+            coverPhoto: "illustrative_render",
+        })).resolves.toEqual({ success: true });
+        expect(db.updates[0].values).not.toHaveProperty("proposal_cover_photo");
+    });
+
+    it("persists proposal_cover_photo only after the rollout gate is on", async () => {
+        vi.stubEnv(PROPOSAL_COVER_PHOTO_ENV, "1");
+        const { db } = setup();
+        await expect(saveProposalDraftAction(PROJECT_ID, {
+            ...payload,
+            coverPhoto: "illustrative_render",
+        })).resolves.toEqual({ success: true });
+        expect(db.updates[0].values.proposal_cover_photo).toBe("illustrative_render");
+    });
+
     it("saves the contractor's wording and choices in one owner-scoped update", async () => {
         const { db } = setup();
         await expect(saveProposalDraftAction(PROJECT_ID, payload)).resolves.toEqual({ success: true });
@@ -147,13 +189,29 @@ describe("saveProposalDraftAction", () => {
             site_photos: [{ url: "https://images.example.test/a.jpg", caption: "Before" }],
             selected_case_study_ids: ["cs-1"],
             tc_overrides: null,
-            payment_schedule: [{ id: "p1", stage: "Deposit", description: "On booking", percentage: 30 }],
+            payment_schedule: [
+                { id: "p1", stage: "Deposit", description: "On booking", percentage: 30 },
+                { id: "p2", stage: "Balance", description: "On completion", percentage: 70 },
+            ],
         });
     });
 
     it("leaves fixed-amount payment stages untouched when told to", async () => {
         const { db } = setup();
         await saveProposalDraftAction(PROJECT_ID, { ...payload, paymentSchedule: null });
+        expect(db.updates[0].values).not.toHaveProperty("payment_schedule");
+    });
+
+    it("persists unrelated draft fields when payment stages are omitted for an in-progress payment draft", async () => {
+        const { db } = setup();
+        const before = structuredClone(db.tables.projects[0].payment_schedule);
+        await expect(saveProposalDraftAction(PROJECT_ID, {
+            ...payload,
+            scope: "Scope saved while payment percentages are incomplete on screen.",
+            paymentSchedule: null,
+        })).resolves.toEqual({ success: true });
+        expect(db.tables.projects[0].scope_text).toBe("Scope saved while payment percentages are incomplete on screen.");
+        expect(db.tables.projects[0].payment_schedule).toEqual(before);
         expect(db.updates[0].values).not.toHaveProperty("payment_schedule");
     });
 
@@ -181,6 +239,7 @@ describe("saveProposalDraftAction", () => {
     it.each([
         ["an unsafe photo link", { ...payload, photos: [{ url: "javascript:alert(1)", caption: "" }] }],
         ["payment stages over 100%", { ...payload, paymentSchedule: [{ id: "a", stage: "A", description: "", percentage: 60 }, { id: "b", stage: "B", description: "", percentage: 60 }] }],
+        ["payment stages under 100%", { ...payload, paymentSchedule: [{ id: "a", stage: "Deposit", description: "", percentage: 40 }] }],
         ["a validity of zero days", { ...payload, validityDays: 0 }],
         ["an oversized scope", { ...payload, scope: "x".repeat(20_001) }],
     ])("rejects %s without writing", async (_label, bad) => {
@@ -195,9 +254,61 @@ describe("saveProposalDraftAction", () => {
         await saveProposalDraftAction(PROJECT_ID, payload);
         expect(db.log.some((entry) => entry.includes("proposal_publications") || entry.startsWith("rpc:"))).toBe(false);
     });
+
+    it.each([
+        ["another job's photo", `${USER_ID}/proposal/99999999-9999-4999-8999-999999999999/a.jpg`],
+        ["another contractor's folder", `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/proposal/${PROJECT_ID}/a.jpg`],
+        ["a case-study image", `${USER_ID}/case-study/a.jpg`],
+        ["a branding image", `${USER_ID}/branding/a.png`],
+    ])("D51 refuses %s as a site photo without writing", async (_label, path) => {
+        const { db } = setup();
+        const before = structuredClone(db.tables.projects[0]);
+        await expect(saveProposalDraftAction(PROJECT_ID, { ...payload, photos: [...payload.photos, { url: storedPhoto(path), caption: "" }] }))
+            .resolves.toEqual({ success: false, error: SITE_PHOTO_ELSEWHERE_ERROR });
+        expect(db.updates).toEqual([]);
+        expect(db.tables.projects[0]).toEqual(before);
+    });
+
+    it("D51 saves a photo uploaded for this job, beside one that does not follow the upload layout", async () => {
+        const { db } = setup();
+        const mine = storedPhoto(`${USER_ID}/proposal/${PROJECT_ID}/a.jpg`);
+        await expect(saveProposalDraftAction(PROJECT_ID, { ...payload, photos: [...payload.photos, { url: mine, caption: "After strip out" }] }))
+            .resolves.toEqual({ success: true });
+        expect(db.updates[0].values.site_photos).toEqual([
+            { url: "https://images.example.test/a.jpg", caption: "Before" },
+            { url: mine, caption: "After strip out" },
+        ]);
+    });
+});
+
+describe("D51 publishing a job that already holds another job's photo", () => {
+    it("sends the proposal without it, and what is sent is what was previewed", async () => {
+        const mine = storedPhoto(`${USER_ID}/proposal/${PROJECT_ID}/a.jpg`);
+        const { db } = setup({
+            site_photos: [
+                { url: storedPhoto(`${USER_ID}/proposal/99999999-9999-4999-8999-999999999999/a.jpg`), caption: "Another job" },
+                { url: mine, caption: "This job" },
+            ],
+        });
+        const result = await publishAsReviewed("acknowledgement", false);
+        expect(result).toMatchObject({ success: true, versionNumber: 1 });
+        expect(publishedSnapshot(db).photos).toEqual([{ url: mine, caption: "This job" }]);
+        // Publishing never rewrites the saved draft.
+        expect(db.updates.some((update) => "site_photos" in update.values)).toBe(false);
+    });
 });
 
 describe("publishProposalAction", () => {
+    it("refuses to issue when saved payment stages do not cover the full price", async () => {
+        setup({ payment_schedule: [{ id: "p1", stage: "Deposit", description: "On booking", percentage: 30 }] });
+        const reviewed = await reviewedContent("acknowledgement");
+        const result = await publishProposalAction(PROJECT_ID, { responseKind: "acknowledgement", deliverByEmail: false, reviewedContent: reviewed });
+        expect(result.success).toBe(false);
+        if (result.success) return;
+        expect(result.error).toMatch(/100%/);
+        expect(world.rpcCalls).toEqual([]);
+    });
+
     it("publishes an acknowledgement proposal with the canonical programme in the snapshot", async () => {
         const { db } = setup();
         const result = await publishAsReviewed("acknowledgement", false);
@@ -208,7 +319,7 @@ describe("publishProposalAction", () => {
         const snapshot = publishedSnapshot(db);
         expect(snapshot.publication.response_mode).toBe("acknowledgement");
         expect(snapshot.response).toEqual({ kind: "acknowledgement", notice: responseWording("acknowledgement").notice });
-        expect(snapshot.programme_plan).toMatchObject({ start_date: "2026-11-02", end_date: "2026-11-20", duration_label: "3 weeks" });
+        expect(snapshot.programme_plan).toMatchObject({ start_date: "2026-11-02", end_date: "2026-11-20", duration_label: "15 working days (3 weeks)" });
         expect(snapshot.commercial).toMatchObject({ contract_sum_ex_vat: 7552.05, vat_rate: 20, vat_treatment: "standard", contract_sum_inc_vat: 9062.46 });
         expect(snapshot.case_studies?.map((study) => study.title)).toEqual(["Shower room, 3 Sample Street"]);
         expect(snapshot.photos).toHaveLength(2);
@@ -219,6 +330,32 @@ describe("publishProposalAction", () => {
         // The link's token is stored only as its hash.
         expect(args.p_token_hash).toBe(await hashProposalAccessToken(result.url.split("/").pop()!));
         expect(mocks.sendProposalEmail).not.toHaveBeenCalled();
+    });
+
+    it("publishes a priced client bill with the client's item references and nothing else from its lines", async () => {
+        const { db } = setup();
+        const estimate = db.tables.estimates[0];
+        estimate.is_client_boq = true;
+        estimate.estimate_lines = (estimate.estimate_lines as Array<Record<string, unknown>>).map((line, index) => ({
+            ...line, client_ref: `3.${index + 1}`, unit_rate: 99, pricing_mode: "buildup", estimate_line_components: [{ id: `c${index}`, unit_rate: 55 }],
+        }));
+        // The screen's fingerprint and the server's rebuild agree, so the send goes through.
+        const result = await publishAsReviewed("acknowledgement", false);
+        expect(result).toMatchObject({ success: true, versionNumber: 1 });
+
+        expect(db.selects.filter((select) => select.table === "estimates").map((select) => select.columns)).toEqual(["*, estimate_lines(*)"]);
+        const snapshot = publishedSnapshot(db);
+        expect(snapshot.document_presentation_version).toBe(7);
+        expect(snapshot.commercial.contract_sum_ex_vat).toBe(7552.05);
+        expect(snapshot.commercial.fee_items.map((item) => [item.client_ref, item.description])).toEqual([
+            ["3.1", "Strip out bathroom and dispose"],
+            ["3.2", "First and second fix plumbing"],
+            ["3.3", "Board and tank shower area"],
+            ["3.4", "Wall and floor tiling"],
+            ["3.5", "Fit sanitaryware supplied by client"],
+        ]);
+        // A line's cost build-up never reaches the client.
+        expect(JSON.stringify(snapshot)).not.toMatch(/unit_rate|estimate_line_components|pricing_mode/);
     });
 
     it("publishes a non-binding intention under the acknowledgement mode", async () => {
@@ -280,6 +417,20 @@ describe("publishProposalAction", () => {
         db.fail("publish_proposal_publication", "rpc", "23514", 1, "Published contract sum does not match the active estimate.");
         const result = await publishAsReviewed("acknowledgement", true);
         expect(result).toEqual({ success: false, error: "Published contract sum does not match the active estimate." });
+        expect(mocks.sendProposalEmail).not.toHaveBeenCalled();
+    });
+
+    it("sends no email when deliverByEmail is true but the recipient address was not confirmed", async () => {
+        const { db } = setup();
+        const reviewed = await reviewedContent("acknowledgement");
+        const result = await publishProposalAction(PROJECT_ID, {
+            responseKind: "acknowledgement",
+            deliverByEmail: true,
+            emailRecipientConfirmed: false,
+            reviewedContent: reviewed,
+        });
+        expect(result).toEqual({ success: false, error: EMAIL_RECIPIENT_CONFIRM_ERROR });
+        expect(db.rpcCalls).toEqual([]);
         expect(mocks.sendProposalEmail).not.toHaveBeenCalled();
     });
 
@@ -351,7 +502,12 @@ describe("what is published is what was reviewed", () => {
         ["the price", () => { (world.tables.estimates[0].estimate_lines as Array<{ line_total: number }>)[0].line_total += 100; }],
         ["a programme stage", () => { (world.tables.projects[0].programme_phases as Array<{ name: string }>)[0].name = "Demolition"; }],
         ["the start date", () => { world.tables.projects[0].start_date = "2026-11-09"; }],
-        ["a payment stage", () => { (world.tables.projects[0].payment_schedule as Array<{ percentage: number }>)[0].percentage = 25; }],
+        ["a payment stage", () => {
+            world.tables.projects[0].payment_schedule = [
+                { id: "p1", stage: "Revised deposit", description: "On booking", percentage: 35 },
+                { id: "p2", stage: "Balance", description: "On completion", percentage: 65 },
+            ];
+        }],
         ["the scope", () => { world.tables.projects[0].scope_text = "A different scope."; }],
         ["the terms", () => { world.tables.projects[0].tc_overrides = [{ clause_number: 1, title: "Payment", body: "Paid on the day." }]; }],
         ["the company profile", () => { world.tables.profiles[0].capability_statement = "A different description."; }],
@@ -360,7 +516,9 @@ describe("what is published is what was reviewed", () => {
         const { db } = setup();
         const reviewed = await reviewedContent("acknowledgement");
         change();
-        const result = await publishProposalAction(PROJECT_ID, { responseKind: "acknowledgement", deliverByEmail: true, reviewedContent: reviewed });
+        const result = await publishProposalAction(PROJECT_ID, {
+            responseKind: "acknowledgement", deliverByEmail: true, emailRecipientConfirmed: true, reviewedContent: reviewed,
+        });
         expect(result).toEqual({ success: false, error: REVIEW_CHANGED_ERROR, changed: true });
         expect(db.rpcCalls).toEqual([]);
         expect(mocks.sendProposalEmail).not.toHaveBeenCalled();
@@ -412,9 +570,18 @@ describe("retryProposalDeliveryAction", () => {
         return world;
     }
 
+    it("sends no email on retry without recipient confirmation", async () => {
+        await arrange();
+        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url })).resolves.toEqual({
+            success: false,
+            error: EMAIL_RECIPIENT_CONFIRM_ERROR,
+        });
+        expect(mocks.sendProposalEmail).not.toHaveBeenCalled();
+    });
+
     it("sends the email again for the same publication, worded from its own snapshot", async () => {
         const { db, admin } = await arrange();
-        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url })).resolves.toEqual({
+        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url, recipientEmailConfirmed: true })).resolves.toEqual({
             success: true,
             delivery: { status: "sent", email: "alex@example.test" },
         });
@@ -432,7 +599,7 @@ describe("retryProposalDeliveryAction", () => {
     it("reports a second failure as a failed email, not as an error in the publication", async () => {
         await arrange();
         mocks.sendProposalEmail.mockRejectedValue(new Error("provider down"));
-        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url })).resolves.toEqual({
+        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url, recipientEmailConfirmed: true })).resolves.toEqual({
             success: true,
             delivery: { status: "failed", email: "alex@example.test" },
         });
@@ -440,19 +607,19 @@ describe("retryProposalDeliveryAction", () => {
 
     it("refuses a link that does not belong to the publication", async () => {
         await arrange();
-        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url: `https://evil.example.test/proposal/${"cd".repeat(32)}` }))
+        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url: `https://evil.example.test/proposal/${"cd".repeat(32)}`, recipientEmailConfirmed: true }))
             .resolves.toEqual({ success: false, error: DELIVERY_ERROR });
-        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url: "not a link" }))
+        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url: "not a link", recipientEmailConfirmed: true }))
             .resolves.toEqual({ success: false, error: DELIVERY_ERROR });
         expect(mocks.sendProposalEmail).not.toHaveBeenCalled();
     });
 
     it("does not email a version that is no longer open, or one already delivered", async () => {
         await arrange("revoked");
-        const closed = await retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url });
+        const closed = await retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url, recipientEmailConfirmed: true });
         expect(closed.success).toBe(false);
         await arrange("sent", "sent");
-        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url })).resolves.toEqual({
+        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url, recipientEmailConfirmed: true })).resolves.toEqual({
             success: true,
             delivery: { status: "sent", email: "alex@example.test" },
         });
@@ -462,7 +629,7 @@ describe("retryProposalDeliveryAction", () => {
     it("refuses another user's project", async () => {
         await arrange();
         mocks.requireProjectAccess.mockRejectedValue(new Error("Unauthorized project access."));
-        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url })).resolves.toEqual({ success: false, error: "You can't send this proposal." });
+        await expect(retryProposalDeliveryAction(PROJECT_ID, { publicationId: PUBLICATION_ID, url, recipientEmailConfirmed: true })).resolves.toEqual({ success: false, error: "You can't send this proposal." });
     });
 });
 
@@ -578,7 +745,7 @@ describe("publishing unreadable saved terms", () => {
         const { db } = setup({ tc_overrides: terms });
         const before = JSON.stringify(db.tables);
         await expect(publishProposalAction(PROJECT_ID, {
-            responseKind: "acknowledgement", deliverByEmail: true, reviewedContent: "0".repeat(64),
+            responseKind: "acknowledgement", deliverByEmail: false, reviewedContent: "0".repeat(64),
         })).resolves.toEqual({
             success: false, error: "The saved proposal terms could not be read. Review and save them before sending.",
         });

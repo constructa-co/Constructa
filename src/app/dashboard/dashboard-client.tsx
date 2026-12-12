@@ -24,7 +24,7 @@ import FirstProjectStart from "@/components/first-project-start";
 import ui from "@/components/project-chooser.module.css";
 import { corePipelineWorkspaceInsetClassName } from "@/lib/dashboard-route-geometry";
 import { isCapabilityEnabled } from "@/lib/launch-profile";
-import { coreFocusVisibleRing, corePrimaryButton } from "@/lib/core-editing-palette";
+import { coreFocusRing, coreFocusVisibleRing, corePrimaryButton } from "@/lib/core-editing-palette";
 import {
     PIPELINE_STATUS_FILTER_OPTIONS,
     pipelineStageDisplayLabel,
@@ -174,6 +174,7 @@ export default function DashboardClient({ projects, financials, metrics: serverM
     // Filtered projects for pipeline board (all projects regardless of period)
     const filteredProjects = useMemo(() => {
         return projects.filter(p => {
+            if (p.is_archived) return false;
             const searchLower = search.toLowerCase();
             const matchesSearch =
                 !search ||
@@ -241,8 +242,8 @@ export default function DashboardClient({ projects, financials, metrics: serverM
     const launchNoticeBanner = launchNotice ? (
         <div role="status" className={`rounded-xl border px-4 py-3 text-sm ${
             isDark
-                ? "border-blue-500/30 bg-blue-500/10 text-blue-200"
-                : "border-blue-200 bg-blue-50 text-blue-900"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                : "border-emerald-200 bg-emerald-50 text-emerald-950"
         }`}>
             That module is retained for a later Constructa release. This launch is focused on creating projects, estimates, programmes and proposals.
         </div>
@@ -262,7 +263,7 @@ export default function DashboardClient({ projects, financials, metrics: serverM
     }
 
     return (
-        <div className={`${ui.workspace} ${corePipelineWorkspaceInsetClassName()} pb-12 space-y-8 ${isDark ? "bg-[#0d0d0d] text-white" : "bg-white text-gray-900"}`} data-dark={isDark}>
+        <div className={`${ui.workspace} ${corePipelineWorkspaceInsetClassName()} pb-12 space-y-8 ${isDark ? "bg-[#0d0d0d] text-white" : "bg-white text-gray-900"}`} data-dark={isDark ? "true" : undefined}>
 
             {launchNoticeBanner}
 
@@ -400,7 +401,7 @@ export default function DashboardClient({ projects, financials, metrics: serverM
                             aria-label="Search by client or project name"
                             value={search}
                             onChange={e => setSearch(e.target.value)}
-                            className={`w-full min-h-11 lg:min-h-0 pl-9 pr-4 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                            className={`w-full min-h-11 lg:min-h-0 pl-9 pr-4 py-2 text-sm rounded-lg ${coreFocusRing} focus:border-transparent ${
                                 isDark
                                     ? "bg-[#0d0d0d] border border-[#2a2a2a] text-white placeholder-[#a0a0a0]"
                                     : "bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-400"
@@ -413,7 +414,7 @@ export default function DashboardClient({ projects, financials, metrics: serverM
                         value={typeFilter}
                         onChange={e => setTypeFilter(e.target.value)}
                         aria-label="Filter by type of job"
-                        className={`min-h-11 lg:min-h-0 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                        className={`min-h-11 lg:min-h-0 text-sm rounded-lg px-3 py-2 ${coreFocusRing} ${
                             isDark
                                 ? "bg-[#0d0d0d] border border-[#2a2a2a] text-white"
                                 : "bg-gray-50 border border-gray-200 text-gray-700"
@@ -431,7 +432,7 @@ export default function DashboardClient({ projects, financials, metrics: serverM
                         onChange={e => setStatusFilter(e.target.value)}
                         aria-label="Filter by stage"
                         aria-describedby="pipeline-filters-help"
-                        className={`min-h-11 lg:min-h-0 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                        className={`min-h-11 lg:min-h-0 text-sm rounded-lg px-3 py-2 ${coreFocusRing} ${
                             isDark
                                 ? "bg-[#0d0d0d] border border-[#2a2a2a] text-white"
                                 : "bg-gray-50 border border-gray-200 text-gray-700"
@@ -444,39 +445,25 @@ export default function DashboardClient({ projects, financials, metrics: serverM
                     </select>
 
                     {/* View Toggle */}
-                    <div data-project-views className={`flex items-center gap-1 rounded-lg p-1 ${isDark ? "bg-[#0d0d0d]" : "bg-gray-100"}`} role="group" aria-label="Pipeline view">
+                    <div data-project-views className={ui.viewBar} role="group" aria-label="Pipeline view">
                         <button
                             type="button"
                             onClick={() => setView("list")}
                             aria-pressed={view === "list"}
-                            className={`inline-flex items-center gap-1.5 min-h-11 lg:min-h-0 px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                                view === "list"
-                                    ? isDark
-                                        ? "bg-[#2a2a2a] text-white shadow-sm"
-                                        : "bg-white text-gray-900 shadow-sm"
-                                    : isDark
-                                        ? "text-[#a0a0a0] hover:text-white"
-                                        : "text-gray-600 hover:text-gray-900"
-                            }`}
+                            data-selected={view === "list" ? "true" : "false"}
+                            className={`${ui.viewButton} lg:min-h-0`}
                         >
-                            <List className="w-3.5 h-3.5" />
+                            <List className="w-3.5 h-3.5" aria-hidden />
                             List
                         </button>
                         <button
                             type="button"
                             onClick={() => setView("board")}
                             aria-pressed={view === "board"}
-                            className={`inline-flex items-center gap-1.5 min-h-11 lg:min-h-0 px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                                view === "board"
-                                    ? isDark
-                                        ? "bg-[#2a2a2a] text-white shadow-sm"
-                                        : "bg-white text-gray-900 shadow-sm"
-                                    : isDark
-                                        ? "text-[#a0a0a0] hover:text-white"
-                                        : "text-gray-600 hover:text-gray-900"
-                            }`}
+                            data-selected={view === "board" ? "true" : "false"}
+                            className={`${ui.viewButton} lg:min-h-0`}
                         >
-                            <LayoutGrid className="w-3.5 h-3.5" />
+                            <LayoutGrid className="w-3.5 h-3.5" aria-hidden />
                             Board
                         </button>
                     </div>

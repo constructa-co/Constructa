@@ -142,6 +142,90 @@ describe("computeContractSum — explicit prelims lines", () => {
     });
 });
 
+describe("computeContractSum — zero and negative lines", () => {
+    const flat = {
+        prelims_pct: 10,
+        overhead_pct: 0,
+        risk_pct: 0,
+        profit_pct: 0,
+        discount_pct: 0,
+    };
+
+    it("zero-total Preliminaries line does not suppress percentage prelims", () => {
+        const result = computeContractSum(flat, [
+            { trade_section: "Groundworks", line_total: 1000 },
+            { trade_section: "Preliminaries", line_total: 0 },
+        ]);
+        expect(result.prelimsTotal).toBe(100);
+        expect(result.contractSum).toBe(1100);
+    });
+
+    it("null/blank Preliminaries totals also fall back to percentage", () => {
+        const result = computeContractSum(flat, [
+            { trade_section: "Groundworks", line_total: 1000 },
+            { trade_section: "Preliminaries", line_total: null },
+            { trade_section: "Preliminaries", line_total: "" },
+        ]);
+        expect(result.prelimsTotal).toBe(100);
+    });
+
+    it("zero Preliminaries line alongside a priced one still uses explicit total", () => {
+        const result = computeContractSum(flat, [
+            { trade_section: "Groundworks", line_total: 1000 },
+            { trade_section: "Preliminaries", line_total: 0 },
+            { trade_section: "Preliminaries", line_total: 250 },
+        ]);
+        expect(result.prelimsTotal).toBe(250);
+    });
+
+    it("negative direct lines reduce direct cost symmetrically", () => {
+        const result = computeContractSum(flat, [
+            { trade_section: "Groundworks", line_total: 1000 },
+            { trade_section: "Groundworks", line_total: -200 },
+        ]);
+        expect(result.directCost).toBe(800);
+        expect(result.prelimsTotal).toBe(80);
+        expect(result.contractSum).toBe(880);
+    });
+
+    it("negative Preliminaries line is treated as an explicit credit", () => {
+        const result = computeContractSum(flat, [
+            { trade_section: "Groundworks", line_total: 1000 },
+            { trade_section: "Preliminaries", line_total: 300 },
+            { trade_section: "Preliminaries", line_total: -50 },
+        ]);
+        expect(result.prelimsTotal).toBe(250);
+        expect(result.contractSum).toBe(1250);
+    });
+
+    it("a lone negative Preliminaries line overrides the percentage", () => {
+        const result = computeContractSum(flat, [
+            { trade_section: "Groundworks", line_total: 1000 },
+            { trade_section: "Preliminaries", line_total: -50 },
+        ]);
+        expect(result.prelimsTotal).toBe(-50);
+        expect(result.contractSum).toBe(950);
+    });
+
+    it("all-negative direct lines are not replaced by legacy total_cost", () => {
+        const result = computeContractSum(
+            { ...flat, prelims_pct: 0, total_cost: 5000 },
+            [{ trade_section: "Groundworks", line_total: -200 }],
+        );
+        expect(result.directCost).toBe(-200);
+        expect(result.contractSum).toBe(-200);
+    });
+
+    it("only-zero direct lines still fall back to legacy total_cost", () => {
+        const result = computeContractSum(
+            { ...flat, total_cost: 1200 },
+            [{ trade_section: "Groundworks", line_total: 0 }],
+        );
+        expect(result.prelimsTotal).toBe(120);
+        expect(result.contractSum).toBe(1320);
+    });
+});
+
 describe("computeContractSum — legacy total_cost fallback", () => {
     it("falls back to total_cost when no line rows present", () => {
         const result = computeContractSum(
@@ -223,6 +307,19 @@ describe("computeBudgetCost", () => {
             [{ trade_section: "A", line_total: 1000 }],
         );
         expect(cost).toBe(1000);
+    });
+
+    it("counts prime-cost and provisional sums as budget cost, not margin (CON-016)", () => {
+        const cost = computeBudgetCost(
+            { prelims_pct: 10, overhead_pct: 10, risk_pct: 5, profit_pct: 15 },
+            [
+                { trade_section: "Kitchen", line_total: 10000 },
+                { trade_section: "Kitchen", line_total: 7500, line_type: "pc_sum" },
+            ],
+        );
+        // Construction cost 11000, plus the £7,500 the contractor will spend.
+        // Excluding it would report the allowance as pure margin on the P&L.
+        expect(cost).toBe(18500);
     });
 });
 
@@ -409,5 +506,113 @@ describe("pctProgress", () => {
     it("computes normal case", () => {
         expect(pctProgress(250, 1000)).toBe(25);
         expect(pctProgress(699, 1320)).toBeCloseTo(52.95, 2);
+    });
+});
+
+describe("preliminaries-only estimates", () => {
+    it.each([400, -50])("counts the signed preliminaries once when stored total is %s", lineTotal => {
+        const result = computeContractSum(
+            { total_cost: lineTotal, prelims_pct: 10 },
+            [{ trade_section: "Preliminaries", line_total: lineTotal }],
+        );
+        expect(result.directCost).toBe(0);
+        expect(result.prelimsTotal).toBe(lineTotal);
+        expect(result.contractSum).toBe(lineTotal);
+    });
+});
+
+describe("computeContractSum — prime-cost and provisional sums (CON-016)", () => {
+    const adjusted = { prelims_pct: 0, overhead_pct: 10, risk_pct: 0, profit_pct: 15, discount_pct: 0 };
+
+    it("carries a PC sum at face value, outside the mark-up base", () => {
+        const result = computeContractSum(adjusted, [
+            { trade_section: "Kitchen", line_total: 10000, line_type: "material" },
+            { trade_section: "Kitchen", line_total: 7500, line_type: "pc_sum" },
+        ]);
+        expect(result.directCost).toBe(10000);
+        expect(result.faceValueTotal).toBe(7500);
+        // 10000 × 1.10 × 1.15 = 12650; the £7,500 PC sum is untouched.
+        expect(result.contractSum).toBe(20150);
+    });
+
+    it("carries a provisional sum at face value and excludes it from prelims percentage", () => {
+        const result = computeContractSum(
+            { ...adjusted, prelims_pct: 10 },
+            [
+                { trade_section: "Drainage", line_total: 10000 },
+                { trade_section: "Drainage", line_total: 850, line_type: "provisional_sum" },
+            ],
+        );
+        // Prelims 10% of the 10000 measured base; 850 added at face value.
+        expect(result.prelimsTotal).toBe(1000);
+        expect(roundMoney(result.contractSum)).toBe(roundMoney(11000 * 1.265 + 850));
+        expect(result.contractSum).toBe(14765);
+    });
+
+    it("applies no discount to face-value sums", () => {
+        const result = computeContractSum(
+            { ...adjusted, discount_pct: 10 },
+            [
+                { trade_section: "General", line_total: 10000 },
+                { trade_section: "General", line_total: 7500, line_type: "pc_sum" },
+            ],
+        );
+        // 10000 × 1.10 × 1.15 × 0.90 = 11385; PC sum unaffected by the 10% discount.
+        expect(roundMoney(result.contractSum)).toBe(18885);
+    });
+
+    it("PC-sum-only estimates do not fall back to the legacy stored total", () => {
+        const result = computeContractSum(
+            { prelims_pct: 10, overhead_pct: 10, risk_pct: 0, profit_pct: 15, discount_pct: 0, total_cost: 99999 },
+            [{ trade_section: "Kitchen", line_total: 7500, line_type: "pc_sum" }],
+        );
+        expect(result.directCost).toBe(0);
+        expect(result.prelimsTotal).toBe(0);
+        expect(result.contractSum).toBe(7500);
+    });
+
+    it("a negative PC sum is a credit at face value", () => {
+        const result = computeContractSum(
+            { prelims_pct: 0, overhead_pct: 0, risk_pct: 0, profit_pct: 0, discount_pct: 0 },
+            [
+                { trade_section: "General", line_total: 10000 },
+                { trade_section: "General", line_total: -500, line_type: "pc_sum" },
+            ],
+        );
+        expect(result.contractSum).toBe(9500);
+    });
+
+    it("a PC sum filed under Preliminaries counts once, at face value", () => {
+        const result = computeContractSum(
+            { prelims_pct: 10, overhead_pct: 0, risk_pct: 0, profit_pct: 0, discount_pct: 0 },
+            [
+                { trade_section: "General", line_total: 10000 },
+                { trade_section: "Preliminaries", line_total: 500, line_type: "pc_sum" },
+            ],
+        );
+        // Not an explicit prelims line: the 10% allowance still applies to the base.
+        expect(result.prelimsTotal).toBe(1000);
+        expect(result.contractSum).toBe(11000 + 500);
+    });
+
+    it("unknown stored line types keep the fully marked-up legacy behaviour", () => {
+        const typed = computeContractSum(adjusted, [
+            { trade_section: "Kitchen", line_total: 7500, line_type: "PC Sum" },
+        ]);
+        const freeText = computeContractSum(adjusted, [
+            { trade_section: "Kitchen", line_total: 7500 },
+        ]);
+        // Only the exact typed values are face value; anything else is marked up.
+        expect(typed.faceValueTotal).toBe(0);
+        expect(roundMoney(typed.contractSum)).toBe(roundMoney(7500 * 1.265));
+        expect(freeText.faceValueTotal).toBe(0);
+    });
+
+    it("coerces a string line_total and string line_type from Supabase", () => {
+        const result = computeContractSum(adjusted, [
+            { trade_section: "Kitchen", line_total: "7500", line_type: "pc_sum" },
+        ]);
+        expect(result.faceValueTotal).toBe(7500);
+        expect(result.contractSum).toBe(7500);
     });
 });

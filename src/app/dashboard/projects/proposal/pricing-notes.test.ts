@@ -36,7 +36,7 @@ describe("pricing exclusions and clarifications only", () => {
         const document = buildProposalDocument(snapshot);
         const scope = document.sections.find(section => section.id === "scope")!;
         expect(scope.blocks).toContainEqual({ type: "bullets", items: ["Client supplies appliances.", "No decorating."] });
-        expect(scope.blocks).toContainEqual({ type: "bullets", items: ["Daytime access only."] });
+        expect(scope.blocks).toContainEqual({ type: "numberedList", items: ["Daytime access only."] });
     });
     it("allows deliberate clearing when no legacy fallback would reappear", async () => {
         const current = { ...source, exclusions_text: "Previously not included" }; Object.assign(db.tables.projects[0], current);

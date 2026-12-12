@@ -1,7 +1,27 @@
 "use client";
 
-import { useState, useTransition, useMemo, useEffect, useRef, useCallback } from "react";
-import { updatePhasesAction, getEstimatePhasesAction, saveProgrammePhasesAction } from "./actions";
+import { useState, useTransition, useMemo, useEffect, useRef, useId } from "react";
+import { MAX_WORKING_DAYS, startDateInPastWarning } from "@/lib/simple-programme";
+import {
+    autosaveProgrammePlannerDraftAction,
+    clearProgrammePlannerDraftAction,
+    getEstimatePhasesAction,
+    saveProgrammePhasesAction,
+    updatePhasesAction,
+} from "./actions";
+import {
+    clearLocalPlannerDraft,
+    mergeTrackingOntoPublishedPlanning,
+    overlayPublishedTrackingOnDraftPhases,
+    parseProgrammePlannerDraft,
+    phasesWithoutTrackingFields,
+    programmePlanningChanged,
+    programmeTrackingAssociationError,
+    programmeTrackingFieldsChanged,
+    PROGRAMME_PLANNER_DRAFT_UNAVAILABLE,
+    readLocalPlannerDraft,
+    writeLocalPlannerDraft,
+} from "@/lib/programme-planner-draft";
 import ProgrammeAiUpdate from "./programme-ai-update";
 import { toast } from "sonner";
 import { createLatestWriteQueue } from "@/lib/latest-write-queue";
@@ -11,13 +31,21 @@ import {
     plannerDisplayPlan,
     plannerPhaseSpan,
     plannerPhasesOnOpen,
+    plannerReviewStageIndexes,
     savedPlannerPhases,
     sequenceSuggestedPhases,
     sequencePlannerPhases,
     type PlannerPhase,
 } from "@/lib/planner-phases";
-import { addJobWorkingDays, jobCalendarOffset, nextJobWorkingDayAfter, resolveJobWorkingPattern } from "@/lib/job-working-pattern";
+import { addJobWorkingDays, jobCalendarOffset, jobProductiveMinutesPerDay, nextJobWorkingDayAfter, resolveJobWorkingPattern, resolveProgrammeCalendar } from "@/lib/job-working-pattern";
+import { resolveUkBankHolidayDivision } from "@/lib/uk-bank-holidays";
 import { programmeBasisNote } from "@/lib/relative-programme";
+import {
+    PROGRAMME_CIRCULAR_DEPENDENCY_ERROR,
+    reconcileDependenciesAfterMove,
+    wouldCreateCircularDependency,
+} from "@/lib/programme-phase-dependencies";
+import { formatWorkingDuration } from "@/lib/programme-plan";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 // Working days for lengths, calendar days from the project start for offsets.
@@ -30,8 +58,12 @@ type ProgrammeWrite = {
     context: string;
     workingPattern?: unknown;
 };
+// `warning` marks a committed write whose page refresh failed; it is not a failure.
+type ProgrammeWriteResult = { success: true; warning?: string } | { success: false; error: string };
 type ProgrammeSaveStatus = {
     state: "idle" | "saving" | "saved" | "error" | "uncertain";
+    savedAt?: string;
+    warning?: string;
     kind: ProgrammeWrite["kind"];
     operation: symbol | null;
     context: string;
@@ -57,29 +89,39 @@ interface Estimate {
 interface Props {
     project: {
         id: string;
+        user_id?: string;
         name: string;
         start_date?: string;
+        region?: string | null;
         timeline_phases?: Phase[];
         programme_phases?: Phase[];
+        programme_planner_draft?: unknown;
         programme_working_pattern?: unknown;
     };
     estimate: Estimate | null;
     projectId: string;
+    /** Authenticated viewer id — scopes browser draft fallback per signed-in account. */
+    plannerDraftViewerScope: string;
 }
 
 // ─── Constants ──────────────────────────────────────────────────────────────
-const PHASE_COLORS = [
-    { key: "blue",    bg: "bg-blue-500" },
-    { key: "emerald", bg: "bg-emerald-500" },
-    { key: "orange",  bg: "bg-orange-500" },
-    { key: "purple",  bg: "bg-purple-500" },
-    { key: "red",     bg: "bg-red-500" },
-    { key: "teal",    bg: "bg-teal-500" },
-    { key: "indigo",  bg: "bg-indigo-500" },
-    { key: "pink",    bg: "bg-pink-500" },
-    { key: "yellow",  bg: "bg-yellow-500" },
-    { key: "cyan",    bg: "bg-cyan-500" },
-];
+// Colour says something about a stage, not which row it sits on. Tones reuse
+// facts the planner already shows (saved % complete, the "Check days" flag) and
+// add no new status rule; the final-week star marker is separate (not CPM). The hex values are
+// the programme sage tokens (--overview-bar dark/light, --overview-bar-ink in
+// programme.module.css), written as literal classes so Tailwind generates them.
+type ActivityTone = "planned" | "complete" | "check";
+const ACTIVITY_TONES: Record<ActivityTone, { label: string; dot: string; bar: string; tick: string; grip: string; progress: string }> = {
+    planned:  { label: "Planned",       dot: "bg-[#83b89a]", bar: "bg-[#83b89a] text-[#10291b]",                                          tick: "border-[#10291b]/70", grip: "bg-[#10291b]/50", progress: "bg-[#10291b]/45" },
+    complete: { label: "Complete",      dot: "bg-[#315c49]", bar: "bg-[#315c49] border border-[#83b89a]/40 text-white",                   tick: "border-white/80",     grip: "bg-white/50",     progress: "bg-white/40" },
+    check:    { label: "Days to check", dot: "bg-amber-400", bar: "bg-amber-500/20 border border-dashed border-amber-400 text-amber-100", tick: "border-amber-200/80", grip: "bg-amber-200/60", progress: "bg-amber-200/60" },
+};
+const TONE_ORDER: ActivityTone[] = ["planned", "complete", "check"];
+
+function activityTone(phase: Phase, needsCheck: boolean): ActivityTone {
+    if (needsCheck) return "check";
+    return (phase.pct_complete ?? 0) >= 100 ? "complete" : "planned";
+}
 
 const ROW_H  = 52;
 const BAR_H  = 30;
@@ -134,12 +176,16 @@ interface DragState {
 }
 
 // ─── Main Component ──────────────────────────────────────────────────────────
-export default function ClientSchedulePage({ project, estimate, projectId }: Props) {
+export default function ClientSchedulePage({ project, estimate, projectId, plannerDraftViewerScope }: Props) {
     const workingPattern = resolveJobWorkingPattern(project.programme_working_pattern);
+    const bankHolidayDivision = resolveUkBankHolidayDivision(project.region);
+    const programmeCalendar = resolveProgrammeCalendar(project.programme_working_pattern, bankHolidayDivision);
     const usesSavedCalendar = project.programme_working_pattern != null;
     const daysPerWeek = workingPattern?.weekdays.length ?? 5;
     const expectedWorkingPattern = project.programme_working_pattern == null ? undefined : workingPattern;
+    const plannerDraftStorageScope = plannerDraftViewerScope;
     const [isPending, startTransition] = useTransition();
+    const programmeStartDateInputId = useId();
     const [isDragging, setIsDragging] = useState(false);
     const [showLiveTracking, setShowLiveTracking] = useState(false);
 
@@ -161,16 +207,103 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
             return result;
         };
     });
-    const [persistPhases] = useState(() => createLatestWriteQueue(
-        (input: ProgrammeWrite) => serializeProgrammeWrite(async () => ({
-            input,
-            result: await updatePhasesAction(project.id, input.phases, input.startDate, ...(input.workingPattern === undefined ? [] : [input.workingPattern])),
-        })),
+    const proposalPhasesRef = useRef<Phase[]>([]);
+    const proposalStartRef = useRef<string>("");
+    const [persistProgrammeWrite] = useState(() => createLatestWriteQueue(
+        (input: ProgrammeWrite) => serializeProgrammeWrite(async (): Promise<{ input: ProgrammeWrite; result: ProgrammeWriteResult }> => {
+            if (input.kind === "manual") {
+                const associationError = programmeTrackingAssociationError(
+                    proposalPhasesRef.current, input.phases,
+                );
+                if (associationError) {
+                    return { input, result: { success: false, error: associationError } };
+                }
+                const saved = await saveProgrammePhasesAction(
+                    project.id,
+                    input.phases,
+                    input.workingPattern,
+                    input.startDate,
+                );
+                clearLocalPlannerDraft(project.id, plannerDraftStorageScope);
+                proposalPhasesRef.current = input.phases;
+                proposalStartRef.current = input.startDate;
+                return { input, result: { success: true as const, ...(saved?.warning ? { warning: saved.warning } : {}) } };
+            }
+            const published = proposalPhasesRef.current;
+            const publishedStart = proposalStartRef.current;
+            const publishedStartForWrite = publishedStart || undefined;
+            const planningDelta = programmePlanningChanged(
+                published, input.phases, publishedStart, input.startDate,
+            );
+            const trackingDelta = programmeTrackingFieldsChanged(
+                published, input.phases, publishedStart, input.startDate,
+            );
+            const draftPlanning = phasesWithoutTrackingFields(input.phases);
+
+            async function savePlannerDraft() {
+                const draftResult = await autosaveProgrammePlannerDraftAction(
+                    project.id, draftPlanning as Phase[], input.startDate,
+                    ...(input.workingPattern === undefined ? [] : [input.workingPattern]),
+                );
+                if (!draftResult.success && draftResult.error === PROGRAMME_PLANNER_DRAFT_UNAVAILABLE) {
+                    const stored = writeLocalPlannerDraft(
+                        project.id, draftPlanning, input.startDate, plannerDraftStorageScope,
+                    );
+                    return stored
+                        ? { success: true as const }
+                        : { success: false as const, error: "Planner draft could not be stored in this browser session." };
+                }
+                return draftResult;
+            }
+
+            if (trackingDelta) {
+                const associationError = programmeTrackingAssociationError(published, input.phases);
+                if (associationError) {
+                    if (planningDelta) {
+                        const draftResult = await savePlannerDraft();
+                        if (!draftResult.success) {
+                            return { input, result: draftResult };
+                        }
+                        return { input, result: { success: false, error: associationError } };
+                    }
+                    return { input, result: { success: false, error: associationError } };
+                }
+                const phasesForPublished = mergeTrackingOntoPublishedPlanning(
+                    published, input.phases,
+                ) as Phase[];
+                const trackResult = await updatePhasesAction(
+                    project.id, phasesForPublished, publishedStartForWrite,
+                    ...(input.workingPattern === undefined ? [] : [input.workingPattern]),
+                );
+                if (!trackResult.success) return { input, result: trackResult };
+                proposalPhasesRef.current = phasesForPublished;
+
+                if (planningDelta) {
+                    return { input, result: await savePlannerDraft() };
+                }
+                clearLocalPlannerDraft(project.id, plannerDraftStorageScope);
+                const cleared = await clearProgrammePlannerDraftAction(
+                    project.id, phasesForPublished, publishedStart,
+                );
+                return { input, result: cleared.success ? trackResult : cleared };
+            }
+
+            if (!planningDelta) {
+                return { input, result: { success: true as const } };
+            }
+            return { input, result: await savePlannerDraft() };
+        }),
     ));
+
+    const storedPlannerDraft = useMemo(() => {
+        const fromServer = parseProgrammePlannerDraft(project.programme_planner_draft);
+        return fromServer ?? readLocalPlannerDraft(project.id, plannerDraftStorageScope);
+    }, [project.id, project.programme_planner_draft, plannerDraftStorageScope]);
 
     // Working days come from the saved job, never a browser-only override.
     const [programmeStart, setProgrammeStart] = useState<Date>(() => {
-        const base = project.start_date ? new Date(project.start_date + "T00:00:00") : new Date();
+        const draftStart = storedPlannerDraft?.start_date ?? project.start_date;
+        const base = draftStart ? new Date(draftStart + "T00:00:00") : new Date();
         // Retain the legacy opening convention until a job explicitly saves its calendar.
         return usesSavedCalendar ? base : addDays(axisMonday(base), base.getDay() === 1 ? 0 : 7);
     });
@@ -192,14 +325,37 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
     // column exists on projects. Kept in the fallback chain so legacy
     // selects elsewhere don't regress silently.)
     const existingPhases = savedPlannerPhases((project.programme_phases ?? project.timeline_phases) as unknown);
+    const publishedProgrammeFingerprint = useMemo(
+        () => JSON.stringify({ phases: existingPhases, start: project.start_date ?? "" }),
+        [existingPhases, project.start_date],
+    );
+    useEffect(() => {
+        proposalPhasesRef.current = savedPlannerPhases(
+            (project.programme_phases ?? project.timeline_phases) as unknown,
+        );
+        proposalStartRef.current = project.start_date ?? "";
+    }, [publishedProgrammeFingerprint, project.programme_phases, project.timeline_phases, project.start_date]);
+
+    const rawDraftPhases = storedPlannerDraft ? savedPlannerPhases(storedPlannerDraft.phases) : null;
+    const trackingOverlayError = rawDraftPhases?.length
+        ? programmeTrackingAssociationError(existingPhases, rawDraftPhases)
+        : null;
+    const draftPhases = rawDraftPhases?.length
+        ? savedPlannerPhases(trackingOverlayError
+            ? rawDraftPhases
+            : overlayPublishedTrackingOnDraftPhases(existingPhases, rawDraftPhases))
+        : null;
 
     // The saved programme opens exactly as it was saved. Stages worked out
     // from the estimate are only ever a starting point for a job that has
     // no programme, and are not saved by being shown.
     const opening = useMemo(
-        () => plannerPhasesOnOpen(existingPhases, estimate, daysPerWeek, toInputDate(programmeStart), workingPattern),
+        () => {
+            if (draftPhases?.length) return { phases: draftPhases, origin: "saved" as const };
+            return plannerPhasesOnOpen(existingPhases, estimate, daysPerWeek, toInputDate(programmeStart), workingPattern);
+        },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        []
+        [],
     );
     const [phases, setPhases] = useState<Phase[]>(opening.phases);
     const [isSuggestion, setIsSuggestion] = useState(opening.origin === "suggested");
@@ -246,7 +402,7 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
         const isCurrent = () => regenerationMounted.current && regenerationProject.current === projectId &&
             latestSaveOperation.current === input.operation && saveContextRef.current === input.context;
         try {
-            const receipt = await persistPhases(input);
+            const receipt = await persistProgrammeWrite(input);
             // Coalesced callers receive the last attempted write, not necessarily their own.
             if (!isCurrent() || receipt.input.operation !== input.operation) return;
             if (!receipt.result.success) {
@@ -254,13 +410,11 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                 toast.error(receipt.result.error);
                 return;
             }
-            setSaveStatus({ ...input, state: "saved" });
+            const savedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            const warning = receipt.result.warning;
+            setSaveStatus({ ...input, state: "saved", savedAt, warning });
             if (kind === "manual") toast.success("Programme saved to proposal");
-            setTimeout(() => {
-                if (!isCurrent()) return;
-                setSaveStatus(previous => previous.operation === input.operation && previous.state === "saved"
-                    ? { ...previous, state: "idle" } : previous);
-            }, kind === "manual" ? 2500 : 2000);
+            if (warning) toast.warning(warning);
         } catch {
             if (!isCurrent()) return;
             setSaveStatus({ ...input, state: "uncertain" });
@@ -271,10 +425,14 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
     const saveMessage = currentSaveState === "saving"
         ? (saveStatus.kind === "manual" ? "Saving programme to proposal..." : "Auto-saving changes...")
         : currentSaveState === "saved"
-            ? (saveStatus.kind === "manual" ? "Programme saved to proposal" : "Changes auto-saved")
+            ? (saveStatus.kind === "manual"
+                ? `Programme saved to proposal at ${saveStatus.savedAt}${saveStatus.warning ? `. ${saveStatus.warning}` : ""}`
+                : `Changes auto-saved at ${saveStatus.savedAt}`)
             : currentSaveState === "error" ? "Save not confirmed. Current stages remain on screen."
                 : currentSaveState === "uncertain" ? "Save uncertain: it may already have completed. Review before retrying."
                     : currentSaveState === "changed" ? "Current changes are not yet confirmed saved." : "";
+
+    const pastStartWarning = startDateInPastWarning(toInputDate(programmeStart), toInputDate(new Date()));
 
     // ── Auto-save phases whenever they change (debounced 500ms) ──────────
     // 500ms is fast enough that normal navigation won't lose changes.
@@ -314,7 +472,7 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                 autoSaveTimer.current = null;
                 const startDateStr = toInputDate(programmeStartRef.current || new Date());
                 // Fire-and-forget — best-effort save on unmount
-                persistPhases({
+                persistProgrammeWrite({
                     phases: phasesRef.current, startDate: startDateStr, kind: "auto",
                     operation: Symbol("unmount"), context: "unmount",
                     workingPattern: expectedWorkingPattern,
@@ -344,11 +502,11 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
     // ── Computed values ───────────────────────────────────────────────────
     const gridStart = axisMonday(programmeStart);
     const axisLead = jobCalendarOffset(toInputDate(gridStart), toInputDate(programmeStart)) ?? 0;
-    const phaseSpan = (phase: Phase) => (usesSavedCalendar ? plannerPhaseSpan(toInputDate(programmeStart), phase, workingPattern) : null)
+    const phaseSpan = (phase: Phase) => (usesSavedCalendar ? plannerPhaseSpan(toInputDate(programmeStart), phase, workingPattern, bankHolidayDivision) : null)
         ?? { startOffset: phase.startOffset, calendarDays: toCalendarDays(phase.manualDays ?? phase.calculatedDays, daysPerWeek) };
     const nextOffset = (phase: Phase) => {
-        const plan = plannerDisplayPlan(toInputDate(programmeStart), [phase], daysPerWeek, workingPattern);
-        const next = plan && nextJobWorkingDayAfter(plan.end_date, workingPattern);
+        const plan = plannerDisplayPlan(toInputDate(programmeStart), [phase], daysPerWeek, workingPattern, bankHolidayDivision);
+        const next = plan && nextJobWorkingDayAfter(plan.end_date, programmeCalendar ?? workingPattern);
         return next ? jobCalendarOffset(toInputDate(programmeStart), next) ?? 0
             : phase.startOffset + toCalendarDays(phase.manualDays ?? phase.calculatedDays, daysPerWeek);
     };
@@ -367,7 +525,13 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
     useEffect(() => { axisDaysRef.current = axisDays; }, [axisDays]);
 
     const totalManhours = phases.reduce((s, p) => s + p.manhours, 0);
-    const displayPlan = plannerDisplayPlan(toInputDate(programmeStart), phases, daysPerWeek, workingPattern);
+    const productiveHoursPerDay = jobProductiveMinutesPerDay(workingPattern) / 60;
+    const personDaysOfLabour =
+        totalManhours > 0 && productiveHoursPerDay > 0
+            ? Math.round(totalManhours / productiveHoursPerDay)
+            : 0;
+    const displayPlan = plannerDisplayPlan(toInputDate(programmeStart), phases, daysPerWeek, workingPattern, bankHolidayDivision);
+    const reviewStages = plannerReviewStageIndexes(phases);
     // Stage offsets are relative to the plan's first activity, not the weekly axis.
     const planAxisOffset = displayPlan
         ? jobCalendarOffset(toInputDate(gridStart), displayPlan.start_date) ?? 0
@@ -386,8 +550,8 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
     const projectEnd    = displayPlan ? new Date(displayPlan.end_date + "T00:00:00") : addDays(gridStart, totalDays);
     const totalHeight   = phases.length * ROW_H;
 
-    // Critical path: phases ending within the last calendar week
-    const criticalSet = (() => {
+    // Final-week marker heuristic (not critical-path method): any phase whose calendar end is in the last 7 days of the axis.
+    const finalWeekMarkerSet = (() => {
         const s = new Set<number>();
         phases.forEach((p, i) => {
             const span = phaseSpan(p);
@@ -396,6 +560,9 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
         });
         return s;
     })();
+
+    const toneOf = (phase: Phase, index: number) => ACTIVITY_TONES[activityTone(phase, reviewStages.includes(index))];
+    const tonesInUse = new Set(phases.map((phase, index) => activityTone(phase, reviewStages.includes(index))));
 
     // Label the whole axis with bounded calendar-week groups, always starting Monday.
     const weekHeaders = useMemo(
@@ -416,7 +583,7 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
     );
 
     // ── Drag system ───────────────────────────────────────────────────────
-    const handleBarMouseDown = useCallback((e: React.MouseEvent, idx: number, type: DragType) => {
+    const handleBarMouseDown = (e: React.MouseEvent, idx: number, type: DragType) => {
         e.preventDefault();
         e.stopPropagation();
         const track = ganttRef.current;
@@ -432,12 +599,12 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                 : (phase.manualDays ?? phase.calculatedDays),
             originalPhase: phase,
             ownDateOffset: type === "move" && usesSavedCalendar && "start_date" in phase && typeof phase.start_date === "string"
-                ? plannerPhaseSpan(toInputDate(programmeStart), phase, workingPattern)?.startOffset ?? null : null,
+                ? plannerPhaseSpan(toInputDate(programmeStart), phase, expectedWorkingPattern, bankHolidayDivision)?.startOffset ?? null : null,
             trackWidth: rect.width,
             capturedTotalDays: axisDaysRef.current,
         };
         setIsDragging(true);
-    }, [programmeStart, setIsDragging, usesSavedCalendar, workingPattern]);
+    };
 
     useEffect(() => {
         const onMouseMove = (e: MouseEvent) => {
@@ -483,10 +650,23 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
         };
 
         const onMouseUp = () => {
-            if (dragStateRef.current) {
-                dragStateRef.current = null;
-                setIsDragging(false);
-            }
+            const drag = dragStateRef.current;
+            if (!drag) return;
+            dragStateRef.current = null;
+            setIsDragging(false);
+            if (drag.type !== "move") return;
+            const currentOffset = phasesRef.current[drag.phaseIndex]?.startOffset;
+            if (currentOffset === undefined || currentOffset === drag.originalValue) return;
+            const before = phasesRef.current;
+            setPhases(() => {
+                const reconciled = reconcileDependenciesAfterMove(before, drag.phaseIndex, daysPerWeek);
+                return reconciled.map((p, i) => {
+                    if (p.startOffset === before[i].startOffset) return p;
+                    return ("start_date" in p
+                        ? { ...p, start_date: toInputDate(addDays(programmeStart, p.startOffset)) }
+                        : p);
+                });
+            });
         };
 
         document.addEventListener("mousemove", onMouseMove);
@@ -501,14 +681,28 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
     const updatePhaseName = (idx: number, name: string) =>
         setPhases((prev) => { const u = [...prev]; u[idx] = { ...u[idx], name }; return u; });
 
-    const handleManualDuration = (idx: number, val: string) => {
-        const days = val === "" ? null : parseInt(val, 10);
-        if (days !== null && (isNaN(days) || days < 1)) return;
+    const [durationError, setDurationError] = useState<{ phase: Phase; message: string } | null>(null);
+
+    const handleManualDuration = (idx: number, input: HTMLInputElement) => {
+        const days = input.validity.badInput ? NaN : input.value === "" ? null : input.valueAsNumber;
+        if (days !== null && (!Number.isInteger(days) || days < 1)) {
+            setDurationError({ phase: phases[idx], message: "Whole days ≥1" });
+            return;
+        }
+        if (days !== null && days > MAX_WORKING_DAYS) {
+            setDurationError({ phase: phases[idx], message: `Max ${MAX_WORKING_DAYS} days` });
+            return;
+        }
+        setDurationError(null);
         setPhases((prev) => { const u = [...prev]; u[idx] = { ...u[idx], manualDays: days }; return u; });
     };
 
     const handleSetDependency = (idx: number, val: string) => {
         const depIdx = val === "" ? -1 : parseInt(val, 10);
+        if (depIdx >= 0 && wouldCreateCircularDependency(phases, idx, depIdx)) {
+            toast.error(PROGRAMME_CIRCULAR_DEPENDENCY_ERROR);
+            return;
+        }
         setPhases((prev) => {
             const u = [...prev];
             u[idx] = { ...u[idx], dependsOn: depIdx >= 0 ? [depIdx] : [] };
@@ -593,11 +787,13 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                 if (!isCurrent()) return;
                 if (serverPhases.length > 0) {
                     const resequenced = sequenceSuggestedPhases(serverPhases, daysPerWeek, toInputDate(programmeStart), workingPattern);
+                    let refreshWarning: string | undefined;
                     const saved = await serializeProgrammeWrite(async () => {
                         if (!isCurrent()) return false;
                         attemptedSave = true;
                         // This existing action resolves only after its guarded write; refusals throw.
-                        await saveProgrammePhasesAction(projectId, resequenced, expectedWorkingPattern, toInputDate(programmeStart));
+                        const outcome = await saveProgrammePhasesAction(projectId, resequenced, expectedWorkingPattern, toInputDate(programmeStart));
+                        refreshWarning = outcome?.warning;
                         return true;
                     });
                     if (!saved) return;
@@ -615,6 +811,7 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                     setPhases(previous => previous === phases ? resequenced : previous);
                     setIsSuggestion(false);
                     toast.success("Programme regenerated from estimate and saved");
+                    if (refreshWarning) toast.warning(refreshWarning);
                 } else {
                     const regenerated = estimateSuggestedPhases(estimate, daysPerWeek, toInputDate(programmeStart), workingPattern);
                     if (regenerated.length > 0) {
@@ -677,7 +874,7 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                         Regenerate from estimate
                     </button>
                     <button type="button" onClick={handleSave} disabled={isPending} aria-label="Save programme to proposal"
-                        title="Save this programme to the proposal. Edited stages also use the existing automatic save."
+                        title="Copy this programme into the proposal. Edits are auto-saved as a draft until you press this."
                         className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#a5e8b8] text-[#10291b] disabled:opacity-50 transition-colors">
                         Save to Proposal
                     </button>
@@ -685,21 +882,30 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
             </div>
 
             {regenerationNotice && <p role="status" className="text-sm text-amber-400">{regenerationNotice}</p>}
+            {trackingOverlayError && (
+                <p role="status" className="text-sm text-amber-400">{trackingOverlayError}</p>
+            )}
 
             {/* ── Programme settings (start date + working week) ── */}
             <div className="flex items-center gap-4 flex-wrap bg-slate-800/40 border border-slate-700/50 rounded-xl px-4 py-3">
                 {/* Start date */}
                 <div className="flex items-center gap-2.5">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Start date</span>
+                    <label
+                        htmlFor={programmeStartDateInputId}
+                        className="text-xs font-semibold uppercase tracking-wider text-slate-400"
+                    >
+                        Start date
+                    </label>
                     <div className="relative">
                         <input
+                            id={programmeStartDateInputId}
                             type="date"
                             className="h-8 pl-3 pr-2 text-xs border border-slate-700 rounded-lg bg-slate-900/60 text-slate-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer"
                             value={toInputDate(programmeStart)}
                             onChange={(e) => handleStartDateChange(e.target.value)}
                         />
                     </div>
-                    <span className="text-[10px] text-slate-600">
+                    <span className="text-[10px] text-slate-400">
                         {fmtDate(programmeStart)}
                     </span>
                 </div>
@@ -708,7 +914,7 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
 
                 {/* Working week */}
                 <div className="flex items-center gap-2.5">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Working week</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Working week</span>
                     <span className="text-xs text-slate-300" data-planner-saved-working-days>
                         {workingPattern?.weekdays.map(day => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][day]).join(", ")}
                     </span>
@@ -716,6 +922,7 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                 </div>
             </div>
 
+            {pastStartWarning && <p role="note" className="text-xs text-amber-300" data-planner-past-start>{pastStartWarning}</p>}
             {displayPlan && <p className="text-xs text-slate-400" data-planner-calendar-basis>{programmeBasisNote(displayPlan)}</p>}
             {/* ── Summary strip ── */}
             {phases.length > 0 && (
@@ -727,13 +934,17 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                         {
                             label: "Manhours",
                             value: totalManhours > 0 ? `${Math.round(totalManhours)}h` : "—",
-                            sub: totalManhours > 0 ? `${Math.round(totalManhours / 8)} working days` : "No manhours",
+                            sub: totalManhours > 0 ? `${personDaysOfLabour} person-days of labour` : "No manhours",
+                            subTitle:
+                                totalManhours > 0
+                                    ? "Total manhours divided by this job's productive hours per day — one person's effort, not how long the programme runs with your crew."
+                                    : undefined,
                         },
-                    ].map(({ label, value, sub }) => (
+                    ].map(({ label, value, sub, subTitle }) => (
                         <div key={label} className="bg-slate-800/50 border border-slate-700/50 rounded-xl px-4 py-3">
-                            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">{label}</p>
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">{label}</p>
                             <p className="text-base font-bold text-white">{value}</p>
-                            <p className="text-[10px] text-slate-500 mt-0.5">{sub}</p>
+                            <p className="text-[10px] text-slate-400 mt-0.5" title={subTitle}>{sub}</p>
                         </div>
                     ))}
                 </div>
@@ -741,12 +952,22 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
 
             {/* ── Drag hint ── */}
             {phases.length > 0 && (
-                <div className="flex items-center gap-4 text-[11px] text-slate-500 flex-wrap">
+                <div className="hidden lg:flex items-center gap-4 text-xs text-slate-400 flex-wrap">
                     <span>Drag bar to move · Drag right edge to resize · Snaps to week</span>
                     {weekHeaders[0].weeks > 1 && (
                         <span>Grid columns group up to {weekHeaders[0].weeks} calendar weeks; the last column may be shorter. Weekly move and resize snapping is unchanged.</span>
                     )}
-                    {criticalSet.size > 0 && <span className="text-yellow-500/80">★ Critical path</span>}
+                    {tonesInUse.size > 1 && (
+                        <span data-planner-legend className="flex items-center gap-3">
+                            {TONE_ORDER.filter(tone => tonesInUse.has(tone)).map(tone => (
+                                <span key={tone} className="flex items-center gap-1.5">
+                                    <span className={`h-2 w-2 rounded-full ${ACTIVITY_TONES[tone].dot}`} />
+                                    {ACTIVITY_TONES[tone].label}
+                                </span>
+                            ))}
+                        </span>
+                    )}
+                    {finalWeekMarkerSet.size > 0 && <span className="text-yellow-500/80">★ Finishing in the final week</span>}
                     {phases.some((p) => (p.dependsOn || []).length > 0) && (
                         <span className="text-amber-500/70">⟶ Dependencies shown</span>
                     )}
@@ -761,6 +982,16 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                 </p>
             )}
 
+            {/* ── Stages with no length: the dated plan leaves them out until they are checked ── */}
+            {reviewStages.length > 0 && (
+                <p role="alert" data-planner-review-notice className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+                    {reviewStages.length === 1 ? "1 stage has" : `${reviewStages.length} stages have`} no working days
+                    ({reviewStages.map(index => phases[index].name || `Stage ${index + 1}`).join(", ")}). The estimate
+                    gave no labour quantity to work from. Set the days, or remove the stage, before the dated programme
+                    can include {reviewStages.length === 1 ? "it" : "them"}.
+                </p>
+            )}
+
             {/* ── Empty state ── */}
             {phases.length === 0 && (
                 <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl px-5 py-16 text-center">
@@ -771,7 +1002,7 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                             </svg>
                         </div>
                         <p className="text-sm font-medium text-slate-300">No programme phases yet</p>
-                        <p className="text-xs text-slate-500 max-w-xs">
+                        <p className="text-xs text-slate-400 max-w-xs">
                             {estimate
                                 ? "Add labour components with manhours to estimate lines, then click Regenerate."
                                 : "Set an estimate as active to auto-generate the programme."}
@@ -784,31 +1015,48 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                 </div>
             )}
 
+            {phases.length > 0 && displayPlan && (
+                <PlannerPhonePhaseList
+                    phases={phases}
+                    displayPlan={displayPlan}
+                    reviewStages={reviewStages}
+                    finalWeekMarkerSet={finalWeekMarkerSet}
+                    toneOf={toneOf}
+                />
+            )}
+
             {/* ── Gantt ── */}
             {phases.length > 0 && (
-                <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl overflow-x-auto">
-
+                // Desktop (lg+): a long programme scrolls inside the card under a fixed header, and the
+                // stage columns stay in view while the timeline scrolls sideways. Below lg, stages edit
+                // here without the chart; dates sit in the phone phase list from the same displayPlan.
+                <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl lg:overflow-x-auto lg:max-h-[75vh]">
+                    <div data-planner-editing-table-scroll className="overflow-x-auto lg:overflow-x-visible">
                     {/* Column headers */}
-                    <div className="flex min-w-[900px] border-b border-slate-700/50 bg-slate-900/40">
-                        <div className="w-[216px] shrink-0 border-r border-slate-700/50 px-3 py-2.5">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Phase / Trade</span>
+                    <div className="flex min-w-[444px] lg:min-w-[900px] border-b border-slate-700/50 bg-slate-900/40 lg:sticky lg:top-0 lg:z-40 lg:bg-slate-900">
+                        <div className="flex shrink-0 w-full lg:w-auto lg:sticky lg:left-0 lg:z-10 lg:bg-slate-900">
+                            <div className="w-[216px] lg:w-[264px] shrink-0 border-r border-slate-700/50 px-3 py-2.5">
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Phase / Trade</span>
+                            </div>
+                            <div className="w-14 shrink-0 border-r border-slate-700/50 text-center py-2 leading-tight">
+                                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">Calc</span>
+                                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">days</span>
+                            </div>
+                            <div className="w-16 shrink-0 border-r border-slate-700/50 text-center py-2 leading-tight">
+                                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">Working</span>
+                                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">days</span>
+                            </div>
+                            <div className="w-[108px] shrink-0 border-r border-slate-700/50 text-center py-2.5">
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Starts After</span>
+                            </div>
                         </div>
-                        <div className="w-14 shrink-0 border-r border-slate-700/50 text-center py-2.5">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Calc</span>
-                        </div>
-                        <div className="w-16 shrink-0 border-r border-slate-700/50 text-center py-2.5">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Days</span>
-                        </div>
-                        <div className="w-[108px] shrink-0 border-r border-slate-700/50 text-center py-2.5">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Starts After</span>
-                        </div>
-                        <div className="flex-1 flex">
+                        <div className="hidden lg:flex flex-1">
                             {weekHeaders.map(wk => (
                                 <div key={wk.weekIndex} data-planner-week-start={wk.weekIndex + 1} data-planner-week-span={wk.weeks}
                                     title={wk.range} aria-label={wk.range}
                                     className="shrink-0 min-w-0 text-center py-1.5 border-r border-slate-700/20 last:border-0" style={{ width: `${wk.weeks / totalWeeks * 100}%` }}>
-                                    <div className="text-[9px] font-bold text-slate-500 leading-tight truncate">{wk.label}</div>
-                                    <div className="text-[8px] text-slate-600 leading-tight truncate hidden md:block">{wk.date}</div>
+                                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-200 leading-tight truncate">{wk.label}</div>
+                                    <div className="text-[11px] text-slate-300 leading-tight truncate hidden md:block">{wk.date}</div>
                                     {wk.weeks === 1 && <div className="grid grid-cols-7 mt-1" aria-label="Calendar days Monday to Sunday">
                                         {[1, 2, 3, 4, 5, 6, 0].map(day => <span key={day} data-planner-calendar-day={day}
                                             data-working-day={workingPattern?.weekdays.includes(day) ? "true" : "false"}
@@ -821,59 +1069,81 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                     </div>
 
                     {/* Body */}
-                    <div className="flex min-w-[900px]">
+                    <div className="flex min-w-[444px] lg:min-w-[900px]">
 
                         {/* Left panel */}
-                        <div className="shrink-0 border-r border-slate-700/50">
+                        <div className="shrink-0 w-full lg:w-auto border-slate-700/50 lg:border-r lg:sticky lg:left-0 lg:z-30 lg:bg-slate-900">
                             {phases.map((phase, idx) => {
                                 const workingDur = phase.manualDays ?? phase.calculatedDays;
+                                const calculatedDays = phase.manhours > 0 ? phase.calculatedDays : null;
+                                const showDurationWarning = workingDur > 120;
                                 const calDur     = toCalendarDays(workingDur, daysPerWeek);
                                 const displayStage = displayPlan?.stages[idx];
                                 const phaseStart = displayStage ? new Date(displayStage.start_date + "T00:00:00") : addDays(programmeStart, phase.startOffset);
                                 const phaseEnd   = displayStage ? new Date(displayStage.end_date + "T00:00:00") : addDays(programmeStart, phase.startOffset + calDur);
-                                const isCritical = criticalSet.has(idx);
-                                const colorDef   = PHASE_COLORS[idx % PHASE_COLORS.length];
+                                const isFinalWeek = finalWeekMarkerSet.has(idx);
+                                const tone       = toneOf(phase, idx);
                                 const predIdx    = phase.dependsOn?.[0];
 
                                 return (
                                     <div key={idx} className="flex border-b border-slate-700/30 last:border-0 hover:bg-slate-700/10 transition-colors" style={{ height: ROW_H }}>
 
                                         {/* Name + dates */}
-                                        <div className="w-[216px] px-3 flex flex-col justify-center border-r border-slate-700/30">
+                                        <div className="w-[216px] lg:w-[264px] px-3 flex flex-col justify-center border-r border-slate-700/30">
                                             <div className="flex items-center gap-1.5">
-                                                <div className={`w-2 h-2 rounded-full shrink-0 ${colorDef.bg}${isCritical ? " ring-1 ring-offset-1 ring-offset-slate-900 ring-yellow-400" : ""}`} />
+                                                <div className={`w-2 h-2 rounded-full shrink-0 ${tone.dot}${isFinalWeek ? " ring-1 ring-offset-1 ring-offset-slate-900 ring-yellow-400" : ""}`} />
                                                 <input
                                                     className="flex-1 min-w-0 font-medium text-sm text-slate-100 bg-transparent border-b border-transparent hover:border-slate-600 focus:border-slate-500 outline-none truncate"
                                                     value={phase.name}
                                                     onChange={(e) => updatePhaseName(idx, e.target.value)}
                                                 />
                                                 <button type="button" onClick={() => deletePhase(idx)}
-                                                    className="shrink-0 w-4 text-slate-600 hover:text-red-400 transition-colors text-lg leading-none" title="Remove phase">
+                                                    className="shrink-0 w-4 text-slate-400 hover:text-red-400 transition-colors text-lg leading-none" title="Remove phase">
                                                     ×
                                                 </button>
                                             </div>
-                                            <div className="text-[9px] text-slate-500 pl-[14px] mt-0.5 flex items-center gap-1.5">
-                                                <span>{fmtDate(phaseStart)} – {fmtDate(phaseEnd)}</span>
+                                            <div className="hidden lg:flex text-[10px] tabular-nums text-slate-300 pl-[14px] mt-0.5 items-center gap-1.5">
+                                                <time dateTime={displayStage?.start_date ?? toInputDate(phaseStart)}>{fmtDate(phaseStart)}</time>
+                                                <span aria-hidden="true">–</span>
+                                                <time dateTime={displayStage?.end_date ?? toInputDate(phaseEnd)}>{fmtDate(phaseEnd)}</time>
                                                 {phase.manhours > 0 && <span>· {Math.round(phase.manhours)}h</span>}
-                                                {isCritical && <span className="text-yellow-500">★</span>}
+                                                {isFinalWeek && <span className="text-yellow-500">★</span>}
+                                                {reviewStages.includes(idx) && <span data-planner-review-flag className="text-amber-400 font-semibold">Check days</span>}
                                             </div>
                                         </div>
 
-                                        {/* Calc days (working) */}
-                                        <div className="w-14 flex items-center justify-center border-r border-slate-700/30 text-xs text-slate-400">
-                                            {phase.calculatedDays}d
+                                        {/* Calc days (working): only a length worked out from the stage's own labour hours is a calculation */}
+                                        <div data-planner-calculated={idx} className="w-14 flex items-center justify-center border-r border-slate-700/30 text-xs text-slate-400"
+                                            title={calculatedDays === null ? "No recorded labour hours for a calculation" : undefined}>
+                                            {calculatedDays === null ? "—" : `${calculatedDays}d`}
                                         </div>
 
                                         {/* Manual override (working days) */}
-                                        <div className="w-16 flex items-center justify-center border-r border-slate-700/30">
+                                        <div className="w-16 flex flex-col items-center justify-center border-r border-slate-700/30">
                                             <input
                                                 type="number"
                                                 min={1}
+                                                max={MAX_WORKING_DAYS}
+                                                aria-invalid={durationError?.phase === phase || undefined}
+                                                aria-describedby={durationError?.phase === phase || showDurationWarning
+                                                    ? `phase-duration-feedback-${idx}` : undefined}
                                                 className="w-12 h-7 px-1 text-center text-xs border border-slate-700 rounded bg-slate-900/50 text-slate-100 focus:outline-none focus:border-emerald-500/50"
                                                 value={phase.manualDays ?? ""}
-                                                onChange={(e) => handleManualDuration(idx, e.target.value)}
-                                                placeholder="—"
+                                                onChange={(e) => handleManualDuration(idx, e.currentTarget)}
+                                                onBlur={() => setDurationError(null)}
+                                                placeholder={workingDur > 0 ? String(workingDur) : "—"}
+                                                title={calculatedDays === null && phase.manualDays == null && workingDur > 0
+                                                    ? "Duration from the saved programme" : undefined}
                                             />
+                                            {durationError?.phase === phase ? (
+                                                <span id={`phase-duration-feedback-${idx}`} role="alert" className="whitespace-nowrap text-[9px] text-red-300">
+                                                    {durationError.message}
+                                                </span>
+                                            ) : showDurationWarning && (
+                                                <span id={`phase-duration-feedback-${idx}`} className="whitespace-nowrap text-[9px] text-amber-300">
+                                                    Over 120 days
+                                                </span>
+                                            )}
                                         </div>
 
                                         {/* Starts After */}
@@ -901,7 +1171,7 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                         {/* ── Gantt track ── */}
                         <div
                             ref={ganttRef}
-                            className={`flex-1 relative overflow-hidden select-none${isDragging ? " cursor-grabbing" : ""}`}
+                            className={`hidden lg:block flex-1 relative overflow-hidden select-none${isDragging ? " cursor-grabbing" : ""}`}
                             style={{ height: totalHeight }}
                         >
                             {/* Alternating row stripes */}
@@ -959,8 +1229,8 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                                 const workingDur  = phase.manualDays ?? phase.calculatedDays;
                                 const barLeftPct  = (barSpans[idx].startOffset / axisDays) * 100;
                                 const barWidthPct = (barSpans[idx].calendarDays / axisDays) * 100;
-                                const colorDef    = PHASE_COLORS[idx % PHASE_COLORS.length];
-                                const isCritical  = criticalSet.has(idx);
+                                const tone        = toneOf(phase, idx);
+                                const isFinalWeek  = finalWeekMarkerSet.has(idx);
                                 const isActive    = isDragging && dragStateRef.current?.phaseIndex === idx;
 
                                 return (
@@ -976,24 +1246,24 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                                     >
                                         <div data-planner-duration={idx} className={[
                                             "relative h-full w-full min-w-0 rounded-md overflow-hidden",
-                                            colorDef.bg,
-                                            isCritical ? "ring-2 ring-yellow-400 ring-offset-1 ring-offset-slate-900" : "",
+                                            tone.bar,
+                                            isFinalWeek ? "ring-2 ring-yellow-400 ring-offset-1 ring-offset-slate-900" : "",
                                             isActive ? "opacity-80 shadow-xl" : "opacity-90 hover:opacity-100 shadow-sm",
                                         ].join(" ")}>
                                             {/* % complete overlay */}
                                             {(phase.pct_complete ?? 0) > 0 && (
                                                 <div
-                                                    className="absolute bottom-0 left-0 h-1.5 bg-white/40 rounded-b-md"
+                                                    className={`absolute bottom-0 left-0 h-1.5 rounded-b-md ${tone.progress}`}
                                                     style={{ width: `${phase.pct_complete}%` }}
                                                 />
                                             )}
-                                            <span className="absolute inset-0 flex items-center pl-2 pr-4 text-white text-[10px] font-semibold truncate select-none pointer-events-none">
+                                            <span className="absolute inset-0 flex items-center pl-2 pr-4 text-[10px] font-semibold truncate select-none pointer-events-none">
                                                 {(phase.pct_complete ?? 0) > 0 ? `${phase.pct_complete}%` : `${workingDur}d`}
                                             </span>
                                         </div>
                                         {/* Interaction area and start tick never stretch the duration fill. */}
                                         <div data-planner-start-marker={idx} aria-hidden="true"
-                                            className="absolute left-0 top-0 bottom-0 border-l border-white/80 pointer-events-none" />
+                                            className={`absolute left-0 top-0 bottom-0 border-l pointer-events-none ${tone.tick}`} />
                                         <div data-planner-move-target={idx}
                                             className="absolute inset-0 z-10"
                                             style={{ minWidth: 24 }}
@@ -1007,13 +1277,14 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                                                 handleBarMouseDown(e as unknown as React.MouseEvent, idx, "resize");
                                             }}
                                         >
-                                            <div className="w-px h-3 bg-white/50 rounded-full" />
-                                            <div className="w-px h-3 bg-white/50 rounded-full" />
+                                            <div className={`w-px h-3 rounded-full ${tone.grip}`} />
+                                            <div className={`w-px h-3 rounded-full ${tone.grip}`} />
                                         </div>
                                     </div>
                                 );
                             })}
                         </div>
+                    </div>
                     </div>
                 </div>
             )}
@@ -1026,8 +1297,8 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
                         + Add Phase
                     </button>
                     <div className="flex items-center gap-3">
-                        <p className="text-[11px] text-slate-500">
-                            Days = working days ({daysPerWeek}d/wk). Coloured bar = calendar span; ticks and grips are controls, not extra days. ★ = critical path.
+                        <p className="text-[11px] text-slate-400">
+                            Days = working days ({daysPerWeek}d/wk). Coloured bar = calendar span; ticks and grips are controls, not extra days. ★ = finishing in the final week.
                         </p>
                         <button
                             type="button"
@@ -1056,6 +1327,73 @@ export default function ClientSchedulePage({ project, estimate, projectId }: Pro
     );
 }
 
+// ─── Phone phase list (canonical dates from displayPlan; chart is lg+ only) ───
+function PlannerPhonePhaseList({
+    phases,
+    displayPlan,
+    reviewStages,
+    finalWeekMarkerSet,
+    toneOf,
+}: {
+    phases: Phase[];
+    displayPlan: NonNullable<ReturnType<typeof plannerDisplayPlan>>;
+    reviewStages: number[];
+    finalWeekMarkerSet: Set<number>;
+    toneOf: (phase: Phase, index: number) => (typeof ACTIVITY_TONES)[ActivityTone];
+}) {
+    // Position bars use the same saved stage dates as the text, against the whole programme span.
+    const DAY_MS = 86_400_000;
+    const stageTimes = displayPlan.stages.map(stage => ({
+        start: new Date(stage.start_date + "T00:00:00").getTime(),
+        end: new Date(stage.end_date + "T00:00:00").getTime() + DAY_MS,
+    }));
+    const spanStart = Math.min(...stageTimes.map(t => t.start));
+    const spanMs = Math.max(...stageTimes.map(t => t.end)) - spanStart;
+    return (
+        <ol
+            data-planner-phone-phase-list
+            className="lg:hidden space-y-2 rounded-xl border border-slate-700/50 bg-slate-800/50 p-3"
+            aria-label="Programme stages by date"
+        >
+            {phases.map((phase, idx) => {
+                const stage = displayPlan.stages[idx];
+                if (!stage) return null;
+                const tone = toneOf(phase, idx);
+                const start = new Date(stage.start_date + "T00:00:00");
+                const end = new Date(stage.end_date + "T00:00:00");
+                const pattern = displayPlan.basis === "job_working_days" ? displayPlan.working_pattern : undefined;
+                const time = stageTimes[idx];
+                const left = spanMs > 0 ? ((time.start - spanStart) / spanMs) * 100 : 0;
+                const width = spanMs > 0 ? Math.min(Math.max(((time.end - time.start) / spanMs) * 100, 2), 100 - left) : 100;
+                return (
+                    <li key={idx} data-planner-phone-phase={idx} className="min-w-0 rounded-lg border border-slate-700/40 bg-slate-900/60 px-3 py-2.5">
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-2 min-w-0">
+                                <span className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${tone.dot}`} aria-hidden="true" />
+                                <span className="text-sm font-semibold text-slate-100 break-words">{phase.name}</span>
+                                {finalWeekMarkerSet.has(idx) && <span className="text-yellow-500 text-xs" aria-hidden="true">★</span>}
+                                {reviewStages.includes(idx) && (
+                                    <span data-planner-review-flag className="text-amber-400 text-xs font-semibold">Check days</span>
+                                )}
+                            </div>
+                            <span className="text-xs text-slate-300 shrink-0 text-right" data-planner-phone-phase-duration>
+                                {formatWorkingDuration(stage.working_days, pattern)}
+                            </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-400 pl-4" data-planner-phone-phase-dates>
+                            {fmtDate(start)} – {fmtDate(end)}
+                            {phase.manhours > 0 && <span> · {Math.round(phase.manhours)}h</span>}
+                        </p>
+                        <div className="relative mt-2 ml-4 h-1.5 rounded-full bg-slate-700/50" aria-hidden="true" data-planner-phone-phase-span>
+                            <div className={`absolute inset-y-0 rounded-full ${tone.dot}`} style={{ left: `${left}%`, width: `${width}%` }} />
+                        </div>
+                    </li>
+                );
+            })}
+        </ol>
+    );
+}
+
 // ─── Live Tracking Panel ──────────────────────────────────────────────────────
 function LiveTrackingPanel({
     phases, displayPlan, programmeStart, daysPerWeek, projectId, project, onPhasesChange,
@@ -1074,6 +1412,7 @@ function LiveTrackingPanel({
     const overallPct = phases.length > 0
         ? Math.round(phases.reduce((s, p) => s + (p.pct_complete ?? 0), 0) / phases.length)
         : 0;
+    const reviewStages = plannerReviewStageIndexes(phases);
     const complete = phases.filter(p => (p.pct_complete ?? 0) === 100).length;
     const inProgress = phases.filter(p => (p.pct_complete ?? 0) > 0 && (p.pct_complete ?? 0) < 100).length;
     // The chart and tracking share the saved calendar and inclusive finish.
@@ -1107,29 +1446,29 @@ function LiveTrackingPanel({
         <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl overflow-hidden">
             {/* Header */}
             <div className="px-5 py-4 border-b border-slate-700/50">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                     <div>
                         <h2 className="text-sm font-semibold text-white">Live Programme Tracking</h2>
-                        <p className="text-xs text-slate-500 mt-0.5">Update % complete and actual dates — saves automatically with the Gantt</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Update % complete and actual dates — saves automatically with the Gantt</p>
                     </div>
-                    <div className="flex items-center gap-6">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
                         <div className="text-right">
-                            <p className="text-[11px] text-slate-500 uppercase tracking-wider">Overall</p>
+                            <p className="text-[11px] text-slate-400 uppercase tracking-wider">Overall</p>
                             <p className={`text-xl font-bold ${overallPct === 100 ? "text-emerald-400" : overallPct > 0 ? "text-blue-400" : "text-slate-400"}`}>{overallPct}%</p>
                         </div>
                         <div className="text-right">
-                            <p className="text-[11px] text-slate-500 uppercase tracking-wider">Complete</p>
+                            <p className="text-[11px] text-slate-400 uppercase tracking-wider">Complete</p>
                             <p className="text-xl font-bold text-emerald-400">{complete}</p>
                         </div>
                         {inProgress > 0 && (
                             <div className="text-right">
-                                <p className="text-[11px] text-slate-500 uppercase tracking-wider">In Progress</p>
+                                <p className="text-[11px] text-slate-400 uppercase tracking-wider">In Progress</p>
                                 <p className="text-xl font-bold text-blue-400">{inProgress}</p>
                             </div>
                         )}
                         {delayed > 0 && (
                             <div className="text-right">
-                                <p className="text-[11px] text-slate-500 uppercase tracking-wider">Delayed</p>
+                                <p className="text-[11px] text-slate-400 uppercase tracking-wider">Delayed</p>
                                 <p className="text-xl font-bold text-red-400">{delayed}</p>
                             </div>
                         )}
@@ -1144,12 +1483,13 @@ function LiveTrackingPanel({
                 </div>
             </div>
 
-            {/* Phase table */}
-            <table className="w-full text-sm">
+            {/* Phase table: scrolls sideways inside the card on a narrow screen */}
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-sm">
                 <thead>
                     <tr className="border-b border-slate-700/50">
                         {["Phase", "Planned Dates", "% Complete", "Actual Start", "Actual Finish", "Status"].map(h => (
-                            <th key={h} className={`px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 ${h === "% Complete" ? "text-center" : "text-left"}`}>{h}</th>
+                            <th key={h} className={`px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 ${h === "% Complete" ? "text-center" : "text-left"}`}>{h}</th>
                         ))}
                     </tr>
                 </thead>
@@ -1171,13 +1511,14 @@ function LiveTrackingPanel({
                                     ? "bg-blue-500/10 border-blue-500/20 text-blue-400"
                                     : "bg-slate-700/30 border-slate-600/30 text-slate-500";
 
-                        const colorDef = ["bg-blue-500","bg-emerald-500","bg-orange-500","bg-purple-500","bg-red-500","bg-teal-500","bg-indigo-500","bg-pink-500","bg-yellow-500","bg-cyan-500"];
+                        // The same tone as this stage's bar on the chart.
+                        const tone = ACTIVITY_TONES[activityTone(phase, reviewStages.includes(idx))];
 
                         return (
                             <tr key={idx} className={`border-b border-slate-700/30 hover:bg-slate-700/10 transition-colors ${idx === phases.length - 1 ? "border-0" : ""}`}>
                                 <td className="px-4 py-3">
                                     <div className="flex items-center gap-2">
-                                        <div className={`h-2.5 w-2.5 rounded-full flex-shrink-0 ${colorDef[idx % colorDef.length]}`} />
+                                        <div className={`h-2.5 w-2.5 rounded-full flex-shrink-0 ${tone.dot}`} />
                                         <span className="text-sm font-semibold text-slate-100">{phase.name}</span>
                                     </div>
                                 </td>
@@ -1187,7 +1528,7 @@ function LiveTrackingPanel({
                                         {" → "}
                                         {plannedEnd.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                                     </p>
-                                    <p className="text-[10px] text-slate-600 mt-0.5">{phase.manualDays ?? phase.calculatedDays}d working</p>
+                                    <p className="text-[10px] text-slate-400 mt-0.5">{phase.manualDays ?? phase.calculatedDays}d working</p>
                                 </td>
                                 <td className="px-4 py-3">
                                     <div className="flex items-center gap-2">
@@ -1229,6 +1570,7 @@ function LiveTrackingPanel({
                     })}
                 </tbody>
             </table>
+            </div>
 
             {/* AI Update section */}
             <div className="border-t border-slate-700/50 p-5">

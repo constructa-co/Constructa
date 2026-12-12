@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import type { AdminData } from "../types";
-import { PLAN_PRICE_GBP } from "../types";
+import { gbpOrUnavailable, NO_VERIFIED_BILLING_NOTE } from "../revenue";
 import { sendReportEmailAction } from "../actions";
 
 interface Props {
   data: AdminData;
 }
 
-type ReportType = "daily" | "weekly" | "monthly" | "quarterly" | "annual";
+export type ReportType = "daily" | "weekly" | "monthly" | "quarterly" | "annual";
 
 const REPORT_TYPES: { key: ReportType; label: string }[] = [
   { key: "daily", label: "Daily" },
@@ -21,6 +21,11 @@ const REPORT_TYPES: { key: ReportType; label: string }[] = [
 
 function fmtGBP(n: number) {
   return `£${n.toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+}
+
+/** Revenue lines in reports: "Unavailable" without verified billing, never £0. */
+function revenueGBP(n: number | null) {
+  return gbpOrUnavailable(n, fmtGBP);
 }
 
 function pct(n: number | null | undefined, digits = 1) {
@@ -62,18 +67,20 @@ function currentYearStr() {
   return String(new Date().getFullYear());
 }
 
+/** Lifetime platform totals are not split into day/week buckets without verified period logs. */
+const NO_VERIFIED_PERIOD_ACTIVITY =
+  "Unavailable (no verified period activity data — lifetime totals are not divided by day or week)";
+
 function generateDailyReport(data: AdminData): string {
-  const { revenue, costs, retention, engagement } = data;
+  const { revenue, costs, retention } = data;
   const openaiToday =
     costs.openaiDailyCosts[costs.openaiDailyCosts.length - 1]?.cost_gbp ?? 0;
-  const aiCallsToday =
-    (engagement.aiUsage.briefsGenerated ?? 0) / 30; // rough daily estimate
 
   const redMetrics: string[] = [];
   if (retention.churnRate > 5) redMetrics.push(`Churn rate elevated: ${retention.churnRate.toFixed(1)}%`);
   if (retention.atRiskUsers.length > 0)
     redMetrics.push(`${retention.atRiskUsers.length} at-risk users`);
-  if (revenue.mrr === 0) redMetrics.push("No MRR yet — billing not live");
+  if (revenue.mrr === null) redMetrics.push(`Revenue unavailable: ${NO_VERIFIED_BILLING_NOTE}`);
 
   return `📊 Constructa Daily Digest — ${todayStr()}
 
@@ -81,11 +88,11 @@ SUBSCRIBERS
 Total: ${data.totalSubscribers} | New today: ${data.signupsToday} | Active (DAU): ${retention.dau}
 
 REVENUE
-MRR: ${fmtGBP(revenue.mrr)} | ARR: ${fmtGBP(revenue.arr)}
+MRR: ${revenueGBP(revenue.mrr)} | ARR: ${revenueGBP(revenue.arr)}
 
 PLATFORM ACTIVITY
-Projects created today: ~${Math.round(data.totalProjects / 30)}
-AI calls today: ~${Math.round(aiCallsToday)}
+Projects created today: ${NO_VERIFIED_PERIOD_ACTIVITY}
+AI calls today: ${NO_VERIFIED_PERIOD_ACTIVITY}
 OpenAI spend today: £${openaiToday.toFixed(2)}
 
 ALERTS
@@ -94,11 +101,6 @@ ${redMetrics.length > 0 ? redMetrics.map((m) => `• ${m}`).join("\n") : "All cl
 
 function generateWeeklyReport(data: AdminData): string {
   const { revenue, retention, engagement } = data;
-  const prevWeekSignups = Math.round(data.signupsThisMonth / 4);
-  const signupChangePct =
-    prevWeekSignups > 0
-      ? (((data.signupsThisWeek - prevWeekSignups) / prevWeekSignups) * 100).toFixed(1)
-      : "N/A";
 
   const atRiskList =
     retention.atRiskUsers.length > 0
@@ -114,16 +116,17 @@ function generateWeeklyReport(data: AdminData): string {
   return `📈 Constructa Weekly Report — Week of ${weekOfStr()}
 
 GROWTH
-New signups this week: ${data.signupsThisWeek} (vs ~${prevWeekSignups} last week: ${signupChangePct !== "N/A" ? `+${signupChangePct}%` : "N/A"})
+New signups this week: ${data.signupsThisWeek}
 Cumulative subscribers: ${data.totalSubscribers}
+Prior-week signup comparison: ${NO_VERIFIED_PERIOD_ACTIVITY}
 
 REVENUE
-MRR: ${fmtGBP(revenue.mrr)} | New MRR this week: ${fmtGBP(Math.round(data.signupsThisWeek * PLAN_PRICE_GBP))}
-MoM growth: ${pct(revenue.momGrowthPct)}
+MRR: ${revenueGBP(revenue.mrr)}
+MoM revenue growth: ${pct(revenue.momGrowthPct)}${revenue.mrr === null ? `\n${NO_VERIFIED_BILLING_NOTE}` : ""}
 
 ENGAGEMENT
-WAU: ${retention.wau} | Proposals sent this week: ~${Math.round(data.totalProposalsSent / 52)}
-Acceptance rate: ${pct(engagement.acceptanceRate)}
+WAU: ${retention.wau} | Proposals sent this week: ${NO_VERIFIED_PERIOD_ACTIVITY}
+Acceptance rate: ${pct(engagement.acceptanceRate)} (lifetime funnel, not weekly)
 
 AT-RISK USERS: ${retention.atRiskUsers.length} users need attention
 
@@ -146,16 +149,16 @@ function generateMonthlyReport(data: AdminData): string {
   return `📅 Constructa Monthly Report — ${currentMonthStr()}
 
 ═══ P&L SUMMARY ═══
-Revenue (MRR):           ${fmtGBP(revenue.mrr)}
+Revenue (MRR):           ${revenueGBP(revenue.mrr)}
 Cost of Revenue (COGS):  £${costs.totalMonthlyCostGbp.toFixed(0)}
-Gross Profit:            ${fmtGBP(revenue.mrr - costs.totalMonthlyCostGbp)} (${costs.grossMarginPct.toFixed(0)}% margin)
-EBITDA (est.):           ${fmtGBP(revenue.mrr - costs.totalMonthlyCostGbp)}
-
+Gross Profit:            ${revenueGBP(revenue.mrr === null ? null : revenue.mrr - costs.totalMonthlyCostGbp)} (margin ${pct(costs.grossMarginPct, 0)})
+EBITDA (est.):           ${revenueGBP(revenue.mrr === null ? null : revenue.mrr - costs.totalMonthlyCostGbp)}
+${revenue.mrr === null ? `${NO_VERIFIED_BILLING_NOTE}\n` : ""}
 ═══ SAAS METRICS ═══
-MRR:              ${fmtGBP(revenue.mrr)}
-ARR:              ${fmtGBP(revenue.arr)}
-ARPU:             ${fmtGBP(revenue.arpu)}
-LTV (est.):       ${fmtGBP(revenue.ltv)}
+MRR:              ${revenueGBP(revenue.mrr)}
+ARR:              ${revenueGBP(revenue.arr)}
+ARPU:             ${revenueGBP(revenue.arpu)}
+LTV (est.):       ${revenueGBP(revenue.ltv)}
 MoM Growth:       ${pct(revenue.momGrowthPct)}
 Churn Rate:       ${pct(retention.churnRate)}
 
@@ -178,7 +181,7 @@ ${featureAdoptionLines || "  No data yet"}
 Top countries:
 ${topCountries || "  No data yet"}
 
-═══ ENGAGEMENT ═══
+═══ ENGAGEMENT (lifetime platform totals — not monthly period splits) ═══
 Total projects:      ${data.totalProjects}
 Proposals sent:      ${data.totalProposalsSent}
 Proposals accepted:  ${data.totalProposalsAccepted}
@@ -198,14 +201,14 @@ CAC Payback (months):   ${data.cacPaybackMonths != null ? data.cacPaybackMonths.
 Burn Multiple:          ${data.burnMultiple != null ? data.burnMultiple.toFixed(2) + "x" : "N/A"}
 
 ═══ REVENUE (QoQ) ═══
-Current MRR:         ${fmtGBP(revenue.mrr)}
-Current ARR:         ${fmtGBP(revenue.arr)}
+Current MRR:         ${revenueGBP(revenue.mrr)}
+Current ARR:         ${revenueGBP(revenue.arr)}
 QoQ Growth:          ${pct(revenue.qoqGrowthPct)}
-Projected ARR (EoY): ${fmtGBP(revenue.projectedArrEoy)}
-
+Projected ARR (EoY): ${revenueGBP(revenue.projectedArrEoy)}
+${revenue.mrr === null ? `${NO_VERIFIED_BILLING_NOTE}\n` : ""}
 ═══ UNIT ECONOMICS ═══
-ARPU:             ${fmtGBP(revenue.arpu)}
-LTV (est.):       ${fmtGBP(revenue.ltv)}
+ARPU:             ${revenueGBP(revenue.arpu)}
+LTV (est.):       ${revenueGBP(revenue.ltv)}
 Gross Margin:     ${pct(costs.grossMarginPct)}
 Cost per User:    £${costs.costPerUserGbp.toFixed(2)}
 
@@ -233,23 +236,24 @@ function generateAnnualReport(data: AdminData): string {
   return `📗 Constructa Annual Review — ${currentYearStr()}
 
 ═══ EXECUTIVE SUMMARY ═══
-Constructa ended the year with ${data.totalSubscribers} total subscribers,
-${fmtGBP(revenue.mrr)} MRR, and ${fmtGBP(revenue.arr)} ARR.
-YoY growth: ${pct(revenue.yoyGrowthPct)}.
+Constructa ended the year with ${data.totalSubscribers} signed-up accounts.
+MRR: ${revenueGBP(revenue.mrr)}. ARR: ${revenueGBP(revenue.arr)}.
+YoY revenue growth: ${pct(revenue.yoyGrowthPct)}.
 
 ═══ REVENUE ═══
-Current MRR:         ${fmtGBP(revenue.mrr)}
-ARR:                 ${fmtGBP(revenue.arr)}
-ARPU:                ${fmtGBP(revenue.arpu)}
+Current MRR:         ${revenueGBP(revenue.mrr)}
+ARR:                 ${revenueGBP(revenue.arr)}
+ARPU:                ${revenueGBP(revenue.arpu)}
 YoY MRR Growth:      ${pct(revenue.yoyGrowthPct)}
-Projected ARR (EoY): ${fmtGBP(revenue.projectedArrEoy)}
+Projected ARR (EoY): ${revenueGBP(revenue.projectedArrEoy)}
+${revenue.mrr === null ? `${NO_VERIFIED_BILLING_NOTE}\n` : ""}
 
 ═══ GROWTH ═══
 New subscribers this year: ${data.signupsThisYear}
 Total subscribers:         ${data.totalSubscribers}
 
 ═══ UNIT ECONOMICS ═══
-LTV (est.):       ${fmtGBP(revenue.ltv)}
+LTV (est.):       ${revenueGBP(revenue.ltv)}
 LTV:CAC:          ${data.ltvCacRatio != null ? data.ltvCacRatio.toFixed(1) + "x" : "N/A"}
 Gross Margin:     ${pct(costs.grossMarginPct)}
 
@@ -270,12 +274,24 @@ AI briefs generated:    ${data.engagement.aiUsage.briefsGenerated}
 Contracts reviewed:     ${data.engagement.aiUsage.contractsReviewed}
 
 ═══ STRATEGIC SUMMARY ═══
-Constructa has established product-market fit in the UK construction SME sector.
-Key priorities for ${Number(currentYearStr()) + 1}:
-  • Convert free-tier pipeline to paid subscriptions
-  • Expand enterprise / team plan features
-  • Grow MRR to £${(revenue.mrr * 12).toLocaleString("en-GB")} ARR target via organic and paid acquisition
-  • Maintain gross margin above 70%`;
+No automated strategic narrative. Figures above are recorded signups, costs, and lifetime platform totals — not revenue, product-market fit, or margin targets.
+${revenue.mrr === null ? `• ${NO_VERIFIED_BILLING_NOTE}` : ""}`;
+}
+
+/** The text of one report. Exported so its revenue lines can be checked. */
+export function generateReportText(type: ReportType, data: AdminData): string {
+  switch (type) {
+    case "daily":
+      return generateDailyReport(data);
+    case "weekly":
+      return generateWeeklyReport(data);
+    case "monthly":
+      return generateMonthlyReport(data);
+    case "quarterly":
+      return generateQuarterlyReport(data);
+    case "annual":
+      return generateAnnualReport(data);
+  }
 }
 
 function subjectForReport(type: ReportType): string {
@@ -297,20 +313,7 @@ export default function ReportsTab({ data }: Props) {
   >("idle");
   const [emailError, setEmailError] = useState<string | null>(null);
 
-  const reportText = (() => {
-    switch (selectedReport) {
-      case "daily":
-        return generateDailyReport(data);
-      case "weekly":
-        return generateWeeklyReport(data);
-      case "monthly":
-        return generateMonthlyReport(data);
-      case "quarterly":
-        return generateQuarterlyReport(data);
-      case "annual":
-        return generateAnnualReport(data);
-    }
-  })();
+  const reportText = generateReportText(selectedReport, data);
 
   async function handleSendEmail(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

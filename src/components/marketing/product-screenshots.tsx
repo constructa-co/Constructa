@@ -1,42 +1,46 @@
 /// <reference types="next/image-types/global" />
 import { getImageProps } from 'next/image';
-import estimateCapture from '../../../docs/evidence/stage2-tranche-2c/18b-estimate-price-adjustments-preview-1280x800.jpg';
-import estimatePhoneCapture from '../../../docs/evidence/stage2-tranche-2c/18b-estimate-price-adjustments-preview-390x844.jpg';
-import programmeCapture from '../../../docs/evidence/stage2-tranche-2d/04-programme-four-stages-editor-1280x800.jpg';
-import programmePhoneCapture from '../../../docs/evidence/stage2-tranche-2d/04-programme-four-stages-editor-390x844.jpg';
+import estimateCapture from '../../../docs/evidence/marketing-product-screenshots-2026-11-15/01-estimate-price-adjustments-1440x900.jpg';
+import estimatePhoneCapture from '../../../docs/evidence/marketing-product-screenshots-2026-11-15/01-estimate-price-adjustments-390x844.jpg';
+import programmeCapture from '../../../docs/evidence/marketing-product-screenshots-2026-11-15/02-programme-saved-stages-1440x900.jpg';
+import programmePhoneCapture from '../../../docs/evidence/marketing-product-screenshots-2026-11-15/02-programme-saved-stages-390x844.jpg';
 import ui from './phase-one.module.css';
 import shots from './product-screenshots.module.css';
 
-const captures = [
+export const captures = [
   {
     src: estimateCapture,
     phoneSrc: estimatePhoneCapture,
-    alt: 'Earlier Constructa estimating screen from a synthetic example job. It shows percentage fields for profit and discount, a field for the discount reason, a note reading Not saved yet with a preview of the total before VAT, and a blue Save adjustments button.',
-    title: 'Price adjustments, before you save',
-    description: 'Enter risk, profit and discount percentages and preview the total before saving. The note marks the new total as not saved yet.',
-    sample: 'All figures belong to a synthetic bathroom refit. They are not prices, typical margins or a quote.',
-    capturedOn: '2026-10-03',
-    capturedLabel: '3 October 2026',
+    alt: 'Constructa estimating screen from a sample phase-one job. It shows the Price adjustments panel with percentage fields for overhead, risk and profit, an optional discount reason, and a grey control reading No changes to save when nothing has changed.',
+    title: 'Price percentages on an estimate',
+    description: 'Adjust overhead, risk, profit and discount on a priced estimate. The control stays inactive while nothing has changed.',
+    sample: 'All figures are sample data from a demo roof repair job. They are not prices, typical margins or a quote.',
+    zoomClass: 'zoomEstimate',
+    zoomNote: 'Larger screens show the running total, price adjustments and save control. Smaller screens show the full capture.',
+    capturedOn: '2026-11-15',
+    capturedLabel: '15 November 2026',
   },
   {
     src: programmeCapture,
     phoneSrc: programmePhoneCapture,
-    alt: 'Earlier Constructa programme screen from a synthetic example job. It shows optional stages in order, starting with Strip out and First fix and boarding, with a length for each stage and controls to reorder or remove them.',
-    title: 'Optional programme stages',
-    description: 'Break a job into stages in your own words, give each one a length and change their order. Stages are optional.',
-    sample: 'The stage names and lengths are synthetic entries. They are not a standard programme or a promise of how long any job takes.',
-    capturedOn: '2026-10-04',
-    capturedLabel: '4 October 2026',
+    alt: 'Constructa programme screen from a sample phase-one job. It shows saved stages named Strip out and First fix, each with stage lengths and dates in the proposal preview.',
+    title: 'Saved programme stages',
+    description: 'Name stages in your own words, set lengths, and preview how they read on the proposal before continuing.',
+    sample: 'Stage names, lengths and dates are sample entries. They are not a standard programme or a promise of how long any job takes.',
+    zoomClass: 'zoomProgramme',
+    zoomNote: 'Shown zoomed to the programme at a glance on larger screens; smaller screens show the full-length capture instead.',
+    capturedOn: '2026-11-15',
+    capturedLabel: '15 November 2026',
   },
 ] as const;
 
-function CapturePicture({ capture }: { capture: (typeof captures)[number] }) {
+export function CapturePicture({ capture }: { capture: (typeof captures)[number] }) {
   const { alt, src, phoneSrc } = capture;
-  const { props: { srcSet: phoneSrcSet } } = getImageProps({ src: phoneSrc, alt, width: 780, height: 1688, sizes: '88vw' });
-  const { props: desktop } = getImageProps({ src, alt, width: 1280, height: 800, sizes: '(max-width: 1422px) 100vw, 1280px' });
+  const { props: { srcSet: phoneSrcSet } } = getImageProps({ src: phoneSrc, alt, width: 390, height: 844, sizes: '88vw' });
+  const { props: desktop } = getImageProps({ src, alt, width: 1440, height: 900, sizes: '(max-width: 1422px) 100vw, 1440px' });
   return (
     <picture>
-      <source media="(max-width: 600px)" srcSet={phoneSrcSet} sizes="88vw" width={780} height={1688} />
+      <source media="(max-width: 600px)" srcSet={phoneSrcSet} sizes="88vw" width={390} height={844} />
       <img {...desktop} alt={alt} />
     </picture>
   );
@@ -44,25 +48,34 @@ function CapturePicture({ capture }: { capture: (typeof captures)[number] }) {
 
 export function ProductScreenshots() {
   return (
-    <section id="product-screenshots" aria-labelledby="product-screenshots-title" className={`${ui.section} ${shots.screenshots}`}>
-      <div className={ui.sectionIntro}>
+    <section id="product-screenshots" aria-labelledby="product-screenshots-title" className={`${ui.section} ${shots.screenshots}`} data-reveal>
+      <div className={`${ui.sectionIntro} ${shots.introTight}`}>
         <p className={ui.eyebrow}>Example screens</p>
-        <h2 id="product-screenshots-title">Two example screens.<br />From an earlier interface.</h2>
-        <p>A closer look at two steps in the guide above: adjusting a price before saving it, and setting out a programme in stages.</p>
+        <h2 id="product-screenshots-title">Two example screens.<br />From the current review interface.</h2>
+        <p>A closer look at two steps in the guide above: setting price percentages on an estimate, and saving a programme ready for proposal review.</p>
       </div>
 
       <p className={shots.qualification}>
-        These are synthetic example component captures from 3 and 4 October 2026. They show an earlier interface, with made-up data and mocked persistence, so nothing was saved to a database. They are not the current hosted interface. They are not proof that saving, AI, email or customer use is available. The blue controls belong to that earlier interface and do not show the current look.
+        These screens show the product with sample data from a synthetic journey fixture, captured on 15 November 2026 with simulated saving. Live signup, email and production saving require separate verification. Controls may change before release.
       </p>
 
       <div className={shots.figures}>
         {captures.map(capture => (
-          <figure key={capture.capturedOn} className={shots.figure}>
-            <CapturePicture capture={capture} />
+          <figure key={capture.title} className={shots.figure}>
+            <div className={shots.frame}>
+              <div className={shots.frameBar} aria-hidden="true">
+                <i /><i /><i />
+                <span className={shots.frameTitle}>Constructa review interface</span>
+              </div>
+              <div className={`${shots.viewport} ${shots[capture.zoomClass]}`}>
+                <CapturePicture capture={capture} />
+              </div>
+            </div>
             <figcaption>
               <div>
                 <h3>{capture.title}</h3>
-                <p className={shots.capturedLine}>Synthetic example component capture · <time dateTime={capture.capturedOn}>{capture.capturedLabel}</time> · Earlier interface · Mocked persistence</p>
+                <p className={shots.capturedLine}>Example screen · <time dateTime={capture.capturedOn}>{capture.capturedLabel}</time> · Sample data · Simulated saving</p>
+                <p className={shots.zoomNote}>{capture.zoomNote}</p>
               </div>
               <div>
                 <p>{capture.description}</p>

@@ -39,6 +39,43 @@ describe("planning context comes from the selected job's saved programme only", 
         expect(context).toMatchObject({ basis: "relative", start: null, finish: null });
         expect(context.stages[1]).toMatchObject({ name: "Dormer", from: "Day 6", to: "Day 20" });
     });
+    it("uses the job region when describing UK bank holidays", () => {
+        expect(buildPlanningContext({ ...DATED, region: "Edinburgh" })!.working_week).toContain("Scotland");
+        expect(buildPlanningContext(DATED)!.working_week).toContain("England and Wales");
+        expect(JSON.stringify(buildPlanningContext({ ...DATED, region: "Edinburgh" }))).not.toBe(JSON.stringify(buildPlanningContext(DATED)));
+    });
+
+    it("carries the job's saved working week, and a changed saved pattern changes the context the server compares", () => {
+        const none = { id: "job-c", name: "New", programme_phases: null };
+        const fourDay = { ...none, programme_working_pattern: { version: 1, weekdays: [1, 2, 3, 4] } };
+        expect(buildPlanningContext(none)!.working_week).toBe("Working days are Monday, Tuesday, Wednesday, Thursday, Friday. A week means 5 working days. UK bank holidays for England and Wales are not working days.");
+        expect(buildPlanningContext(DATED)!.working_week).toContain("A week means 5 working days");
+        expect(buildPlanningContext(fourDay)!.working_week).toBe("Working days are Monday, Tuesday, Wednesday, Thursday. A week means 4 working days. UK bank holidays for England and Wales are not working days.");
+        expect(JSON.stringify(buildPlanningContext(fourDay))).not.toBe(JSON.stringify(buildPlanningContext(none)));
+    });
+    it("tells V2 patterns apart by weekdays and intervals, not only timezone, productivity and minutes", () => {
+        const base = { id: "job-v2", name: "Shift job", programme_phases: null };
+        const v2 = (weekdays: number[]) => ({
+            ...base,
+            programme_working_pattern: {
+                version: 2, timezone: "Europe/London", weekdays, productivityPct: 100, standardMinutesPerDay: 480,
+                intervals: weekdays.map(weekday => ({ weekday, startMinute: 480, endMinute: 960 })),
+            },
+        });
+        const monday = buildPlanningContext(v2([1]))!, sevenDay = buildPlanningContext(v2([0, 1, 2, 3, 4, 5, 6]))!;
+        expect(monday.working_week).toContain("Working weekdays are Monday.");
+        expect(monday.working_week).toContain("Monday 08:00-16:00");
+        expect(sevenDay.working_week).toContain("Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday");
+        expect(JSON.stringify(monday)).not.toBe(JSON.stringify(sevenDay));
+        // Input order does not matter: the description is canonical.
+        const reordered = buildPlanningContext(v2([3, 1, 2]))!, ordered = buildPlanningContext(v2([1, 2, 3]))!;
+        expect(reordered.working_week).toContain("Working weekdays are Monday, Tuesday, Wednesday.");
+        expect(reordered.working_week).toContain("Monday 08:00-16:00; Tuesday 08:00-16:00; Wednesday 08:00-16:00");
+        expect(JSON.stringify(reordered)).toBe(JSON.stringify(ordered));
+        // Same weekdays, different interval times also differ.
+        const later = { ...v2([1]), programme_working_pattern: { ...v2([1]).programme_working_pattern, intervals: [{ weekday: 1, startMinute: 540, endMinute: 1020 }] } };
+        expect(JSON.stringify(buildPlanningContext(later))).not.toBe(JSON.stringify(monday));
+    });
     it("handles a job with no programme yet and refuses an unreadable one", () => {
         expect(buildPlanningContext({ id: "job-c", name: "New", programme_phases: null })).toMatchObject({ basis: "none", stages: [] });
         expect(buildPlanningContext({ ...DATED, programme_phases: "broken" as unknown as unknown[] })).toBeNull();
@@ -116,6 +153,10 @@ describe("unknown dates and lead times stay questions", () => {
         expect(reviewPlanningReply(context, said, reply({ suggestions: [{ topic: "milestone", title: "Steel in", stage: "Roofing", timing: null }] })).ok).toBe(false);
         expect(reviewPlanningReply(context, said, { message: "ok", extra: true }).ok).toBe(false);
         expect(reviewPlanningReply(context, said, "free text").ok).toBe(false);
+    });
+    it("accepts the job's own working-week wording but drops a week length it does not state", () => {
+        expect(reviewPlanningReply(context, [], reply({ message: "A week on this job means 5 working days, so order before Kitchen fit." })).ok).toBe(true);
+        expect(reviewPlanningReply(context, [], reply({ message: "A week on this job means 6 working days." })).ok).toBe(false);
     });
     it("accepts dates already in the saved programme", () => {
         expect(reviewPlanningReply(context, [], reply({ message: `Kitchen fit starts ${context.stages[1].from}.` })).ok).toBe(true);
@@ -265,5 +306,27 @@ describe("no hidden writes or reused authority", () => {
         expect(client).toContain("createPlanningConversation(() => source, planningTransport)");
         expect(client).toMatch(/planningAssistantEnabled = false/);
         expect(client).not.toMatch(/planningGenerator\s*=/);
+    });
+    it("writes confirmed items only through the programme's own save, and only when it can take one", () => {
+        const client = readFileSync(new URL("../app/dashboard/projects/schedule/simple-programme-client.tsx", import.meta.url), "utf8");
+        // The page's save: the injected test save, else the real validated server action.
+        expect(client).toContain("const sendSave: SaveProgramme = input => save ? save(input) : saveSimpleProgrammeAction(project.id, input);");
+        // Both the add and the editor's own Save go out through it, so the same server checks apply to each.
+        expect(client).toContain("const saved = await sendSave(input);");
+        expect(client).toContain("send: sendSave,");
+        // An ordinary Save is bound to the snapshot its draft was opened from, never to the page's latest one,
+        // and a confirmed add rebuilds the editor from the stored phases instead of leaving the old draft in place.
+        expect(client).not.toContain("current: () => latestProjectRef.current");
+        expect(client).toContain("key={`${project.id}:${editorRevision}`}");
+        expect(client).toContain("opened={expectedProgrammeFor(project)}");
+        expect(client).toContain("setEditorRevision(revision => revision + 1);");
+        // Offered only for an editable, included, saved simple programme; blocked while the add itself is running.
+        expect(client).toContain('const planningAddBlocked = lockReason !== null || inclusion.intent !== "include" || planningAddBlockReason(project) !== null;');
+        expect(client).toContain("onAdd={planningAddBlocked ? undefined : addPlanningItem}");
+        expect(client).toContain("detailedOpen || refreshing || planningAdding;");
+        // The assistant's server action and request path never receive or perform the write.
+        const action = readFileSync(new URL("../app/dashboard/projects/schedule/assistant-actions.ts", import.meta.url), "utf8");
+        expect(action).not.toContain("planning-programme-item");
+        expect(action).not.toContain("saveSimpleProgrammeAction");
     });
 });

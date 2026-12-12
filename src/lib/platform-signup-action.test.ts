@@ -33,7 +33,11 @@ vi.mock("@/lib/platform-terms-acceptance", () => ({
 }));
 
 import { platformSignupAction } from "@/lib/platform-signup-action";
-import { PLATFORM_TERMS_CURRENT_REVISION } from "@/lib/platform-terms";
+import {
+    PLATFORM_TERMS_AUTH_METADATA_ACCEPTED_AT,
+    PLATFORM_TERMS_AUTH_METADATA_REVISION,
+    PLATFORM_TERMS_CURRENT_REVISION,
+} from "@/lib/platform-terms";
 
 const VALID_INPUT = {
     email: "builder@example.com",
@@ -43,12 +47,12 @@ const VALID_INPUT = {
 };
 
 describe("signup source policy and defensive gate", () => {
-    it("policy module enables signup in source", async () => {
+    it("policy module keeps signup disabled in source", async () => {
         const actual =
             await vi.importActual<typeof import("@/lib/platform-signup-policy")>(
                 "@/lib/platform-signup-policy",
             );
-        expect(actual.isPlatformSignupDisabled()).toBe(false);
+        expect(actual.isPlatformSignupDisabled()).toBe(true);
     });
 
     it("refuses before the server client or recorder are consulted", async () => {
@@ -65,11 +69,14 @@ describe("signup source policy and defensive gate", () => {
 describe("signup orchestration behind the gate (offline mocks)", () => {
     beforeEach(() => {
         mocks.gate.disabled = false;
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date("2026-11-07T08:00:00.000Z"));
     });
 
     afterEach(() => {
         mocks.gate.disabled = true;
         vi.clearAllMocks();
+        vi.useRealTimers();
     });
 
     it("rejects malformed input without touching auth", async () => {
@@ -131,6 +138,10 @@ describe("signup orchestration behind the gate (offline mocks)", () => {
 
         expect(result).toEqual({ ok: true, outcome: "confirmation-required" });
         expect(mocks.signUp).toHaveBeenCalledTimes(1);
+        expect(mocks.signUp.mock.calls[0][0].options?.data).toEqual({
+            [PLATFORM_TERMS_AUTH_METADATA_REVISION]: PLATFORM_TERMS_CURRENT_REVISION,
+            [PLATFORM_TERMS_AUTH_METADATA_ACCEPTED_AT]: "2026-11-07T08:00:00.000Z",
+        });
         // No session → the recorder must not run and nothing is persisted.
         expect(mocks.recordConsent).not.toHaveBeenCalled();
     });
@@ -156,7 +167,13 @@ describe("signup orchestration behind the gate (offline mocks)", () => {
         expect(mocks.signUp).toHaveBeenCalledWith({
             email: "builder@example.com",
             password: "correct horse 1",
-            options: { emailRedirectTo: "https://constructa-nu.vercel.app/auth/callback?next=%2Fauth%2Fplatform-terms" },
+            options: {
+                emailRedirectTo: "https://constructa-nu.vercel.app/auth/callback?next=%2Fauth%2Fplatform-terms",
+                data: {
+                    [PLATFORM_TERMS_AUTH_METADATA_REVISION]: PLATFORM_TERMS_CURRENT_REVISION,
+                    [PLATFORM_TERMS_AUTH_METADATA_ACCEPTED_AT]: "2026-11-07T08:00:00.000Z",
+                },
+            },
         });
         // Sequencing: consent is recorded strictly after account creation,
         // with the trusted revision and explicit acceptance only.
@@ -185,6 +202,52 @@ describe("signup orchestration behind the gate (offline mocks)", () => {
         const result = await platformSignupAction(VALID_INPUT);
 
         expect(result).toEqual({ ok: true, outcome: "created-and-recorded", userId: "server-user-1" });
+    });
+
+    it("does not claim a stored consent record when the consent table is not installed", async () => {
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+        mocks.signUp.mockResolvedValue({
+            data: { user: { id: "server-user-1" }, session: { access_token: "server-session" } },
+            error: null,
+        });
+        mocks.recordConsent.mockResolvedValue({ ok: false, code: "storage-not-installed" });
+
+        const result = await platformSignupAction(VALID_INPUT);
+
+        // user_metadata is user-editable and carries the app server's clock, so
+        // it is never reported as a stored consent record.
+        expect(result).toEqual({ ok: false, code: "consent-not-stored" });
+        expect(result).not.toHaveProperty("outcome");
+        expect(result).not.toHaveProperty("userId");
+        // One signup, one consent attempt, no internal retry.
+        expect(mocks.signUp).toHaveBeenCalledTimes(1);
+        expect(mocks.recordConsent).toHaveBeenCalledTimes(1);
+        // The supplementary metadata is still written at signUp (unchanged by this fix).
+        expect(mocks.signUp.mock.calls[0][0].options?.data).toEqual({
+            [PLATFORM_TERMS_AUTH_METADATA_REVISION]: PLATFORM_TERMS_CURRENT_REVISION,
+            [PLATFORM_TERMS_AUTH_METADATA_ACCEPTED_AT]: "2026-11-07T08:00:00.000Z",
+        });
+        // Typed code only in the log; no email, password or user id.
+        expect(log).toHaveBeenCalledWith("platformSignupAction: consent not stored", {
+            code: "storage-not-installed",
+        });
+        const logged = JSON.stringify(log.mock.calls);
+        expect(logged).not.toContain("builder@example.com");
+        expect(logged).not.toContain("correct horse 1");
+        expect(logged).not.toContain("server-user-1");
+        log.mockRestore();
+    });
+
+    it("keeps the confirmation-required outcome when the consent table is not installed and no session exists", async () => {
+        mocks.signUp.mockResolvedValue({
+            data: { user: { id: "server-user-1" }, session: null },
+            error: null,
+        });
+
+        const result = await platformSignupAction(VALID_INPUT);
+
+        expect(result).toEqual({ ok: true, outcome: "confirmation-required" });
+        expect(mocks.recordConsent).not.toHaveBeenCalled();
     });
 
     it("reports consent-not-stored honestly and never retries signup internally", async () => {

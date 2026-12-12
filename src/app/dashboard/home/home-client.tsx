@@ -11,11 +11,13 @@ import { isActiveProject, isPipelineProject, isClosedProject } from "@/lib/proje
 // compound calculation that hard-coded a 5% risk rate and ignored the
 // estimate's risk_pct. Pulled from the shared financial library so Home's
 // "contract value" agrees with every other surface.
-import { computeContractSumValue } from "@/lib/financial";
+import { homeProjectContractValue } from "@/lib/home-project-contract-value";
+import { totalHomePipelineValue } from "@/lib/pipeline-value";
 import { calendarDayDiff } from "@/lib/dates";
 import { getHomePresentation } from "@/lib/first-session";
 import FirstProjectStart from "@/components/first-project-start";
 import ui from "@/components/home-workspace.module.css";
+import { corePipelineTextLinkSmThemed } from "@/lib/core-editing-palette";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const fmt = (n: number) => {
@@ -177,7 +179,7 @@ export default function HomeClient({ projects, profile, estimates, invoices, var
     const activeProjects   = projects.filter(isActiveProject);
     const pipelineProjects = projects.filter(isPipelineProject);
     const closedProjects   = projects.filter(isClosedProject);
-    const pipelineValue    = pipelineProjects.reduce((s, p) => s + (p.potential_value || 0), 0);
+    const pipelineValue = totalHomePipelineValue(pipelineProjects, estimates);
 
     // ── Win rate (90d) ────────────────────────────────────────────────────────
     const cutoff = new Date(Date.now() - 90 * 86400000);
@@ -286,8 +288,7 @@ export default function HomeClient({ projects, profile, estimates, invoices, var
         // proposal / final-account / management-accounts.
         const est = estimates.find(e => e.project_id === p.id);
         const lines = Array.isArray(est?.estimate_lines) ? est.estimate_lines : [];
-        const canonical = est ? computeContractSumValue(est, lines) : 0;
-        const contractValue = canonical > 0 ? canonical : (p.potential_value ?? 0);
+        const contractValue = homeProjectContractValue(est, lines, p.potential_value);
 
         return { ...p, projOutstanding, projOverdue, projPendingVars, projOpenRfis, projOpenCEs, progDelay, contractValue };
     });
@@ -497,7 +498,7 @@ export default function HomeClient({ projects, profile, estimates, invoices, var
 
                 {/* ── KPI strip row 1: financial ── */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4" data-home-kpis>
-                    <KpiCard label="Pipeline Value"    value={fmt(pipelineValue)}   sub={`${pipelineProjects.length} active proposals`} colour="text-blue-400"    icon={TrendingUp}  href="/dashboard" />
+                    <KpiCard label="Pipeline Value"    value={fmt(pipelineValue)}   sub={`${pipelineProjects.length} active proposals`} colour="text-emerald-400" icon={TrendingUp}  href="/dashboard" />
                     <KpiCard label="Active Projects"   value={String(activeProjects.length)} sub={activeProjects.length === 0 ? "none on site" : "on site"} colour="text-emerald-400" icon={HardHat} />
                     <KpiCard label="Certified Outstanding" value={totalOutstanding > 0 ? fmt(totalOutstanding) : "—"} sub={totalOutstanding > 0 ? `${sentInvoices.length} sent invoice${sentInvoices.length !== 1 ? "s" : ""}` : "all invoices paid"} colour={totalOutstanding > 0 ? "text-amber-400" : "text-slate-500"} icon={CreditCard} />
                     <KpiCard label="Retention Held"   value={retOutstanding > 0 ? fmt(retOutstanding) : "—"} sub={retOutstanding > 0 ? "across all projects" : "none outstanding"} colour={retOutstanding > 0 ? "text-orange-400" : "text-slate-500"} icon={Banknote} />
@@ -508,7 +509,7 @@ export default function HomeClient({ projects, profile, estimates, invoices, var
                     <KpiCard label="Pending Variations" value={pendingVarValue > 0 ? fmt(pendingVarValue) : String(pendingVars.length)} sub={`${pendingVars.length} awaiting approval`} colour={pendingVars.length > 0 ? "text-violet-400" : "text-slate-500"} icon={GitBranch} />
                     <KpiCard label="CE Exposure"        value={ceExposure > 0 ? fmt(ceExposure) : "—"} sub={`${openCEs.length} open change event${openCEs.length !== 1 ? "s" : ""}`} colour={ceExposure > 0 ? "text-red-400" : "text-slate-500"} icon={ShieldAlert} />
                     <KpiCard label="Open RFIs"          value={String(openRfis.length)} sub={overdueRfis.length > 0 ? `${overdueRfis.length} overdue` : "none overdue"} colour={overdueRfis.length > 0 ? "text-red-400" : openRfis.length > 0 ? "text-amber-400" : "text-slate-500"} icon={MessageSquare} />
-                    <KpiCard label="Win Rate (90d)"     value={winRate !== null ? `${winRate}%` : "—"} sub={decided.length > 0 ? `${won} of ${decided.length} decided` : "no data yet"} colour={winRate !== null && winRate >= 50 ? "text-purple-400" : "text-slate-500"} icon={CheckCircle2} />
+                    <KpiCard label="Win Rate (90d)"     value={winRate !== null ? `${winRate}%` : "—"} sub={decided.length > 0 ? `${won} of ${decided.length} decided` : "no data yet"} colour={winRate !== null && winRate >= 50 ? "text-emerald-400" : "text-slate-500"} icon={CheckCircle2} />
                 </div>
 
                 {/* ── Main content: active projects + right panel ── */}
@@ -530,7 +531,7 @@ export default function HomeClient({ projects, profile, estimates, invoices, var
                             {activeProjectsWithData.length === 0 ? (
                                 <div className="px-5 py-10 text-center">
                                     <p className="text-slate-500 text-sm">No active projects yet.</p>
-                                    <Link href="/dashboard" className="text-xs text-blue-400 hover:underline mt-1 inline-block">View pipeline →</Link>
+                                    <Link href="/dashboard" className={`mt-1 inline-block ${corePipelineTextLinkSmThemed(true)}`}>View pipeline →</Link>
                                 </div>
                             ) : (
                                 <div className="divide-y divide-slate-700/30">
@@ -541,7 +542,7 @@ export default function HomeClient({ projects, profile, estimates, invoices, var
                                                     <div className="flex items-center gap-2 flex-wrap">
                                                         <Link href={`/dashboard/projects/overview?projectId=${p.id}`}
                                                             data-home-project-name
-                                                            className="text-sm font-semibold text-white hover:text-blue-300 transition-colors truncate">
+                                                            className="text-sm font-semibold text-white hover:text-emerald-300 transition-colors truncate">
                                                             {p.name}
                                                         </Link>
                                                         <StatusBadge status={p.status} />
@@ -616,10 +617,10 @@ export default function HomeClient({ projects, profile, estimates, invoices, var
                             <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl overflow-hidden">
                                 <div className="flex items-center justify-between px-5 py-4 border-b border-slate-700/50">
                                     <div className="flex items-center gap-2">
-                                        <TrendingUp className="w-4 h-4 text-blue-400" />
+                                        <TrendingUp className="w-4 h-4 text-emerald-400" />
                                         <h2 className="text-sm font-semibold text-white">Pipeline</h2>
                                     </div>
-                                    <Link href="/dashboard" className="text-xs text-blue-400 hover:underline">View all →</Link>
+                                    <Link href="/dashboard" className={corePipelineTextLinkSmThemed(true)}>View all →</Link>
                                 </div>
                                 <div className="divide-y divide-slate-700/30">
                                     {pipelineProjects.slice(0, 5).map(p => (
@@ -630,7 +631,7 @@ export default function HomeClient({ projects, profile, estimates, invoices, var
                                                 <p className="text-xs text-slate-500">{p.client_name} · {timeAgo(p.proposal_sent_at ?? p.created_at)}</p>
                                             </div>
                                             <div className="text-right">
-                                                {p.potential_value > 0 && <p className="text-sm font-semibold text-blue-400">{fmt(p.potential_value)}</p>}
+                                                {p.potential_value > 0 && <p className="text-sm font-semibold text-emerald-400">{fmt(p.potential_value)}</p>}
                                                 <StatusBadge status={p.proposal_status ?? p.status} />
                                             </div>
                                         </Link>
@@ -670,8 +671,8 @@ export default function HomeClient({ projects, profile, estimates, invoices, var
                             <h3 className="text-sm font-semibold text-white mb-3">Quick Actions</h3>
                             <div className="space-y-1.5">
                                 {[
-                                    { label: "New Project",        href: "/dashboard/projects/new",      icon: Plus,         colour: "text-blue-400" },
-                                    { label: "View Pipeline",      href: "/dashboard",                    icon: TrendingUp,   colour: "text-blue-400" },
+                                    { label: "New Project",        href: "/dashboard/projects/new",      icon: Plus,         colour: "text-emerald-400" },
+                                    { label: "View Pipeline",      href: "/dashboard",                    icon: TrendingUp,   colour: "text-emerald-400" },
                                     { label: "Billing & Invoices", href: "/dashboard/projects/billing",  icon: CreditCard,   colour: "text-amber-400" },
                                     { label: "Variations",         href: "/dashboard/projects/variations",icon: GitBranch,   colour: "text-violet-400" },
                                     { label: "Change Management",  href: "/dashboard/projects/change-management", icon: RefreshCw, colour: "text-red-400" },

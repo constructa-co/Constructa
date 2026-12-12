@@ -102,7 +102,7 @@ describe("draft", () => {
 
     it("seeds no payment stages, terms or wording of its own", () => {
         const blank = draftFromProject({ id: "p", name: "Job" }, keys());
-        expect(blank).toMatchObject({ introduction: "", scope: "", exclusions: "", clarifications: "", closing: "", payments: [], photos: [], caseStudyIds: [], terms: null });
+        expect(blank).toMatchObject({ introduction: "", scope: "", exclusions: "", clarifications: "", closing: "", coverPhoto: null, payments: [], photos: [], caseStudyIds: [], terms: null });
     });
 
     it("keeps fixed-amount stages from the earlier editor as they are until they are replaced", () => {
@@ -120,6 +120,22 @@ describe("draft", () => {
 
 describe("save payload", () => {
     const draft = draftFromProject(context.project, keys());
+
+    it("requires a site photo when the cover choice is the first site photo", () => {
+        vi.stubEnv("CONSTRUCTA_PROPOSAL_COVER_PHOTO", "1");
+        const built = buildProposalPayload({ ...draft, coverPhoto: "site", photos: [] });
+        expect(built.ok).toBe(false);
+        if (built.ok) return;
+        expect(built.fieldErrors.coverPhoto).toMatch(/site photo/i);
+    });
+
+    it("ignores cover choice validation while the rollout gate is off", () => {
+        vi.stubEnv("CONSTRUCTA_PROPOSAL_COVER_PHOTO", "");
+        const built = buildProposalPayload({ ...draft, coverPhoto: "site", photos: [] });
+        expect(built.ok).toBe(true);
+        if (!built.ok) return;
+        expect(built.payload.coverPhoto).toBeNull();
+    });
 
     it("sends the contractor's wording and choices, trimmed, with blank rows dropped", () => {
         const built = buildProposalPayload({
@@ -149,6 +165,30 @@ describe("save payload", () => {
         expect(built.fieldErrors[paymentStageField("a")]).toBe("Name this payment stage.");
         expect(built.fieldErrors[paymentShareField("b")]).toBe("Enter a percentage between 1 and 100.");
         expect(built.fieldErrors.payments).toBe("These stages add up to 120%. Bring them down to 100% or less.");
+    });
+
+    it("rejects stages that total below 100% at the save boundary", () => {
+        const built = buildProposalPayload({
+            ...draft,
+            payments: [{ key: "a", stage: "Deposit", when: "", percentage: "40" }],
+        });
+        expect(built.ok).toBe(false);
+        if (!built.ok) expect(built.fieldErrors.payments).toBe("These stages add up to 40%. Bring them up to 100%.");
+    });
+
+    it("omits incomplete payment rows on the draft boundary so wording can still save", () => {
+        const built = buildProposalPayload({
+            ...draft,
+            scope: "  Updated scope text.  ",
+            payments: [
+                { key: "a", stage: "Deposit", when: "", percentage: "40" },
+                { key: "b", stage: "", when: "", percentage: "60" },
+            ],
+        }, { paymentBoundary: "draft" });
+        expect(built.ok).toBe(true);
+        if (!built.ok) return;
+        expect(built.payload.scope).toBe("Updated scope text.");
+        expect(built.payload.paymentSchedule).toBeNull();
     });
 
     it.each(["0", "366", "30.5", "", "abc"])("rejects a validity of %j days", (validityDays) => {
@@ -300,7 +340,7 @@ describe("readiness", () => {
 
     it("blocks when there is no single estimate to price from", () => {
         const noEstimate = { ...context, estimate: null };
-        expect(reviewReadiness(noEstimate, draftFromProject(context.project, keys())).missing.map((item) => item.key)).toEqual(["contractValue"]);
+        expect(reviewReadiness(noEstimate, draftFromProject(context.project, keys())).missing.map((item) => item.key)).toEqual(["contractValue", "payment"]);
     });
 
     it("explains recommended gaps without blocking", () => {
@@ -369,6 +409,59 @@ describe("saving", () => {
         await expect(pending).resolves.toBe("saved");
         expect(reviewSaveStatus(store.getState())).toBe("saved");
         expect(save).toHaveBeenCalledTimes(1);
+    });
+
+    it("blocks issue when valid 30/70 rows share the screen with a third invalid abc row", () => {
+        const draft = {
+            ...draftFromProject(context.project, keys()),
+            payments: [
+                { key: "deposit", stage: "Deposit", when: "On booking", percentage: "30" },
+                { key: "balance", stage: "Balance", when: "On completion", percentage: "70" },
+                { key: "extra", stage: "Extra", when: "", percentage: "abc" },
+            ],
+        };
+        const readiness = reviewReadiness(context, draft);
+        expect(readiness.ready).toBe(false);
+        expect(readiness.missing.map((item) => item.key)).toContain("payment");
+        expect(readiness.missing.find((item) => item.key === "payment")!.fix).toContain("invalid");
+    });
+
+    it("keeps payment edits unsaved when a draft save omitted invalid rows but saved scope", async () => {
+        const store = storeFor(context);
+        const savedPayments = structuredClone(store.getState().saved.payments);
+        store.dispatch({
+            type: "draft/change",
+            patch: {
+                scope: "Scope saved while a payment row stays invalid.",
+                payments: [
+                    { key: "deposit", stage: "Deposit", when: "On booking", percentage: "30" },
+                    { key: "balance", stage: "Balance", when: "On completion", percentage: "70" },
+                    { key: "extra", stage: "Extra", when: "", percentage: "abc" },
+                ],
+            },
+        });
+        const save = vi.fn<SaveProposalDraft>().mockResolvedValue({ success: true });
+        await expect(saveDraft(store, save)).resolves.toBe("saved");
+        expect(save.mock.calls[0][0].paymentSchedule).toBeNull();
+        expect(store.getState().draft.scope).toBe("Scope saved while a payment row stays invalid.");
+        expect(store.getState().saved.payments).toEqual(savedPayments);
+        expect(reviewSaveStatus(store.getState())).toBe("unsaved");
+    });
+
+    it("saves unrelated wording while payment rows on screen are incomplete", async () => {
+        const store = storeFor(context);
+        store.dispatch({
+            type: "draft/change",
+            patch: {
+                scope: "Scope saved while payments are still being edited.",
+                payments: [{ key: "a", stage: "Deposit", when: "", percentage: "40" }],
+            },
+        });
+        const save = vi.fn<SaveProposalDraft>().mockResolvedValue({ success: true });
+        await expect(saveDraft(store, save)).resolves.toBe("saved");
+        expect(save).toHaveBeenCalledOnce();
+        expect(save.mock.calls[0][0].scope).toBe("Scope saved while payments are still being edited.");
+        expect(save.mock.calls[0][0].paymentSchedule).toBeNull();
     });
 
     it("keeps every input after a failed save and retries with the same payload", async () => {
@@ -518,17 +611,70 @@ describe("send", () => {
         expect(publish).not.toHaveBeenCalled();
     });
 
+    it("does not publish when valid 30/70 rows omit a third invalid share from readiness", async () => {
+        const store = storeFor(context);
+        store.dispatch({ type: "confirm/set", confirmed: true });
+        store.dispatch({
+            type: "draft/change",
+            patch: {
+                payments: [
+                    { key: "deposit", stage: "Deposit", when: "On booking", percentage: "30" },
+                    { key: "balance", stage: "Balance", when: "On completion", percentage: "70" },
+                    { key: "extra", stage: "Extra", when: "", percentage: "abc" },
+                ],
+            },
+        });
+        const publish = vi.fn();
+        await expect(sendProposal(store, {
+            ...deps(publish),
+            readiness: () => reviewReadiness(context, store.getState().draft),
+        })).resolves.toBe("blocked");
+        expect(publish).not.toHaveBeenCalled();
+    });
+
     it("publishes with the chosen response and reports the committed version", async () => {
         const store = storeFor(context);
         store.dispatch({ type: "response/choose", kind: "non_binding_intent" });
         store.dispatch({ type: "confirm/set", confirmed: true });
         const publish = vi.fn<PublishProposal>(async () => ({ ...published, delivery: { status: "sent", email: "alex@example.test" } }));
         await expect(sendProposal(store, deps(publish))).resolves.toBe("published");
-        expect(publish).toHaveBeenCalledWith({ responseKind: "non_binding_intent", deliverByEmail: true, reviewedContent: REVIEWED });
+        expect(publish).toHaveBeenCalledWith({
+            responseKind: "non_binding_intent",
+            deliverByEmail: true,
+            emailRecipientConfirmed: undefined,
+            reviewedContent: REVIEWED,
+        });
         expect(store.getState().send.status).toBe("published");
         expect(store.getState().published).toMatchObject({ versionNumber: 1, responseKind: "non_binding_intent", delivery: { status: "sent" } });
         // A second send needs a fresh confirmation.
         expect(store.getState().confirmed).toBe(false);
+    });
+
+    it("publishes a link without emailing when deliverByEmail is false", async () => {
+        const store = storeFor(context);
+        store.dispatch({ type: "confirm/set", confirmed: true });
+        const publish = vi.fn<PublishProposal>(async () => ({ ...published, delivery: { status: "not_requested" } }));
+        await expect(sendProposal(store, { ...deps(publish), deliverByEmail: false })).resolves.toBe("published");
+        expect(publish).toHaveBeenCalledWith({
+            responseKind: "acknowledgement",
+            deliverByEmail: false,
+            emailRecipientConfirmed: undefined,
+            reviewedContent: REVIEWED,
+        });
+        expect(store.getState().published?.delivery).toEqual({ status: "not_requested" });
+    });
+
+    it("passes recipient confirmation through when emailing on publish", async () => {
+        const store = storeFor(context);
+        store.dispatch({ type: "confirm/set", confirmed: true });
+        const publish = vi.fn<PublishProposal>(async () => ({ ...published, delivery: { status: "sent", email: "alex@example.test" } }));
+        await expect(sendProposal(store, { ...deps(publish), deliverByEmail: true, emailRecipientConfirmed: true })).resolves.toBe("published");
+        expect(publish).toHaveBeenCalledWith({
+            responseKind: "acknowledgement",
+            deliverByEmail: true,
+            emailRecipientConfirmed: true,
+            reviewedContent: REVIEWED,
+        });
     });
 
     it("asks to change a draft after ticking the box to be confirmed again", () => {

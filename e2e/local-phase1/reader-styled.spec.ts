@@ -141,7 +141,10 @@ for (const theme of THEMES) {
         await expect(back).toBeFocused();
         const names = await tabbableNames(dialog);
         // Cover page: Previous is disabled and so is not in the tab order.
-        expect(names).toEqual(["button:Back to drafting", "div:region", "select:Reading page", "button:Next reading page"]);
+        expect(names).toEqual([
+            "button:Back to drafting", "div:region", "button:Section view", "button:Paginated web view",
+            "select:Reading page", "button:Next reading page",
+        ]);
         const n = names.length;
         expect((await focusProbe(page)).at).toBe(0);
 
@@ -202,7 +205,10 @@ test("keyboard reading pages start at the cover and stop at both boundaries", as
     await expect(next).toBeDisabled();
     await expect(select).toBeFocused();
     expect(await style(next, "opacity")).toBe("0.5");
-    expect(await tabbableNames(dialog)).toEqual(["button:Back to drafting", "div:region", "button:Previous reading page", "select:Reading page"]);
+    expect(await tabbableNames(dialog)).toEqual([
+        "button:Back to drafting", "div:region", "button:Section view", "button:Paginated web view",
+        "button:Previous reading page", "select:Reading page",
+    ]);
 
     await previous.focus();
     for (let pageNumber = keys.length - 1; pageNumber >= 1; pageNumber--) {
@@ -293,7 +299,7 @@ test("the exact source draft is retained across reading with no Save, Send or na
     await expect(dialog.locator("[data-doc-section='scope']")).toContainText("Indented second line kept.");
     await expect(dialog.locator("input,textarea,form")).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: /save|send|download|publish|accept/i })).toHaveCount(0);
-    await expect(dialog.getByRole("button")).toHaveCount(3);
+    await expect(dialog.getByRole("button")).toHaveCount(5);
 
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
@@ -309,7 +315,7 @@ test("the exact source draft is retained across reading with no Save, Send or na
     await expect(page.locator("[data-save-status='unsaved']")).toBeVisible();
 });
 
-test("Go to part with the inner reader not overflowing focuses the actual Clarifications subheading without moving the background page", async ({ page }) => {
+test("Go to part with the inner reader not overflowing focuses the Clarifications and qualifications subheading without moving the background page", async ({ page }) => {
     const { dialog } = await openReader(page, { theme: "system-c", shortParts: true }, { width: 1280, height: 1400 });
     const scroller = dialog.locator("[data-document-view-scroll]");
     await dialog.getByLabel("Reading page", { exact: true }).selectOption("scope");
@@ -317,10 +323,11 @@ test("Go to part with the inner reader not overflowing focuses the actual Clarif
     // short synthetic scope (real subheadings) fits its inner scroll container.
     expect(await scroller.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true);
     const parts = dialog.getByLabel("Part of this reading page", { exact: true });
-    await expect(parts.locator("option")).toHaveText(["Not included", "Clarifications"]);
+    const qualificationsHeading = "Clarifications and qualifications";
+    await expect(parts.locator("option")).toHaveText(["Not included", qualificationsHeading]);
     const section = dialog.locator("[data-doc-section='scope']");
     const notIncluded = section.getByRole("heading", { name: "Not included", exact: true, level: 3 });
-    const clarifications = section.getByRole("heading", { name: "Clarifications", exact: true, level: 3 });
+    const clarifications = section.getByRole("heading", { name: qualificationsHeading, exact: true, level: 3 });
     await expect(notIncluded).toBeVisible();
     await expect(clarifications).toBeVisible();
 
@@ -342,7 +349,7 @@ test("Go to part with the inner reader not overflowing focuses the actual Clarif
         w.__a072ScrollY = window.scrollY;
     });
 
-    // One explicit Go focuses the actual Clarifications h3: no inner scroll is
+    // One explicit Go focuses the Clarifications and qualifications h3: no inner scroll is
     // needed (everything already fits) and the background page must not move.
     await dialog.getByRole("button", { name: "Go to part", exact: true }).click();
     await expect(clarifications).toBeFocused();
@@ -356,6 +363,7 @@ test("Go to part with the inner reader not overflowing focuses the actual Clarif
     await expect(section).toContainText("Existing synthetic scope.");
     await expect(section).toContainText("SYNTHETIC excluded item.");
     await expect(section).toContainText("SYNTHETIC clarification note.");
+    await expect(section.locator("[data-doc-clarifications]")).toBeVisible();
     await expect(notIncluded).toBeVisible();
     await expect(clarifications).toBeVisible();
 });

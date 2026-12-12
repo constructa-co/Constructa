@@ -18,8 +18,18 @@
 
 import { buildPastJobs, type ProposalLibrary } from "@/lib/case-library/past-jobs";
 import { computeContractSum, roundMoney } from "./financial";
+import {
+    paymentStagesExceedHundredPercent,
+    paymentStagesMeetHundredPercent,
+    paymentStagesUnderHundredPercent,
+} from "./proposal-payment-percentages";
 import { splitScope } from "./guided-brief";
 import { resolveProgrammeSource } from "./programme-plan";
+import {
+    isProposalCoverPhotoEnabled,
+    parseProposalCoverPhotoChoice,
+    type ProposalCoverPhotoChoice,
+} from "@/lib/proposal-cover-photo";
 import {
     buildProposalPublicationSnapshot,
     sanitisePhotos,
@@ -28,6 +38,7 @@ import {
     type ProposalPublicationProjectInput,
     type ProposalPublicationSnapshot,
 } from "./proposal-publication";
+import { PREVIEW_PROPOSAL_PUBLICATION_ID } from "./proposal-document";
 import { evaluateProposalReadiness, type ProposalReadiness } from "./proposal-readiness";
 import { DEFAULT_RESPONSE_KIND, type ProposalResponseKind } from "./proposal-response";
 import {
@@ -83,6 +94,8 @@ export interface ProposalDraft {
     clarifications: string;
     closing: string;
     validityDays: string;
+    /** Null keeps proposals without a cover image until the contractor chooses one. */
+    coverPhoto: ProposalCoverPhotoChoice | null;
     payments: PaymentStageDraft[];
     /**
      * Payment stages with fixed amounts, set in the earlier editor. They are
@@ -96,6 +109,7 @@ export interface ProposalDraft {
 }
 
 export interface ReviewProject extends ProposalPublicationProjectInput {
+    proposal_cover_photo?: string | null;
     brief_scope?: string | null;
     contract_exclusions?: string | null;
     contract_clarifications?: string | null;
@@ -140,6 +154,9 @@ export function draftFromProject(project: ReviewProject, makeKey: () => string):
         clarifications: project.clarifications_text?.trim() ? project.clarifications_text : project.contract_clarifications ?? "",
         closing: project.closing_statement ?? "",
         validityDays: String(project.validity_days ?? DEFAULT_VALIDITY_DAYS),
+        coverPhoto: isProposalCoverPhotoEnabled()
+            ? parseProposalCoverPhotoChoice(project.proposal_cover_photo)
+            : null,
         payments: fixed ? [] : schedule.map((row) => {
             const r = asRecord(row);
             return {
@@ -187,6 +204,7 @@ export function standardTermDrafts(): TermDraft[] {
 const comparable = (draft: ProposalDraft) => JSON.stringify([
     draft.introduction, draft.scope, draft.exclusions, draft.clarifications, draft.closing,
     draft.validityDays.trim(),
+    draft.coverPhoto,
     draft.payments.map((row) => [row.stage, row.when, row.percentage.trim()]),
     draft.fixedPayments === null,
     draft.photos,
@@ -275,6 +293,7 @@ export interface ProposalDraftPayload {
     clarifications: string;
     closing: string;
     validityDays: number;
+    coverPhoto: ProposalCoverPhotoChoice | null;
     /** Null leaves the saved payment stages as they are. */
     paymentSchedule: Array<{ id: string; stage: string; description: string; percentage: number }> | null;
     photos: PhotoDraft[];
@@ -291,6 +310,14 @@ function parsePercentage(raw: string): number | null {
     const cleaned = raw.trim().replace(/%$/, "").trim();
     if (!/^\d{1,3}(\.\d{1,2})?$/.test(cleaned)) return null;
     return Number(cleaned);
+}
+
+/** Field errors for payment rows that are on screen at issue/save-persist boundaries. */
+export function draftPaymentFieldErrors(draft: ProposalDraft): ReviewFieldErrors {
+    if (draft.fixedPayments) return {};
+    const fieldErrors: ReviewFieldErrors = {};
+    builtPayments(draft, fieldErrors);
+    return fieldErrors;
 }
 
 /** The payment stages the draft describes, ignoring rows left completely blank. */
@@ -310,7 +337,11 @@ function builtPayments(draft: ProposalDraft, fieldErrors: ReviewFieldErrors) {
         rows.push({ id: row.key, stage, description: when.slice(0, 1000), percentage });
     }
     const total = roundMoney(rows.reduce((sum, row) => sum + row.percentage, 0));
-    if (total > 100) fieldErrors.payments = `These stages add up to ${total}%. Bring them down to 100% or less.`;
+    if (paymentStagesExceedHundredPercent(total)) {
+        fieldErrors.payments = `These stages add up to ${total}%. Bring them down to 100% or less.`;
+    } else if (rows.length > 0 && paymentStagesUnderHundredPercent(total)) {
+        fieldErrors.payments = `These stages add up to ${total}%. Bring them up to 100%.`;
+    }
     return rows;
 }
 
@@ -318,7 +349,14 @@ export type BuildPayloadResult =
     | { ok: true; payload: ProposalDraftPayload }
     | { ok: false; fieldErrors: ReviewFieldErrors };
 
-export function buildProposalPayload(draft: ProposalDraft): BuildPayloadResult {
+/** When `draft`, incomplete or non-100% payment rows are omitted (`null`) so other fields can save. */
+export type ProposalPaymentBoundary = "draft" | "persist";
+
+export function buildProposalPayload(
+    draft: ProposalDraft,
+    options?: { paymentBoundary?: ProposalPaymentBoundary },
+): BuildPayloadResult {
+    const paymentBoundary = options?.paymentBoundary ?? "persist";
     const fieldErrors: ReviewFieldErrors = {};
 
     for (const field of WORDING_FIELDS) {
@@ -331,7 +369,24 @@ export function buildProposalPayload(draft: ProposalDraft): BuildPayloadResult {
     const validityDays = /^\d{1,3}$/.test(validity) ? Number(validity) : NaN;
     if (!(validityDays >= 1 && validityDays <= 365)) fieldErrors.validityDays = "Enter a number of days between 1 and 365.";
 
-    const paymentSchedule = draft.fixedPayments ? null : builtPayments(draft, fieldErrors);
+    let paymentSchedule: ProposalDraftPayload["paymentSchedule"] = null;
+    if (!draft.fixedPayments) {
+        const paymentErrors: ReviewFieldErrors = {};
+        const rows = builtPayments(draft, paymentErrors);
+        if (paymentBoundary === "persist") {
+            Object.assign(fieldErrors, paymentErrors);
+            paymentSchedule = rows;
+        } else {
+            const total = roundMoney(rows.reduce((sum, row) => sum + row.percentage, 0));
+            if (
+                Object.keys(paymentErrors).length === 0
+                && rows.length > 0
+                && paymentStagesMeetHundredPercent(total)
+            ) {
+                paymentSchedule = rows;
+            }
+        }
+    }
 
     let terms: ProposalTermsClause[] | null = null;
     if (draft.terms) {
@@ -345,6 +400,11 @@ export function buildProposalPayload(draft: ProposalDraft): BuildPayloadResult {
         });
     }
 
+    const coverPhoto = isProposalCoverPhotoEnabled() ? draft.coverPhoto : null;
+    if (coverPhoto === "site" && draft.photos.filter((photo) => photo.url.trim()).length === 0) {
+        fieldErrors.coverPhoto = "Add a site photo below, or choose a different cover image.";
+    }
+
     if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
     return {
         ok: true,
@@ -355,6 +415,7 @@ export function buildProposalPayload(draft: ProposalDraft): BuildPayloadResult {
             clarifications: draft.clarifications.trim(),
             closing: draft.closing.trim(),
             validityDays,
+            coverPhoto,
             paymentSchedule,
             photos: draft.photos
                 .filter((photo) => photo.url)
@@ -368,10 +429,13 @@ export function buildProposalPayload(draft: ProposalDraft): BuildPayloadResult {
 
 // ── The draft as the project it would publish ────────────────────────────────
 
-/** The payment stages a draft would publish, in the stored shape. */
+/** The payment stages a draft would publish, in the stored shape (issue-boundary strict). */
 function draftPaymentSchedule(draft: ProposalDraft): unknown[] {
     if (draft.fixedPayments) return draft.fixedPayments;
-    return builtPayments(draft, {});
+    const fieldErrors: ReviewFieldErrors = {};
+    const rows = builtPayments(draft, fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) return rows;
+    return rows;
 }
 
 function draftTerms(draft: ProposalDraft): ProposalTermsClause[] {
@@ -394,6 +458,7 @@ export function projectWithDraft(project: ReviewProject, draft: ProposalDraft): 
         payment_schedule: draftPaymentSchedule(draft),
         site_photos: draft.photos,
         selected_case_study_ids: draft.caseStudyIds,
+        ...(isProposalCoverPhotoEnabled() ? { proposal_cover_photo: draft.coverPhoto } : {}),
     };
 }
 
@@ -404,15 +469,18 @@ export function contractSumOf(estimate: ProposalPublicationEstimateInput | null)
 /** What must be true before this draft can be sent, and what would improve it. */
 export function reviewReadiness(context: ReviewContext, draft: ProposalDraft): ProposalReadiness {
     const project = projectWithDraft(context.project, draft);
+    const paymentFieldErrors = draftPaymentFieldErrors(draft);
     return evaluateProposalReadiness({
         projectName: project.name,
         clientName: project.client_name,
+        siteAddress: project.site_address,
         scope: draft.scope,
         contractSum: contractSumOf(context.estimate),
         programmePhases: resolveProgrammeSource(project).phases,
         projectStartDate: project.start_date,
         programmeWorkingPattern: project.programme_working_pattern,
         paymentSchedule: project.payment_schedule,
+        paymentHasUnusableRows: !draft.fixedPayments && Object.keys(paymentFieldErrors).length > 0,
         terms: draftTerms(draft),
         introduction: draft.introduction,
         aboutBusiness: context.profile.capability_statement,
@@ -425,7 +493,7 @@ export function reviewReadiness(context: ReviewContext, draft: ProposalDraft): P
     });
 }
 
-export const PREVIEW_PUBLICATION_ID = "00000000-0000-4000-8000-000000000000";
+export const PREVIEW_PUBLICATION_ID = PREVIEW_PROPOSAL_PUBLICATION_ID;
 
 /**
  * The snapshot this draft would publish, for the preview. It is built by the
@@ -557,7 +625,7 @@ export function initialReviewState(draft: ProposalDraft, saved: ProposalDraft): 
 export type ReviewAction =
     | { type: "draft/change"; patch: Partial<ProposalDraft> }
     | { type: "save/started" }
-    | { type: "save/succeeded"; snapshot: ProposalDraft }
+    | { type: "save/succeeded"; snapshot: ProposalDraft; paymentsPersisted: boolean }
     | { type: "save/failed"; error: string; fieldErrors?: ReviewFieldErrors }
     | { type: "ai/started"; field: WordingField; requestId: string }
     | { type: "ai/succeeded"; requestId: string; suggestion: WordingSuggestion }
@@ -591,8 +659,16 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
             if (state.save.status === "saving") return state;
             return { ...state, save: { status: "saving", error: null }, fieldErrors: {} };
 
-        case "save/succeeded":
-            return { ...state, saved: action.snapshot, save: { status: "idle", error: null } };
+        case "save/succeeded": {
+            const saved = action.paymentsPersisted
+                ? action.snapshot
+                : {
+                    ...action.snapshot,
+                    payments: state.saved.payments,
+                    fixedPayments: state.saved.fixedPayments,
+                };
+            return { ...state, saved, save: { status: "idle", error: null } };
+        }
 
         case "save/failed":
             return { ...state, save: { status: "failed", error: action.error }, fieldErrors: action.fieldErrors ?? {} };
@@ -721,6 +797,10 @@ export const SEND_BLOCK_MESSAGE: Record<Exclude<SendBlock, null>, string> = {
     "not-confirmed": "Tick the box to confirm this proposal is ready to go to your client.",
 };
 
+/** Shown when the contractor opted in to email but has not confirmed the recipient address. */
+export const EMAIL_RECIPIENT_CONFIRM_ERROR =
+    "Tick the box to confirm emailing this address. Preview confirmation alone does not send an email.";
+
 // ── Controllers ──────────────────────────────────────────────────────────────
 
 export interface ReviewStore {
@@ -752,10 +832,17 @@ export type AskWording = (field: WordingField, text: string) => Promise<{ ok: tr
 export type PublishProposal = (input: {
     responseKind: ProposalResponseKind;
     deliverByEmail: boolean;
+    /** Required when deliverByEmail is true — confirms the saved client email recipient. */
+    emailRecipientConfirmed?: boolean;
     /** The fingerprint of the content the contractor confirmed. */
     reviewedContent: string;
 }) => Outcome<Omit<PublishedResult, "responseKind">>;
-export type RetryDelivery = (input: { publicationId: string; url: string }) => Outcome<{ delivery: DeliveryOutcome }>;
+export type RetryDelivery = (input: {
+    publicationId: string;
+    url: string;
+    /** Confirms the contractor still intends to email the recipient on this publication. */
+    recipientEmailConfirmed?: boolean;
+}) => Outcome<{ delivery: DeliveryOutcome }>;
 
 export type DraftSaveOutcome = "saved" | "failed" | "invalid" | "busy";
 
@@ -764,7 +851,7 @@ export async function saveDraft(store: ReviewStore, save: SaveProposalDraft): Pr
     const state = store.getState();
     if (state.save.status === "saving") return "busy";
 
-    const built = buildProposalPayload(state.draft);
+    const built = buildProposalPayload(state.draft, { paymentBoundary: "draft" });
     if (!built.ok) {
         store.dispatch({ type: "save/failed", error: "Fix the highlighted details, then save.", fieldErrors: built.fieldErrors });
         return "invalid";
@@ -775,7 +862,8 @@ export async function saveDraft(store: ReviewStore, save: SaveProposalDraft): Pr
     try {
         const result = await save(built.payload);
         if (result.success) {
-            store.dispatch({ type: "save/succeeded", snapshot });
+            const paymentsPersisted = built.payload.paymentSchedule !== null;
+            store.dispatch({ type: "save/succeeded", snapshot, paymentsPersisted });
             return "saved";
         }
         store.dispatch({ type: "save/failed", error: result.error || DRAFT_SAVE_ERROR });
@@ -835,6 +923,7 @@ export async function sendProposal(
         publish: PublishProposal;
         readiness: () => Pick<ProposalReadiness, "ready">;
         deliverByEmail: boolean;
+        emailRecipientConfirmed?: boolean;
         /**
          * The fingerprint of the proposal as it stands on screen now, or null
          * when there is nothing that could be sent. Read after any save, so
@@ -869,7 +958,12 @@ export async function sendProposal(
     }
 
     try {
-        const result = await deps.publish({ responseKind, deliverByEmail: deps.deliverByEmail, reviewedContent });
+        const result = await deps.publish({
+            responseKind,
+            deliverByEmail: deps.deliverByEmail,
+            emailRecipientConfirmed: deps.emailRecipientConfirmed,
+            reviewedContent,
+        });
         if (!result.success) {
             store.dispatch({ type: "send/failed", error: result.error || PUBLISH_ERROR, changed: result.changed === true });
             return "failed";

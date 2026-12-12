@@ -14,6 +14,7 @@ import { useState } from "react";
 import { Copy, Link2, Loader2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { createSupervisorTokenAction } from "../actions";
+import { coreFocusRing, coreFocusVisibleRing, corePrimaryButton } from "@/lib/core-editing-palette";
 
 export function SupervisorInvite({ projectId }: { projectId: string }) {
     const [open, setOpen] = useState(false);
@@ -82,7 +83,7 @@ export function SupervisorInvite({ projectId }: { projectId: string }) {
                             value={name}
                             onChange={e => setName(e.target.value)}
                             placeholder="e.g. John Smith"
-                            className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                            className={`w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-600 ${coreFocusRing}`}
                         />
                     </div>
                     <div>
@@ -92,14 +93,14 @@ export function SupervisorInvite({ projectId }: { projectId: string }) {
                             value={email}
                             onChange={e => setEmail(e.target.value)}
                             placeholder="supervisor@example.com"
-                            className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                            className={`w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-600 ${coreFocusRing}`}
                         />
                     </div>
                     <div className="flex gap-2">
                         <button
                             onClick={handleCreate}
                             disabled={saving}
-                            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+                            className={`flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg transition-colors disabled:opacity-50 ${corePrimaryButton} hover:bg-[#e0f9e3] ${coreFocusVisibleRing}`}
                         >
                             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5" />}
                             Generate Link

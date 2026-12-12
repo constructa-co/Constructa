@@ -1,4 +1,12 @@
 import { getLaunchProfile } from "@/lib/launch-profile";
+import { marketingPageMetadata } from "@/lib/marketing-seo";
+
+export const metadata = marketingPageMetadata({
+  title: "Customers | Constructa",
+  description:
+    "Built for small and micro construction businesses who quote, plan and deliver work themselves.",
+  pathname: "/customers",
+});
 
 function CtaArrow() {
   return (
@@ -54,10 +62,10 @@ function FullCustomersPage() {
               </a>
               <span className="text-gray-400">or</span>
               <a
-                href="/"
+                href="/apply"
                 className="inline-flex items-center px-6 py-1.5 rounded-lg bg-white text-black text-sm font-medium hover:bg-gray-100 transition-colors duration-200"
               >
-                Join the waitlist
+                Apply to the founding cohort
                 <CtaArrow />
               </a>
             </div>

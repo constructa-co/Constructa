@@ -72,7 +72,7 @@ describe("optional additions guidance", () => {
         expect(optional.length).toBeGreaterThan(0);
 
         expect(markup).not.toContain("Would improve it. You can send without these.");
-        const block = markup.match(/<h3[^>]*>Optional additions to consider<\/h3><p class="([^"]*)" data-recommended-note="true">([\s\S]*?)<\/p><ul class="mt-2 space-y-2">([\s\S]*?)<\/ul>/);
+        const block = markup.match(/<summary[^>]*>[\s\S]*?Optional additions to consider[\s\S]*?<\/summary><p class="([^"]*)" data-recommended-note="true">([\s\S]*?)<\/p><ul class="mt-2 space-y-2">([\s\S]*?)<\/ul>/);
         expect(block, "heading, note and list sit together in that order").not.toBeNull();
         expect(block![1]).toContain("mt-1 text-sm");
         expect(block![2]).toBe(NOTE);
@@ -106,6 +106,20 @@ describe("optional additions guidance", () => {
         const locked = review(context(GAPS), LOCK);
         expect(locked).not.toContain("data-recommended-note");
         expect(locked).not.toContain("Optional additions to consider");
+    });
+
+    it("starts optional suggestions closed without hiding a selected-case failure or changing readiness", () => {
+        const ctx = context({ ...GAPS, selected_case_study_ids: ["lib:00000000-0000-4000-8000-000000000000"] });
+        const markup = review(ctx);
+        const disclosure = markup.match(/<details[^>]*data-proposal-optional[^>]*>[\s\S]*?<\/details>/)?.[0];
+        expect(disclosure).toBeDefined();
+        expect(disclosure?.match(/^<details[^>]*>/)?.[0]).not.toMatch(/\sopen(?:=|\s|>)/);
+        expect(disclosure).toContain("min-h-11");
+        expect(disclosure).not.toContain("data-readiness-item");
+        const needed = markup.slice(0, markup.indexOf("data-proposal-optional"));
+        expect(needed).toContain('data-readiness-item="caseStudySelection" data-ok="false"');
+        expect(readinessOf(ctx).ready).toBe(false);
+        expect(markup).toContain('data-send-block="not-ready"');
     });
 
     it("rendering writes nothing and leaves the saved project and draft as they were", () => {

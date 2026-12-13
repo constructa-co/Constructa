@@ -684,8 +684,11 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
                     </ul>
 
                     {readiness.recommended.some((item) => !item.ok) && (
-                        <>
-                            <h3 className={`mt-5 text-sm font-semibold ${s.body}`}>Optional additions to consider</h3>
+                        <details className="mt-5 group" data-proposal-optional>
+                            <summary className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-md text-sm font-semibold ${s.body} ${coreFocusVisibleRing}`}>
+                                Optional additions to consider
+                                <ChevronDown className="w-5 h-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+                            </summary>
                             <p className={`mt-1 text-sm ${s.muted}`} data-recommended-note>
                                 None of these is needed to send. Add the ones that suit this job: site photos and a relevant past job can help your client picture the work. Anything you have already chosen, such as a past job, still has to pass the Needed checks above.
                             </p>
@@ -709,7 +712,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
                                     </li>
                                 ))}
                             </ul>
-                        </>
+                        </details>
                     )}
                 </section>
             )}

@@ -6,18 +6,16 @@ export function HomeReviewCaptures() {
   return (
     <section id="review-captures" aria-labelledby="review-captures-title" className={`${ui.section} ${shots.screenshots}`}>
       <div className={ui.sectionIntro}>
-        <p className={ui.eyebrow}>Actual review screens</p>
+        <p className={ui.eyebrow}>Example components</p>
         <h2 id="review-captures-title">The interface behind the journey.</h2>
         <p>
-          Two steps from the current phase-one review: setting price percentages on an estimate, and saving a programme
-          ready for proposal review.
+          Two examples from the review interface: estimate totals and programme stages, shown with sample data.
         </p>
       </div>
 
       <p className={shots.qualification}>
-        These are synthetic journey fixture captures from 15 November 2026. They show the current review interface with
-        made-up data and simulated saves. Live signup, email and production saving require separate verification. Controls
-        may still change before release.
+        Captured on 11 December 2026 with sample data. Offline render: these component images do not verify live accounts,
+        saving, email or publication. The Saved label is seeded sample state; nothing was saved. Controls may change before release.
       </p>
 
       <div className={shots.figures}>
@@ -28,11 +26,12 @@ export function HomeReviewCaptures() {
               <div>
                 <h3>{capture.title}</h3>
                 <p className={shots.capturedLine}>
-                  Synthetic journey fixture capture · <time dateTime={capture.capturedOn}>{capture.capturedLabel}</time> ·
-                  Current review interface · Simulated saves
+                  Example component · <time dateTime={capture.capturedOn}>{capture.capturedLabel}</time> ·
+                  Sample data · Offline render
                 </p>
               </div>
               <div>
+                <p>{capture.viewNote}</p>
                 <p>{capture.description}</p>
                 <p>{capture.sample}</p>
               </div>

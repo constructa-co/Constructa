@@ -1,0 +1,47 @@
+{
+  "sourceMain": "43eaea804735c9d1fd50707b18aec9803fc9c164",
+  "captureCommit": "8b17389fed17b5bab68bb4323980f9e4acd4a766",
+  "run": 48741587099,
+  "artifact": 16498529796,
+  "artifactSha256": "fb700dd9bee502a8457fafdd5b8ce51a4c1a6c0389b0841684c75fe5eaf31cba",
+  "capturedOn": "2026-12-11",
+  "files": [
+    {
+      "file": "estimate-domestic-1440.png",
+      "width": 3354,
+      "height": 1518,
+      "bytes": 206379,
+      "sha256": "877312ef1ccf1c2147f10a8176439dedd1a52cc1922945ca73016f7ed1b85946",
+      "gitBlob": "1d0c7b38832a46e7d1c30f9b5bd91344f349719e"
+    },
+    {
+      "file": "estimate-domestic-375.png",
+      "width": 981,
+      "height": 1710,
+      "bytes": 208629,
+      "sha256": "ae8bb8d98a6f6233a792dd54b075a91c44371c7aa742f8d3919a7bb18ae0c1ec",
+      "gitBlob": "db5e8d10b64b51733d8e188b37f8f2db5eebe81e"
+    },
+    {
+      "file": "programme-domestic-1440.png",
+      "width": 3642,
+      "height": 1116,
+      "bytes": 195232,
+      "sha256": "ac0d6fed79aa670d6ffcbd1d93010be6a62a2e76b02167fa73bf9f9b4b659bb0",
+      "gitBlob": "73a2f49f14e9e26fc85aedd2e5d026acf224aa42"
+    },
+    {
+      "file": "programme-domestic-375.png",
+      "width": 1053,
+      "height": 1566,
+      "bytes": 141983,
+      "sha256": "c09cd53afe118232b4ee4b9037830dc75eb425251d4449fc06b5f6a941801d47",
+      "gitBlob": "ea13ff32a8fb4946c1e97ab20ed5feae1895c0ba"
+    }
+  ],
+  "deviceScaleFactor": 3,
+  "cssViewports": [
+    375,
+    1440
+  ]
+}

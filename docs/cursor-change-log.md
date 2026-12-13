@@ -1777,3 +1777,11 @@ Import preview now names visible tabs whose headings could not be recognised, st
 Added an unused pure pence calculator and bounded design for direct/construction/running/named-prior bases, ordered fixed/percentage adjustments, explicit mark-up versus margin, validated supplied phase shares and signed penny rounding. Existing financial.ts, defaults and production consumers are unchanged. Baseline adce4a57 deliberately delegated to legacy arithmetic; cloud CI47583638910 confirmed two numerical selected-base failures while the legacy golden passed. The same original tests then passed with the implementation (28-test suite on b7e3adee).
 
 Follow-up cases explicitly cover a synthetic £1.5M package (150,000,000p), JSON-safe output and wrong-version rejection. No private benchmark cells are used; supplied programme totals do not prove calendar/crew derivation. Fresh final-head cloud verification and targeted independent-review confirmation are pending. Local tests/builds remain NOT RUN below16GiB. No UI, persistence, schema, VAT, hosted action or default changes.
+
+## 6 December 2026 — D172 crew-derived duration draft
+
+Added an unused pure single-stage duration API with explicit per-bill-unit/whole-job hours, planned crew capacity and reasoned manual duration. Actual cloud baseline951045d0 recorded two numerical failures before implementation; the original five tests remain unchanged. The current calculator uses exact source-decimal ratios for working-day ceilings, preserves unknowns and known zero, rejects invalid/unsafe inputs, and reports manual capacity shortfalls. Paid gang floors do not supply capacity. It assumes one crew shift per working day; dates, multiple/shared crews, existing consumers and storage remain outside this draft. Local tests/builds are NOT RUN below16GiB; fresh cloud verification supplies runtime evidence. No UI, persistence or release is implied.
+
+## 7 December 2026 — D176 crew-duration branch refresh
+
+Normally merged current main into the held crew-duration draft. Kept both changelog histories; pure calculator and its tests are unchanged. Fresh cloud checks pending. Vercel Preview remains failing its Supabase target configuration guard; no settings or release changes.

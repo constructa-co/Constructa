@@ -28,7 +28,7 @@ This document proposes one draft integration branch from verified main `43eaea80
 - Every input appends a changelog: preserve both histories in normal merge commits.
 - #362 intentionally removes the old “Saved total before VAT” label. #366's browser assertion must follow the neutral wording, retaining all monetary, editor, keyboard and no-write checks. Never restore the inaccurate product wording to satisfy a stale assertion.
 - #355/#366 share estimate state/editor and guarded fixture registration. Preserve the live checklist callbacks plus stable singleton editor identities and all fixture guard entries; reject silent whole-file selection.
-- #358/#364/#367 share the programme component. Retain 44px controls, full dependency names and the phone stack together, while preserving desktop 52px row/bar geometry and initial dates. Integrated browser failures will be repaired on this branch only.
+- #358/#364/#367 share the programme component. Retain 44px controls, full dependency names and the phone stack together, while preserving desktop row/bar alignment and initial dates. Integrated browser failures will be repaired on this branch only.
 - #363 depends on the mandatory/optional advice distinction: mandatory errors stay visible.
 - #361 captures are dated offline renders of main43ea, not captures of the integrated UI or a new production release. Retain truthful source/seeded-data labels; known changed totals/controls can differ. No new screenshot-current claim.
 - Low-level fixtures share guards: retain fail-closed network/write restrictions and every added case. No workflow, financial-engine, schema, auth, form-activation or database-target changes are intended.
@@ -50,3 +50,7 @@ Sign-up terms tick-box remains open: source/fixture evidence exists, but current
 ## Actual source integration
 
 All ten selected exact heads are ancestors of this batch through normal merges. Concrete conflicts were changelog appends, fixture guard enumeration, estimate editor placement/callbacks, and programme phone stack versus larger controls. Both histories and all fixture entries retained. Quote checklist remains a single component; experience/full-scope/opening editors each render once with stable keys; live clarification callback retained. Programme widths retain460px desktop min track/52px row geometry with responsive phone stacking,44px targets and complete dependency names. One stale #366 assertion now follows the neutral total label, with money/editor/no-write checks unchanged. Cloud CI and independent review are pending at proposal commit time.
+
+## Cloud integration correction
+
+The first combined run passed build/type/lint and7,771unit tests (5skipped), but browser tests finished68passed/2failed/80intentional skips. Both failures were the old #367 assertion expecting52px desktop rows. Exact #358 source deliberately uses88px rows to fit44px controls and readable feedback, with matching chart geometry. The initial proposal's52px expectation was inaccurate. The follow-up keeps the approved product source unchanged, asserts exact88px rows AND30px bars with centre alignment, and retains phone fit/date/value/focus/no-write assertions. The failed run remains evidence; no skip, timeout or assertion tolerance was relaxed.

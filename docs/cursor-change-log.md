@@ -1849,3 +1849,5 @@ Adopted actual3x domestic PNGs from8b/run48741587099/artifact16498529796 (digest
 
 ## 13 December 2026 — design-review integration batch (held)
 Normal-merge ten reviewed inputs355/357/362/366/358/364/367/363/359/361 frommain43ea; preserve both changelog histories, fixture guards, live checklist callback, single stable editors and responsive programme controls. Wait360 superseded/365 baseline. Combined cloud checks and independent Cursor review required; no main merge, settings or hosted writes.
+
+13Dec batch integration follow-up: cloudrun49081884347 exposed2old #36752px assertions against deliberately approved #35888px rows. Keep productsourceunchanged; assert88px plus30pxbars/centre alignment and retainallphone/date/focus/no-writechecks. Firstbrowser68PASS2FAIL80SKIP preserved.

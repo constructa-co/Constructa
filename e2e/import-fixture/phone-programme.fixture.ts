@@ -33,7 +33,12 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
                 const row = element.closest('div[style*="height"]')!.getBoundingClientRect();
                 return { top: row.top, height: row.height };
             });
-            return { clientWidth: root.clientWidth, scrollWidth: root.scrollWidth, left: bounds.left, right: bounds.right, fields, rows };
+            const bars = [...root.querySelectorAll("[data-planner-duration]")].map(element => {
+                const wrapper = element.parentElement!.getBoundingClientRect();
+                const fill = element.getBoundingClientRect();
+                return { top: wrapper.top, height: wrapper.height, fillHeight: fill.height };
+            });
+            return { clientWidth: root.clientWidth, scrollWidth: root.scrollWidth, left: bounds.left, right: bounds.right, fields, rows, bars };
         });
         writeFileSync(info.outputPath(`phone-fields-${scenario}-${width}.json`), JSON.stringify({ width, scenario, dates, values, metrics }, null, 2));
         await page.screenshot({ path: info.outputPath(`phone-fields-${scenario}-${width}-viewport.png`) });
@@ -46,7 +51,16 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
                 expect(field.width).toBeGreaterThan(0);
             });
         } else {
-            metrics.rows.forEach(row => expect(row.height).toBe(52));
+            // #358 deliberately uses 88px rows for 44px controls plus readable feedback.
+            // Keep the exact approved geometry, not #367's older 52px-main snapshot.
+            expect(metrics.bars).toHaveLength(count);
+            metrics.rows.forEach((row, index) => {
+                expect(row.height).toBe(88);
+                const bar = metrics.bars[index];
+                expect(bar.height).toBe(30);
+                expect(bar.fillHeight).toBe(30);
+                expect(Math.abs(row.top + row.height / 2 - bar.top - bar.height / 2)).toBeLessThanOrEqual(1);
+            });
         }
         const duration = table.locator('input[type="number"]').first();
         await duration.fill("0"); // Existing invalid path never changes phases or saves.

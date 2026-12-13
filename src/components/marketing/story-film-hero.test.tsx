@@ -35,6 +35,7 @@ describe('StoryFilmHero', () => {
     const on = renderToStaticMarkup(<StoryFilmHero />);
     expect(on).toContain('Preview one-time intro');
     expect(on).toContain('Skip');
-    expect(on).toContain('Enter');
+    expect(on).toContain('Applications not open yet');
+    expect(on).toMatch(/href="\/apply"/);
   });
 });

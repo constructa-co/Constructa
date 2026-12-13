@@ -51,7 +51,7 @@ describe("about preview status in What's next", () => {
     expect(whatsNext).toContain("phase-one review");
     expect(whatsNext).toContain("not currently offered for live customer work");
     expect(whatsNext).toContain("The work-winning journey centres on company, brief, estimate, programme and proposal. Later delivery tools are not promised as ready.");
-    expect(whatsNext).toMatch(/href="\/apply"[^>]*>Apply to the founding cohort →<\/a>/);
+    expect(whatsNext).toMatch(/href="\/apply"[^>]*>Applications not open yet →<\/a>/);
     expect(whatsNext).toMatch(/href="\/pricing"[^>]*>Preview access →<\/a>/);
     const applyIndex = whatsNext.indexOf('href="/apply"');
     const pricingIndex = whatsNext.indexOf('href="/pricing"');

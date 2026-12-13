@@ -270,11 +270,13 @@ export function summarisePrice(
     const prelimsPct = toNumber(percentages.prelims_pct);
     adjustments.push({
         key: "prelims",
-        label: "Preliminaries",
+        label: prelimsFromLines ? "Additional preliminaries" : "Preliminaries",
         pct: prelimsPct,
         amount: prelimsFromLines ? 0 : roundMoney(sum.prelimsTotal),
-        note: prelimsFromLines && prelimsPct > 0
-            ? `You have ${formatGBP(sum.prelimsTotal)} of prelims lines and a ${prelimsPct}% prelims allowance. Priced lines take precedence, so the allowance is not charged — check you are not double counting.`
+        note: prelimsFromLines
+            ? prelimsPct > 0
+                ? `You have ${formatGBP(sum.prelimsTotal)} of prelims lines and a ${prelimsPct}% prelims allowance. Priced lines take precedence, so the allowance is not charged — check you are not double counting.`
+                : `${formatGBP(sum.prelimsTotal)} of preliminaries is already included in Your price lines above. No additional allowance is charged.`
             : undefined,
     });
     push("overhead", "Overhead", toNumber(percentages.overhead_pct), sum.overheadAmount);

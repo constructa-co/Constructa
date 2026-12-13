@@ -1851,3 +1851,10 @@ Adopted actual3x domestic PNGs from8b/run48741587099/artifact16498529796 (digest
 Normal-merge ten reviewed inputs355/357/362/366/358/364/367/363/359/361 frommain43ea; preserve both changelog histories, fixture guards, live checklist callback, single stable editors and responsive programme controls. Wait360 superseded/365 baseline. Combined cloud checks and independent Cursor review required; no main merge, settings or hosted writes.
 
 13Dec batch integration follow-up: cloudrun49081884347 exposed2old #36752px assertions against deliberately approved #35888px rows. Keep productsourceunchanged; assert88px plus30pxbars/centre alignment and retainallphone/date/focus/no-writechecks. Firstbrowser68PASS2FAIL80SKIP preserved.
+## 6 December 2026 — D172 crew-derived duration draft
+
+Added an unused pure single-stage duration API with explicit per-bill-unit/whole-job hours, planned crew capacity and reasoned manual duration. Actual cloud baseline951045d0 recorded two numerical failures before implementation; the original five tests remain unchanged. The current calculator uses exact source-decimal ratios for working-day ceilings, preserves unknowns and known zero, rejects invalid/unsafe inputs, and reports manual capacity shortfalls. Paid gang floors do not supply capacity. It assumes one crew shift per working day; dates, multiple/shared crews, existing consumers and storage remain outside this draft. Local tests/builds are NOT RUN below16GiB; fresh cloud verification supplies runtime evidence. No UI, persistence or release is implied.
+
+## 7 December 2026 — D176 crew-duration branch refresh
+
+Normally merged current main into the held crew-duration draft. Kept both changelog histories; pure calculator and its tests are unchanged. Fresh cloud checks pending. Vercel Preview remains failing its Supabase target configuration guard; no settings or release changes.

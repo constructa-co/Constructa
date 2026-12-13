@@ -54,3 +54,7 @@ All ten selected exact heads are ancestors of this batch through normal merges. 
 ## Cloud integration correction
 
 The first combined run passed build/type/lint and7,771unit tests (5skipped), but browser tests finished68passed/2failed/80intentional skips. Both failures were the old #367 assertion expecting52px desktop rows. Exact #358 source deliberately uses88px rows to fit44px controls and readable feedback, with matching chart geometry. The initial proposal's52px expectation was inaccurate. The follow-up keeps the approved product source unchanged, asserts exact88px rows AND30px bars with centre alignment, and retains phone fit/date/value/focus/no-write assertions. The failed run remains evidence; no skip, timeout or assertion tolerance was relaxed.
+
+## External main refresh
+
+After batch creation, the shared repository account merged #350 as maina0abaa238d1047dcb467b384705d78ddcf4751e3. This chat did not authorise or perform that release. It adds the unused crew-duration module/tests/design and a changelog entry. The resulting changelog conflict prevented GitHub from running fresh PR checks. A normal merge of this actual main into the batch retains both histories and current-main files; it does not cherry-pick another held feature or release the batch. Full CI must now run on the refreshed exact candidate. All selected design inputs remain ancestors; original branch base43ea is still reachable.

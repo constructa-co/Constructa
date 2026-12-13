@@ -54,7 +54,7 @@ describe("CON-043 phone programme phase list", () => {
         expect(html).toMatch(/class="hidden lg:block flex-1 relative/);
         expect(html).toMatch(/hidden lg:flex flex-1/);
         expect(html).toMatch(/data-planner-editing-table-scroll[^>]*class="[^"]*overflow-x-auto/);
-        expect(html).toMatch(/min-w-\[444px\][^"]*lg:min-w-\[900px\]/);
+        expect(html).toMatch(/min-w-\[460px\][^"]*lg:min-w-\[900px\]/);
     });
 
     it("matches the same canonical stage dates and working durations as the desktop inline labels", () => {
@@ -79,5 +79,17 @@ describe("CON-043 phone programme phase list", () => {
         expect(source).toContain("lg:hidden");
         expect(source).toContain("hidden lg:block");
         expect(source).not.toMatch(/matchMedia|innerWidth|useMediaQuery/);
+    });
+});
+
+describe("programme editor control names", () => {
+    it("names editing controls by stage, including repeated stage names", () => {
+        const html = render([phase("Demo", 0), phase("Demo", 7)]);
+        for (const n of [1, 2]) {
+            expect(html).toContain(`aria-label="Stage ${n} name"`);
+            expect(html).toContain(`aria-label="Remove stage ${n}: Demo"`);
+            expect(html).toContain(`aria-label="Working days for stage ${n}: Demo"`);
+            expect(html).toContain(`aria-label="Starts after for stage ${n}: Demo"`);
+        }
     });
 });

@@ -1845,3 +1845,7 @@ Replaced shared home/product examples with four byte-verified real-main componen
 Independent Claude Message69 measured 1x asset dimensions and raised Medium predicted high-DPI softness (20 attacks, no Blocker/High). Same fixture now captures at 3x density; no new runner or CSS viewport change. Explicit seeded-Saved/no-save disclosure and static-controls note on both sections at all widths; currentSrc/fit/aspect/no-overflow checks added to existing public fixture. Fresh cloud pixels, hashes and exact-head review/checks remain required.
 
 Adopted actual3x domestic PNGs from8b/run48741587099/artifact16498529796 (digestfb700dd9bee502a8457fafdd5b8ce51a4c1a6c0389b0841684c75fe5eaf31cba); all4 visually inspected, actualdimensions3354x1518/981x1710/3642x1116/1053x1566, rawbytes/hashesupdated. Browser33PASS1publicdesktopaspectFAIL8SKIP6.8m retained: responsive naturalWidth rounding gave3.25806 versusactual3.26346, not meaningful rendered distortion. Corrected measurement to <=1CSSpixel height deviation from PNG-header-verified ratio; all currentSrc/bounds/overflow/money/stage checks retained. Fresh final cloud check required.
+
+
+## 13 December 2026 — design-review integration batch (held)
+Normal-merge ten reviewed inputs355/357/362/366/358/364/367/363/359/361 frommain43ea; preserve both changelog histories, fixture guards, live checklist callback, single stable editors and responsive programme controls. Wait360 superseded/365 baseline. Combined cloud checks and independent Cursor review required; no main merge, settings or hosted writes.

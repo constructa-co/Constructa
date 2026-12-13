@@ -9,9 +9,10 @@ import { savePricingScopeNotesAction } from "../proposal/actions";
 type State = { saved: PricingScopeNotesSource; draft: PricingScopeNotes; editing: boolean; pending: boolean; uncertain: boolean; message: string };
 function patchState(state: State, patch: Partial<State>): State { return { ...state, ...patch }; }
 
-export default function PricingScopeNotesEditor({ projectId, source, lockReason, styles: s, onWorkChange, save = savePricingScopeNotesAction }: {
+export default function PricingScopeNotesEditor({ projectId, source, lockReason, styles: s, onWorkChange, onClarificationsChange, save = savePricingScopeNotesAction }: {
     projectId: string; source: PricingScopeNotesSource; lockReason: string | null; styles: WorkspaceStyles;
-    onWorkChange: (open: boolean) => void; save?: typeof savePricingScopeNotesAction;
+    onWorkChange: (open: boolean) => void;
+    onClarificationsChange?: (text: string, unsaved: boolean) => void; save?: typeof savePricingScopeNotesAction;
 }) {
     const [state, store] = useReducerStore(patchState, () => ({ saved: source, draft: pricingScopeNoteDraft(source), editing: false, pending: false, uncertain: false, message: "" }));
     const savedNotes = pricingScopeNoteDraft(state.saved);
@@ -25,6 +26,7 @@ export default function PricingScopeNotesEditor({ projectId, source, lockReason,
             const result = await save(projectId, fresh.saved, fresh.draft);
             if (!result.success) { store.dispatch({ pending: false, uncertain: !!result.uncertain, message: result.error }); return; }
             store.dispatch({ saved: result.source, draft: pricingScopeNoteDraft(result.source), pending: false, editing: false, message: "Exclusions and clarifications saved for the proposal." });
+            onClarificationsChange?.(pricingScopeNoteDraft(result.source).clarifications, false);
             onWorkChange(false);
         } catch {
             store.dispatch({ pending: false, uncertain: true, message: "The save wasn't confirmed. It may have saved. Your draft is retained; reload to check before saving again." });
@@ -41,6 +43,7 @@ export default function PricingScopeNotesEditor({ projectId, source, lockReason,
             {lockReason ? <p className={`text-sm ${s.muted}`}>{lockReason}</p> : <button type="button" className={s.secondaryButton} onClick={() => {
                 if (lockReason || store.getState().editing) return;
                 store.dispatch({ editing: true, message: "" }); onWorkChange(true);
+                onClarificationsChange?.(store.getState().draft.clarifications, true);
             }}>Review price notes</button>}
         </> : <form className="mt-4 space-y-4" onSubmit={event => { event.preventDefault(); void submit(); }}>
             <p className={`text-sm ${s.muted}`}>Unsaved notes. One item per line. Save explicitly to use this wording in the proposal.</p>
@@ -51,7 +54,9 @@ export default function PricingScopeNotesEditor({ projectId, source, lockReason,
                     <textarea rows={5} maxLength={TEXT_LIMITS[field]} className={s.textarea} value={state.draft[field]}
                         onChange={event => {
                             const fresh = store.getState(); if (fresh.pending || fresh.uncertain || !fresh.editing || lockReason) return;
-                            store.dispatch({ draft: { ...fresh.draft, [field]: event.target.value }, message: "" });
+                            const draft = { ...fresh.draft, [field]: event.target.value };
+                            store.dispatch({ draft, message: "" });
+                            onClarificationsChange?.(draft.clarifications, true);
                         }} />
                 </label>)}
             </fieldset>
@@ -59,7 +64,9 @@ export default function PricingScopeNotesEditor({ projectId, source, lockReason,
                 <button type="submit" disabled={state.pending || state.uncertain || !!lockReason} className={s.primaryButton}>{state.pending ? "Saving..." : "Save price notes"}</button>
                 <button type="button" disabled={state.pending || state.uncertain} className={s.quietButton} onClick={() => {
                     const fresh = store.getState(); if (fresh.pending || fresh.uncertain) return;
-                    store.dispatch({ editing: false, draft: pricingScopeNoteDraft(fresh.saved), message: "" }); onWorkChange(false);
+                    const draft = pricingScopeNoteDraft(fresh.saved);
+                    store.dispatch({ editing: false, draft, message: "" });
+                    onClarificationsChange?.(draft.clarifications, false); onWorkChange(false);
                 }}>Cancel</button>
             </div>
         </form>}

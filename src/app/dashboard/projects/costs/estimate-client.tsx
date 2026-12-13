@@ -78,7 +78,7 @@ import PricingFullScopeEditor from "./full-scope";
 import PricingExperienceEditor from "./experience-selection";
 import type { PricingExperienceSource } from "@/lib/pricing-experience";
 import type { PricingFullScopeSource } from "@/lib/pricing-full-scope";
-import type { PricingScopeNotesSource } from "@/lib/pricing-scope-notes";
+import { pricingScopeNoteDraft, type PricingScopeNotesSource } from "@/lib/pricing-scope-notes";
 import { createPricingAssistantSession } from "@/lib/pricing-assistant-session";
 import { createPricingRequestGenerator } from "@/lib/job-assistant-client";
 import type { JobAssistantOffReason } from "@/lib/job-assistant-readiness";
@@ -89,6 +89,7 @@ import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { BEFORE_PROJECT_NAVIGATION } from "@/lib/project-navigation";
 import { ESTIMATE_LEAVE_WARNING, hasOpenEstimateWork } from "./estimate-navigation";
 import ProgrammeCostsPanel from "./programme-costs-panel";
+import QuoteSenseCheck from "./quote-sense-check";
 import type { ProgrammeCostSource } from "@/lib/programme-costs";
 
 // The full BoQ workspace and its import, take-off and build-up tools are only
@@ -239,6 +240,10 @@ export default function EstimateClient({
         setPaymentWork(open);
     };
     const [scopeNotesWork, setScopeNotesWork] = useState(false);
+    const [checkClarifications, setCheckClarifications] = useState(() => ({
+        text: project.scope_notes ? pricingScopeNoteDraft(project.scope_notes).clarifications : "",
+        unsaved: false,
+    }));
     const [experienceWork, setExperienceWork] = useState(false);
     const experienceWorkRef = useRef(false);
     const experienceWorkChanged = (open: boolean) => { experienceWorkRef.current = open; setExperienceWork(open); };
@@ -789,7 +794,8 @@ export default function EstimateClient({
             </section>
 
             {project.scope_notes && <PricingScopeNotesEditor projectId={project.id} source={project.scope_notes}
-                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={scopeNotesWorkChanged} />}
+                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={scopeNotesWorkChanged}
+                onClarificationsChange={(text, unsaved) => setCheckClarifications({ text, unsaved })} />}
             {project.experience && <PricingExperienceEditor key={project.id} projectId={project.id} source={project.experience}
                 lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={experienceWorkChanged} />}
             {project.experience === null && <p className={s.muted}>Saved experience sources could not be read. No choices have been changed; review experience on the proposal page.</p>}
@@ -990,6 +996,15 @@ export default function EstimateClient({
                 onToggle={() => store.dispatch({ type: "adjustments/toggle" })}
                 onChange={(patch) => store.dispatch({ type: "adjustments/change", patch })}
                 onSave={() => void saveAdjustmentsWithGate()}
+            />
+
+            <QuoteSenseCheck
+                key={estimate?.id ?? "new-estimate"}
+                estimate={estimate}
+                programme={project.programme_cost_source}
+                clarifications={checkClarifications.text}
+                clarificationsUnsaved={checkClarifications.unsaved}
+                s={s}
             />
 
             {project.programme_cost_source !== undefined && (

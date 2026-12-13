@@ -23,6 +23,7 @@ import {
     writeLocalPlannerDraft,
 } from "@/lib/programme-planner-draft";
 import ProgrammeAiUpdate from "./programme-ai-update";
+import phoneEditor from "./phone-editor.module.css";
 import { toast } from "sonner";
 import { createLatestWriteQueue } from "@/lib/latest-write-queue";
 import {
@@ -1032,9 +1033,9 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 // stage columns stay in view while the timeline scrolls sideways. Below lg, stages edit
                 // here without the chart; dates sit in the phone phase list from the same displayPlan.
                 <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl lg:overflow-x-auto lg:max-h-[75vh]">
-                    <div data-planner-editing-table-scroll className="overflow-x-auto lg:overflow-x-visible">
+                    <div data-planner-editing-table-scroll className={`overflow-x-auto lg:overflow-x-visible ${phoneEditor.editorScroll}`}>
                     {/* Column headers */}
-                    <div className="flex min-w-[460px] lg:min-w-[900px] border-b border-slate-700/50 bg-slate-900/40 lg:sticky lg:top-0 lg:z-40 lg:bg-slate-900">
+                    <div className={`flex min-w-[460px] lg:min-w-[900px] border-b border-slate-700/50 bg-slate-900/40 lg:sticky lg:top-0 lg:z-40 lg:bg-slate-900 ${phoneEditor.columnHeader}`}>
                         <div className="flex shrink-0 w-full lg:w-auto lg:sticky lg:left-0 lg:z-10 lg:bg-slate-900">
                             <div className="w-[216px] lg:w-[264px] shrink-0 border-r border-slate-700/50 px-3 py-2.5">
                                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Phase / Trade</span>
@@ -1070,7 +1071,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     </div>
 
                     {/* Body */}
-                    <div className="flex min-w-[460px] lg:min-w-[900px]">
+                    <div className={`flex min-w-[460px] lg:min-w-[900px] ${phoneEditor.editorBody}`}>
 
                         {/* Left panel */}
                         <div className="shrink-0 w-full lg:w-auto border-slate-700/50 lg:border-r lg:sticky lg:left-0 lg:z-30 lg:bg-slate-900">
@@ -1087,10 +1088,11 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                 const predIdx    = phase.dependsOn?.[0];
 
                                 return (
-                                    <div key={idx} className="flex border-b border-slate-700/30 last:border-0 hover:bg-slate-700/10 transition-colors" style={{ height: ROW_H }}>
+                                    <div key={idx} className={`flex border-b border-slate-700/30 last:border-0 hover:bg-slate-700/10 transition-colors ${phoneEditor.editorRow}`} style={{ height: ROW_H }}>
 
                                         {/* Name + dates */}
-                                        <div className="w-[216px] lg:w-[264px] px-3 flex flex-col justify-center border-r border-slate-700/30">
+                                        <div className={`w-[216px] lg:w-[264px] px-3 flex flex-col justify-center border-r border-slate-700/30 ${phoneEditor.identityField}`}>
+                                            <span className="lg:hidden mb-1 text-xs text-slate-300" aria-hidden="true">Phase / trade</span>
                                             <div className="flex items-center gap-1.5">
                                                 <div className={`w-2 h-2 rounded-full shrink-0 ${tone.dot}${isFinalWeek ? " ring-1 ring-offset-1 ring-offset-slate-900 ring-yellow-400" : ""}`} />
                                                 <input
@@ -1116,13 +1118,15 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                         </div>
 
                                         {/* Calc days (working): only a length worked out from the stage's own labour hours is a calculation */}
-                                        <div data-planner-calculated={idx} className="w-14 flex items-center justify-center border-r border-slate-700/30 text-xs text-slate-400"
+                                        <div data-planner-calculated={idx} className={`w-14 flex items-center justify-center border-r border-slate-700/30 text-xs text-slate-400 ${phoneEditor.calculatedField}`}
                                             title={calculatedDays === null ? "No recorded labour hours for a calculation" : undefined}>
+                                            <span className="lg:hidden text-xs text-slate-300">Calculated days</span>
                                             {calculatedDays === null ? "—" : `${calculatedDays}d`}
                                         </div>
 
                                         {/* Manual override (working days) */}
-                                        <div className="w-20 flex flex-col items-center justify-center border-r border-slate-700/30">
+                                        <div className={`w-20 flex flex-col items-center justify-center border-r border-slate-700/30 ${phoneEditor.manualField}`}>
+                                            <span className="lg:hidden mb-1 text-xs text-slate-300" aria-hidden="true">Working days</span>
                                             <input
                                                 type="number"
                                                 aria-label={`Working days for stage ${idx + 1}: ${phase.name || "Unnamed stage"}`}
@@ -1151,7 +1155,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                         </div>
 
                                         {/* Starts After */}
-                                        <div className="w-[108px] flex items-center justify-center border-r border-slate-700/30 px-1.5">
+                                        <div className={`w-[108px] flex items-center justify-center border-r border-slate-700/30 px-1.5 ${phoneEditor.dependencyField}`}>
+                                            <span className="lg:hidden text-xs text-slate-300" aria-hidden="true">Starts after</span>
                                             <select
                                                 aria-label={`Starts after for stage ${idx + 1}: ${phase.name || "Unnamed stage"}`}
                                                 className="w-full h-11 px-1 text-base border border-slate-700 rounded bg-slate-900/50 text-slate-300 focus:outline-none focus:border-emerald-500/50"

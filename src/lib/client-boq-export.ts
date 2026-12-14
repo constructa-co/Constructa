@@ -26,6 +26,9 @@ export const CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL =
 export const CLIENT_BOQ_RATE_PRECISION_NOTE =
     "Rates shown to up to 8 decimal places; line totals are rounded to pennies.";
 
+export const CLIENT_BOQ_ROUNDING_NOTE =
+    "Rounding pennies are included in the final adjusted work line where available, otherwise shown separately. Allowances stay at face value.";
+
 export const CLIENT_BOQ_RATE_FOOTNOTE =
     "Note: Where Rate (£) is blank, Total (£) is the contract line amount (Qty × Rate may differ after rounding).";
 
@@ -148,15 +151,30 @@ export function buildClientSafeBoQLines(
                     `Contract sum tie-out gap of £${formatGBP(residual)} exceeds the rounding tolerance (£${formatGBP(maxRounding)}). Use internal export for review.`,
                 );
             }
-            items.push({
-                client_ref: "",
-                section: "General",
-                description: CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL,
-                quantity: 1,
-                unit: "sum",
-                amount_ex_vat: residual,
-                roundingReconciliation: true,
-            });
+            // Match publication fee items: pennies belong to the last adjusted
+            // work line, never to a face-value PC/provisional allowance. This
+            // changes only client presentation, not the stored estimate.
+            const residualIndex = items.reduce((last, line, index) => line.line_type ? last : index, -1);
+            if (residualIndex >= 0) {
+                const target = items[residualIndex];
+                const adjusted = roundMoney(target.amount_ex_vat + residual);
+                if ((target.amount_ex_vat > 0 && adjusted < 0) || (target.amount_ex_vat < 0 && adjusted > 0)) {
+                    throw new ClientBoQExportError("Rounding would reverse a priced item's sign. Use internal export for review.");
+                }
+                target.amount_ex_vat = adjusted;
+            } else {
+                // No adjustable work line: retain an explicit reconciliation,
+                // rather than changing any allowance's typed face value.
+                items.push({
+                    client_ref: "",
+                    section: "General",
+                    description: CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL,
+                    quantity: 1,
+                    unit: "sum",
+                    amount_ex_vat: residual,
+                    roundingReconciliation: true,
+                });
+            }
         }
     }
 
@@ -216,6 +234,7 @@ export function buildClientBoQSheetRows(estimate: Estimate, project?: BoQExportP
         [],
         ["Ref", "Description", "Qty", "Unit", "Rate (£)", "Total (£)"],
         ["", CLIENT_BOQ_RATE_PRECISION_NOTE, "", "", "", ""],
+        ["", CLIENT_BOQ_ROUNDING_NOTE, "", "", "", ""],
     ];
     if (needsBlankRateNote) {
         rows.push(["", CLIENT_BOQ_RATE_FOOTNOTE, "", "", "", ""]);

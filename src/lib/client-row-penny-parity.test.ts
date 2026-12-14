@@ -57,3 +57,16 @@ for (const [name,count] of [["domestic",12],["Shoreline-shaped synthetic",55]] a
         });
     });
 }
+
+
+for (const count of [12,55]) {
+    it(`keeps row pennies stable when publication loads the same ${count} lines in reverse`, () => {
+        const d=data(count);
+        const input=minimalInput();
+        input.estimate={...d.estimate,estimate_lines:[...d.estimate.estimate_lines].reverse()};
+        const reordered=buildProposalPublicationSnapshot(input);
+        const excel=new Map(d.exported.exportLines.map(line=>[line.client_ref,line.line_total]));
+        for(const item of reordered.commercial.fee_items) expect(excel.get(item.client_ref!),item.client_ref!).toBe(item.amount_ex_vat);
+        expect(JSON.stringify(d.estimate)).toBe(d.before);
+    });
+}

@@ -433,7 +433,10 @@ export default function ProgrammeCostsPanel({
                             <fieldset className="space-y-3">
                                 <legend className={`text-base font-semibold ${s.heading}`}>Stages and shifts</legend>
                                 <p className={`text-sm ${s.muted}`}>
-                                    Operatives already costed is what your priced labour pays for on each shift worked. Leave it blank to derive from the stage's stored labour hours. Rates alone do not establish hours, paid gang size, supervision or supplier hire terms. Planned crews check capacity and are never priced.
+                                    Operatives already costed is what your priced labour pays for on each shift worked. Leave it blank to derive from the stage's stored labour hours. Imported BoQ rates alone do not establish hours, paid gang size, supervision or supplier hire terms. Planned crews check capacity and are never priced.
+                                </p>
+                                <p className={`text-sm ${s.muted}`}>
+                                    Positive stage hours may cover only built-up lines; labour bundled in other rates can still be uncounted. Newly built-up hours are not automatically copied to a saved programme. Programme’s Regenerate from estimate replaces existing stages; review that replacement and reselect affected shifts and hire anchors before relying on the new hours.
                                 </p>
                                 {stages.map((stage, index) => {
                                     const draftStage = stageDrafts[index];
@@ -457,12 +460,12 @@ export default function ProgrammeCostsPanel({
                                             </div>
                                             <label className={`text-sm ${s.body}`}>
                                                 Operatives already costed
-                                                <input inputMode="decimal" autoComplete="off" value={draftStage.costed} placeholder={stage.manhours > 0 ? derived.toFixed(2) : "Enter confirmed operatives"}
+                                                <input inputMode="decimal" autoComplete="off" value={draftStage.costed} placeholder={stage.manhours > 0 ? derived.toFixed(2) : "Confirm number"}
                                                     onChange={(e) => setStage(index, { costed: e.target.value })} className={field} />
                                             </label>
                                             {!(stage.manhours > 0) && (
                                                 <p className={`${s.noticeBox} p-3 text-sm sm:col-span-3`} data-programme-labour-basis-warning>
-                                                    No positive labour hours are stored for this stage. A rate-only BoQ does not establish labour hours; the stored programme cannot distinguish missing hours from measured zero. A blank override is calculated as zero operatives already costed and can add a full minimum gang on top of bundled labour. Enter confirmed operatives already costed (including 0 only when confirmed), or build up the labour first. A manual override is your assumption, not recovered labour provenance.
+                                                    No positive labour hours are stored for this stage. A rate-only BoQ does not establish labour hours; the stored programme cannot distinguish missing hours from measured zero. A blank override is calculated as zero operatives already costed and can add a full minimum gang on top of bundled labour. Enter confirmed operatives already costed (including 0 only when confirmed), or review the priced labour basis. A manual override is your assumption, not recovered labour provenance.
                                                 </p>
                                             )}
                                             {SHIFT_KEYS.some((shift) => draftStage[shift]) && (

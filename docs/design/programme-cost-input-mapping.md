@@ -21,3 +21,7 @@ No inference from selling rates, total money or planned crew. No engine/date/sav
 ## Verification
 
 Use synthetic domestic and55-line commercial estimates. Test missing/zero hours warning, explicit0/manual override round-trip, positive-hours existing path, unchanged estimate/programme inputs and current cost engine totals. Separate source review from cloud checks and authenticated persistence. If full durable provenance needs a schema change, it remains a separate proposal.
+
+## Independent-review limits
+
+Positive stage hours can cover only built-up lines while labour in other rates remains unknown; this warning is not comprehensive provenance detection. New build-ups do not update the saved programme automatically. Regenerate from estimate replaces existing stages and can require shifts/hire anchors to be selected again; explicit manual operative review avoids pretending those stage hours have already refreshed. No regeneration is performed by this draft.

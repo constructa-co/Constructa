@@ -6,7 +6,7 @@ A client may compare a priced workbook with the proposal/PDF. Current publicatio
 
 Use the same stable saved-work-item target for Excel and publication, only after the existing tolerance check succeeds (2p per marked-up item, capped at £1). Recalculate the client display rate using the existing representable-rate helper. Preserve references, quantities, source estimate, contract sum, VAT and allowance face values. Explain penny allocation in a client-facing note. If no adjustable work item exists, retain explicit reconciliation rather than alter an allowance. Refuse allocation that reverses an item sign.
 
-No financial-engine/default, save, publication, schema or settings change. This is not full internal-preliminaries absorption, zero-placeholder retention, arbitrary source-workbook formatting preservation or real Rev04 parity.
+No financial-engine/default, save, publication action/authentication/storage, schema or settings change. New publication snapshots share the stable penny target with Excel; already-issued frozen snapshots are unchanged. This is not full internal-preliminaries absorption, zero-placeholder retention, arbitrary source-workbook formatting preservation or real Rev04 parity.
 
 ## Evidence
 

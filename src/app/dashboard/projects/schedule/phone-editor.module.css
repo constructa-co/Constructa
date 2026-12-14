@@ -1,0 +1,52 @@
+@media (max-width: 1023.98px) {
+    .editorScroll {
+        overflow-x: visible;
+    }
+
+    .columnHeader {
+        display: none;
+    }
+
+    .editorBody {
+        min-width: 0;
+    }
+
+    .editorRow {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 12px;
+        /* The shared inline ROW_H remains authoritative for desktop chart geometry. */
+        height: auto !important;
+    }
+
+    .identityField,
+    .calculatedField,
+    .manualField,
+    .dependencyField {
+        width: auto;
+        min-width: 0;
+        border-right: 0;
+    }
+
+    .identityField,
+    .dependencyField {
+        grid-column: 1 / -1;
+    }
+
+    .identityField {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .calculatedField,
+    .dependencyField {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .manualField [id^="phase-duration-feedback-"] {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}

@@ -39,7 +39,7 @@ describe("/apply founding cohort route", () => {
   it("exposes a header Apply CTA distinct from sign-in", () => {
     const html = renderToStaticMarkup(<MarketingHeader />);
     expect(html).toContain('href="/apply"');
-    expect(html).toContain("Apply to the founding cohort");
+    expect(html).toContain("Applications not open yet");
     expect(html).toContain('href="/login"');
     expect(html).toContain("Sign in");
     const applyIndex = html.indexOf('href="/apply"');

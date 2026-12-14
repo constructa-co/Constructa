@@ -78,7 +78,7 @@ import PricingFullScopeEditor from "./full-scope";
 import PricingExperienceEditor from "./experience-selection";
 import type { PricingExperienceSource } from "@/lib/pricing-experience";
 import type { PricingFullScopeSource } from "@/lib/pricing-full-scope";
-import type { PricingScopeNotesSource } from "@/lib/pricing-scope-notes";
+import { pricingScopeNoteDraft, type PricingScopeNotesSource } from "@/lib/pricing-scope-notes";
 import { createPricingAssistantSession } from "@/lib/pricing-assistant-session";
 import { createPricingRequestGenerator } from "@/lib/job-assistant-client";
 import type { JobAssistantOffReason } from "@/lib/job-assistant-readiness";
@@ -89,6 +89,7 @@ import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { BEFORE_PROJECT_NAVIGATION } from "@/lib/project-navigation";
 import { ESTIMATE_LEAVE_WARNING, hasOpenEstimateWork } from "./estimate-navigation";
 import ProgrammeCostsPanel from "./programme-costs-panel";
+import QuoteSenseCheck from "./quote-sense-check";
 import type { ProgrammeCostSource } from "@/lib/programme-costs";
 
 // The full BoQ workspace and its import, take-off and build-up tools are only
@@ -239,6 +240,10 @@ export default function EstimateClient({
         setPaymentWork(open);
     };
     const [scopeNotesWork, setScopeNotesWork] = useState(false);
+    const [checkClarifications, setCheckClarifications] = useState(() => ({
+        text: project.scope_notes ? pricingScopeNoteDraft(project.scope_notes).clarifications : "",
+        unsaved: false,
+    }));
     const [experienceWork, setExperienceWork] = useState(false);
     const experienceWorkRef = useRef(false);
     const experienceWorkChanged = (open: boolean) => { experienceWorkRef.current = open; setExperienceWork(open); };
@@ -789,14 +794,8 @@ export default function EstimateClient({
             </section>
 
             {project.scope_notes && <PricingScopeNotesEditor projectId={project.id} source={project.scope_notes}
-                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={scopeNotesWorkChanged} />}
-            {project.experience && <PricingExperienceEditor key={project.id} projectId={project.id} source={project.experience}
-                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={experienceWorkChanged} />}
-            {project.experience === null && <p className={s.muted}>Saved experience sources could not be read. No choices have been changed; review experience on the proposal page.</p>}
-            {project.full_scope && <PricingFullScopeEditor key={project.id} projectId={project.id} source={savedFullScope ?? project.full_scope}
-                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={fullScopeWorkChanged} onScopeSaved={setSavedFullScope} />}
-            {project.proposal_introduction !== undefined && <PricingOpeningEditor key={project.id} projectId={project.id} source={project.proposal_introduction}
-                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={openingWorkChanged} />}
+                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={scopeNotesWorkChanged}
+                onClarificationsChange={(text, unsaved) => setCheckClarifications({ text, unsaved })} />}
 
             <p className={`text-sm ${s.muted}`} data-estimating-helpers-note>
                 Estimating helpers copy your wording into unpriced drafts. They do not suggest rates, quantities or cost-library prices — you enter every price yourself.
@@ -897,7 +896,7 @@ export default function EstimateClient({
                         <>
                             {(hasLines || showInlineNew) && <table ref={priceTableRef} id="price-line-table" className={ui.priceLinesTable}
                                 aria-describedby={showActivityGroups && hasLines ? "price-activity-help" : undefined}>
-                                <caption className={ui.priceTableCaption}>Change a line to edit it. Totals update after a confirmed save.</caption>
+                                <caption className={ui.priceTableCaption}>Change a line to edit it. Totals may include changes not yet confirmed.</caption>
                                 <thead>
                                     <tr>
                                         <th scope="col">Work</th>
@@ -992,6 +991,15 @@ export default function EstimateClient({
                 onSave={() => void saveAdjustmentsWithGate()}
             />
 
+            <QuoteSenseCheck
+                key={estimate?.id ?? "new-estimate"}
+                estimate={estimate}
+                programme={project.programme_cost_source}
+                clarifications={checkClarifications.text}
+                clarificationsUnsaved={checkClarifications.unsaved}
+                s={s}
+            />
+
             {project.programme_cost_source !== undefined && (
                 <ProgrammeCostsPanel
                     projectId={project.id}
@@ -1025,6 +1033,15 @@ export default function EstimateClient({
                     onCancel={cancelHighDiscountConfirm}
                 />
             )}
+
+            {/* Proposal preparation remains available after the pricing task and total. */}
+            {project.experience && <PricingExperienceEditor key={`experience:${project.id}`} projectId={project.id} source={project.experience}
+                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={experienceWorkChanged} />}
+            {project.experience === null && <p className={s.muted}>Saved experience sources could not be read. No choices have been changed; review experience on the proposal page.</p>}
+            {project.full_scope && <PricingFullScopeEditor key={`full-scope:${project.id}`} projectId={project.id} source={savedFullScope ?? project.full_scope}
+                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={fullScopeWorkChanged} onScopeSaved={setSavedFullScope} />}
+            {project.proposal_introduction !== undefined && <PricingOpeningEditor key={`opening:${project.id}`} projectId={project.id} source={project.proposal_introduction}
+                lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={openingWorkChanged} />}
 
             {project.payment_schedule !== undefined && <PricingPaymentStages projectId={project.id} schedule={project.payment_schedule}
                 lockReason={project.payment_lock_reason ?? null} styles={s} onWorkChange={paymentWorkChanged} />}
@@ -1075,7 +1092,7 @@ export default function EstimateClient({
                         <strong className={ui.totalDockFoldedSum} data-in-view-contract-sum>{formatGBP(summary.contractSum)}</strong>
                     </summary>
                     <div className={ui.totalDockValues} data-running-total-values>
-                        <span>Saved total before VAT</span>
+                        <span>Total before VAT</span>
                         <strong data-in-view-contract-sum>{formatGBP(summary.contractSum)}</strong>
                         {draftPreview ? (
                             <p data-running-total-draft-preview>
@@ -1706,7 +1723,7 @@ function TotalCard({
                     </div>
                 ))}
                 <div className={`${row} pt-2 border-t ${s.divider}`}>
-                    <dt className={`text-base font-bold ${s.heading}`}>Saved total before VAT</dt>
+                    <dt className={`text-base font-bold ${s.heading}`}>Total before VAT</dt>
                     <dd className={`text-xl font-bold ${s.heading}`} data-contract-sum>{formatGBP(summary.contractSum)}</dd>
                 </div>
                 {draftPreview && (

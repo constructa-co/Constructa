@@ -190,7 +190,7 @@ export function StoryFilmHero({ className }: StoryFilmHeroProps) {
               {soundOn ? 'Mute' : 'Sound'}
             </button>
             <Link href="/apply" className={styles.controlButton} onClick={enterFromIntro}>
-              Enter
+              Applications not open yet
             </Link>
           </div>
         </div>

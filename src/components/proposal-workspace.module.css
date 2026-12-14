@@ -121,7 +121,8 @@
     min-width: 0;
 }
 
-.workspace > [data-readiness] > ul {
+.workspace > [data-readiness] > ul,
+.workspace > [data-readiness] > [data-proposal-optional] > ul {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
@@ -135,7 +136,8 @@
 }
 
 .workspace > [data-readiness] > ul > [data-readiness-item],
-.workspace > [data-readiness] > ul > [data-recommended-item] {
+.workspace > [data-readiness] > ul > [data-recommended-item],
+.workspace > [data-readiness] > [data-proposal-optional] > ul > [data-recommended-item] {
     display: flex;
     align-items: flex-start;
     gap: 12px;
@@ -245,6 +247,7 @@
 
 @media (max-width: 639px) {
     .workspace > [data-readiness] > ul,
+    .workspace > [data-readiness] > [data-proposal-optional] > ul,
     .workspace > [id="proposal-preparation"] > form [id="review-cover"] > dl {
         grid-template-columns: minmax(0, 1fr);
     }

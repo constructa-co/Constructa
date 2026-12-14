@@ -33,7 +33,7 @@ export function MarketingHeader() {
           <Link href="/guides">Guides</Link>
         </nav>
         <div className={ui.headerActions}>
-          <Link className={ui.applyCta} href="/apply" aria-label="Apply to the founding cohort">Apply <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link className={ui.applyCta} href="/apply" aria-label="Applications not open yet">Not open <ArrowRight size={16} aria-hidden="true" /></Link>
           <Link className={ui.signIn} href="/login">Sign in <ArrowRight size={16} aria-hidden="true" /></Link>
           <MarketingMobileMenu />
         </div>
@@ -51,7 +51,7 @@ export function MarketingFooter() {
         <nav aria-label="Footer navigation">
           <Link href="/features">The product</Link><Link href="/guides">Guides</Link>
           <Link href="/about">About</Link>
-          <Link href="/apply">Apply to the founding cohort</Link><Link href="/login">Sign in</Link>
+          <Link href="/apply">Applications not open yet</Link><Link href="/login">Sign in</Link>
           <Link href="/terms-of-service">Terms</Link><Link href="/privacy-policy">Privacy</Link>
           <Link href="/contact">Get in touch</Link>
           <a href={`mailto:${PUBLIC_ENQUIRY_EMAIL}`}>{PUBLIC_ENQUIRY_EMAIL}</a>
@@ -62,7 +62,7 @@ export function MarketingFooter() {
   );
 }
 
-function FoundingCohortApplyLink({ children = 'Apply to the founding cohort' }: { children?: React.ReactNode }) {
+function FoundingCohortApplyLink({ children = 'Applications not open yet' }: { children?: React.ReactNode }) {
   return <Link className={ui.primary} href="/apply">{children}<ArrowRight size={18} aria-hidden="true" /></Link>;
 }
 
@@ -174,7 +174,7 @@ export function PhaseOneHome() {
       <HomeReviewCaptures />
       <section className={`${ui.section} ${ui.story}`} data-reveal>
         <div className={ui.photo}><HomeBusinessVisual /><span>Construction is a people business.</span></div>
-        <div><p className={ui.eyebrow}>The experience behind the estimate</p><h2>Your business.<br />Not another<br />blank template.</h2><p>Your experience, the challenges you have solved and the quality of your work belong alongside the numbers. Put them in a company profile and reuse the right examples when you prepare a proposal.</p><p>Whether you fit kitchens, refurbish workplaces or run a multi-trade team, the story should be yours.</p><FoundingCohortApplyLink>Apply for the founding cohort</FoundingCohortApplyLink></div>
+        <div><p className={ui.eyebrow}>The experience behind the estimate</p><h2>Your business.<br />Not another<br />blank template.</h2><p>Your experience, the challenges you have solved and the quality of your work belong alongside the numbers. Put them in a company profile and reuse the right examples when you prepare a proposal.</p><p>Whether you fit kitchens, refurbish workplaces or run a multi-trade team, the story should be yours.</p><FoundingCohortApplyLink>Applications not open yet</FoundingCohortApplyLink></div>
       </section>
       <Scope /><Questions /><Invitation /><NewsletterSignup />
     </div>
@@ -215,7 +215,7 @@ export function PhaseOnePricing() {
           <Link href="/features" className={ui.textLink}>Explore the phase-one scope <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
         <p>
-          Want access but not signed in yet? <Link href="/apply" className={ui.textLink}>Apply to the founding cohort <ArrowRight size={16} aria-hidden="true" /></Link>
+          Interested in the founding cohort? <Link href="/apply" className={ui.textLink}>Applications not open yet <ArrowRight size={16} aria-hidden="true" /></Link>
           {' · '}
           <Link href="/contact" className={ui.textLink}>Questions about preview access <ArrowRight size={16} aria-hidden="true" /></Link>
         </p>

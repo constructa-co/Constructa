@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import type { PricingScopeNotesSource } from "@/lib/pricing-scope-notes";
 import { workspaceStyles } from "@/lib/workspace-styles";
 
-const replay = vi.hoisted(() => ({ state: undefined as unknown, save: vi.fn(), work: vi.fn() }));
+const replay = vi.hoisted(() => ({ state: undefined as unknown, save: vi.fn(), work: vi.fn(), changed: vi.fn() }));
 vi.mock("@/lib/use-reducer-store", () => ({ useReducerStore: (reduce: (state: unknown, patch: unknown) => unknown, initial: () => unknown) => {
     if (replay.state === undefined) replay.state = initial();
     return [replay.state, { getState: () => replay.state, dispatch: (patch: unknown) => { replay.state = reduce(replay.state, patch); } }];
@@ -16,7 +16,7 @@ type Element = ReactElement<Record<string, unknown>>;
 const empty: PricingScopeNotesSource = { exclusions_text: null, clarifications_text: null, contract_exclusions: null, contract_clarifications: null };
 const saved = { ...empty, exclusions_text: "Keep exclusions", clarifications_text: "Keep clarifications" };
 function view(source: PricingScopeNotesSource = empty, lockReason: string | null = null) {
-    return PricingScopeNotesEditor({ projectId: "job", source, lockReason, styles: workspaceStyles(false), onWorkChange: replay.work });
+    return PricingScopeNotesEditor({ projectId: "job", source, lockReason, styles: workspaceStyles(false), onWorkChange: replay.work, ...{ onClarificationsChange: replay.changed } });
 }
 function nodes(value: unknown): Element[] {
     if (Array.isArray(value)) return value.flatMap(nodes);
@@ -39,9 +39,25 @@ async function submit(source = empty) {
     (nodes(view(source)).find(node => node.type === "form")!.props.onSubmit as (event: unknown) => void)({ preventDefault() {} });
     await Promise.resolve(); await Promise.resolve();
 }
-beforeEach(() => { replay.state = undefined; replay.save.mockReset(); replay.work.mockReset(); });
+beforeEach(() => { replay.state = undefined; replay.save.mockReset(); replay.work.mockReset(); replay.changed.mockReset(); });
 
 describe("reviewed price exclusions and clarifications", () => {
+    it("reports edits and confirmed server wording without a reload", async () => {
+        click("Review price notes"); change(1, "Draft access wording");
+        expect(replay.changed).toHaveBeenLastCalledWith("Draft access wording", true);
+        replay.save.mockResolvedValueOnce({ success: true, source: { ...empty, clarifications_text: "Confirmed server wording" } });
+        await submit(); expect(replay.changed).toHaveBeenLastCalledWith("Confirmed server wording", false);
+    });
+    it("restores the saved clarifications when an edit is cancelled", () => {
+        view(saved); click("Review price notes", saved); change(1, "Unsaved", saved); click("Cancel", saved);
+        expect(replay.changed).toHaveBeenLastCalledWith("Keep clarifications", false);
+    });
+    it("never calls refused or uncertain wording saved", async () => {
+        click("Review price notes"); change(1, "Unsaved access");
+        replay.save.mockResolvedValueOnce({ success: false, uncertain: true, error: "May have saved" });
+        await submit(); expect(replay.changed).toHaveBeenLastCalledWith("Unsaved access", true);
+        expect(replay.changed.mock.calls.some(call => call[1] === false)).toBe(false);
+    });
     it("shows no invented conditions and starts outside editing with no write", () => {
         const html = renderToStaticMarkup(view()); expect(html).toContain("No exclusions saved."); expect(html).toContain("No clarifications saved.");
         expect(nodes(view()).some(node => node.type === "form")).toBe(false); expect(replay.save).not.toHaveBeenCalled(); expect(replay.work).not.toHaveBeenCalled();

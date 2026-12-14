@@ -296,7 +296,8 @@ describe("canonical totals", () => {
         const withPrelims = [...lines, line({ id: "p", trade_section: "Preliminaries", line_total: 600 })];
         const withoutAllowance = summarisePrice(estimate({ prelims_pct: 0 }), withPrelims);
         expect(withoutAllowance.adjustments[0]).toMatchObject({ key: "prelims", pct: 0, amount: 0 });
-        expect(withoutAllowance.adjustments[0].note).toBeUndefined();
+        expect(withoutAllowance.adjustments[0]).toMatchObject({ label: "Additional preliminaries", amount: 0 });
+        expect(withoutAllowance.adjustments[0].note).toBe("£600.00 of preliminaries is already included in Your price lines above. No additional allowance is charged.");
         const summary = summarisePrice(estimate({ prelims_pct: 10 }), withPrelims);
         expect(summary.prelimsFromLines).toBe(true);
         expect(summary.linesTotal).toBe(4600);
@@ -308,6 +309,18 @@ describe("canonical totals", () => {
         expect(summary.adjustments[0].note).toContain("10% prelims allowance");
         expect(summary.adjustments[0].note).toContain("not charged");
         expect(summary.contractSum).toBe(4600);
+    });
+
+    it("explains net preliminaries credits without changing a penny or applying the allowance again", () => {
+        const rows = [...lines, line({ id: "p", trade_section: "Preliminaries", line_total: 60.01 }),
+            line({ id: "credit", trade_section: "Preliminaries", line_total: -100 })];
+        const result = summarisePrice(estimate({ prelims_pct: 0 }), rows);
+        expect(result.adjustments[0]).toMatchObject({ label: "Additional preliminaries", amount: 0 });
+        expect(result.adjustments[0].note).toContain("-£39.99");
+        expect(result.adjustments[0].note).toContain("already included");
+        expect(result.linesTotal).toBe(3960.01);
+        expect(result.contractSum).toBe(3960.01);
+        expect(result.totalIncVat).toBe(4752.01);
     });
 
     it("a zero-total Preliminaries placeholder does not hide the percentage allowance", () => {

@@ -216,11 +216,11 @@ describe("client-safe BoQ export", () => {
     });
 
     it("matches the final credit line's proposal penny without reversing its sign", () => {
-        const e=estimate([...Array.from({length:3},(_,i)=>line({id:String(i),line_total:1000.01})),line({id:"credit",line_total:-1})],{overhead_pct:10,profit_pct:15,risk_pct:0,prelims_pct:0});
+        const e=estimate([...Array.from({length:3},(_,i)=>line({id:String(i),line_total:1000.01})),line({id:"credit",line_total:-1000})],{overhead_pct:10,profit_pct:15,risk_pct:0,prelims_pct:0});
         const {exportLines,contractSum}=buildClientSafeBoQLines(e,e.estimate_lines);
         expect(exportLines).toHaveLength(4);
-        expect(exportLines.at(-1)?.line_total).toBe(-1.26);
-        expect(contractSum).toBe(3793.77);
+        expect(exportLines.at(-1)?.line_total).toBe(-1264.99);
+        expect(contractSum).toBe(2530.04);
     });
 
     it("refuses penny allocation that would reverse a work item's sign", () => {
@@ -243,4 +243,15 @@ describe("client-safe BoQ export", () => {
         expect(rows.some(([l]) => l.includes("domestic reverse charge"))).toBe(true);
         expect(rows.some(([l]) => l.startsWith("VAT ("))).toBe(false);
     });
+});
+
+it("shows a genuine zero after penny allocation rather than blank client price cells", () => {
+    const e=estimate([line({id:"z",client_ref:"ZERO",line_total:0.01}),line({id:"a",line_total:1.006,line_type:"pc_sum"}),line({id:"b",line_total:1.006,line_type:"provisional_sum"})],{overhead_pct:0,profit_pct:0,risk_pct:0,prelims_pct:0});
+    const bytes=serializeClientBoQWorkbook(buildClientBoQWorkbook(e));
+    const wb=XLSX.read(bytes,{type:"array"});
+    const rows=XLSX.utils.sheet_to_json<Array<string|number>>(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""});
+    const row=rows.find(row=>row[0]==="ZERO")!;
+    expect(row[4]).toBe(0);
+    expect(row[5]).toBe(0);
+    expect(e.estimate_lines[0].line_total).toBe(0.01);
 });

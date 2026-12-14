@@ -1866,3 +1866,6 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Four original REDcases unchanged; added allowance-only/credit/sign safety cases. Cloudoriginalchecks and independent10+attack review pending. No fullprelimabsorption or realRev04 acceptance claim.
 
 - Firstcorrection34583b17 passed all4originalrow-parity regressions. Two added safetyfixtures incorrectly assumed1.005roundsup underexistingJSroundMoney; normaltest-onlychilduses1.006soexistingroundingdeterministicallyexercisesallowancefallbackandsignflip. Assertions/financialengineunchanged; rawfailedjob151846847633retained.
+
+- IndependentreviewM1load-orderlimit reproduced with two additional12/55reverse-order REDtests c7d0ac02cloud49345668960shard3job151852882540 (original4PASS). Both Excel/publication now share used stable-saved-id penny-target selector, no displayrow reorder. Legacyabsent/duplicate-id arraysretainlast-workfallback; no malformedidentity or crossrevisionparityclaim. Financialtotal/VAT/defaults/records/schemaunchanged.
+- Lowreviewnotesaddressed: clientnote saysonepriceditem, genuinepennycreditfixture, explicit0pricecellsinsteadblank. Noalreadyissued snapshotmutation. Finalexactheadreview/cloudchecks pending.

@@ -1,3 +1,4 @@
+import { clientRoundingTargetIndex } from "./client-rounding-target";
 import { computeContractSum, isPricedPreliminariesLine, roundMoney, toNumber } from "@/lib/financial";
 import { isFaceValueLineType, type FaceValueLineType } from "@/lib/estimate-line-type";
 import { planCoversEveryPhase, resolveProgrammeSource } from "@/lib/programme-plan";
@@ -410,9 +411,9 @@ function buildFeeItems(
     if (sourceItems.length > 0) {
         const itemTotal = roundMoney(sourceItems.reduce((sum, line) => sum + line.amount_ex_vat, 0));
         const residual = roundMoney(contractSum - itemTotal);
-        // The rounding residual lands on the last marked-up line, never on a
-        // face-value allowance the client must read at the typed figure.
-        const residualIndex = sourceItems.reduce((last, line, index) => line.line_type ? last : index, -1);
+        // Use the same stable saved-line target as client Excel, regardless of
+        // database/browser load order. Face-value allowances are never changed.
+        const residualIndex = clientRoundingTargetIndex(sourceItems);
         if (residualIndex >= 0) {
             sourceItems[residualIndex].amount_ex_vat = roundMoney(sourceItems[residualIndex].amount_ex_vat + residual);
         } else if (residual !== 0) {

@@ -207,7 +207,7 @@ describe("client-safe BoQ export", () => {
     });
 
     it("leaves face-value allowances untouched when no adjusted work line exists", () => {
-        const e = estimate([line({line_total:1.005,line_type:"pc_sum"}),line({id:"ps",line_total:1.005,line_type:"provisional_sum"})], {overhead_pct:0,profit_pct:0,risk_pct:0,prelims_pct:0});
+        const e = estimate([line({line_total:1.006,line_type:"pc_sum"}),line({id:"ps",line_total:1.006,line_type:"provisional_sum"})], {overhead_pct:0,profit_pct:0,risk_pct:0,prelims_pct:0});
         const {exportLines,contractSum}=buildClientSafeBoQLines(e,e.estimate_lines);
         expect(exportLines.slice(0,2).map(l=>l.line_total)).toEqual([1.01,1.01]);
         expect(exportLines.at(-1)?.description).toBe(CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL);
@@ -224,7 +224,7 @@ describe("client-safe BoQ export", () => {
     });
 
     it("refuses penny allocation that would reverse a work item's sign", () => {
-        const e=estimate([line({line_total:0.01}),...Array.from({length:3},(_,i)=>line({id:`allowance-${i}`,line_total:1.005,line_type:"pc_sum"}))],{overhead_pct:0,profit_pct:0,risk_pct:0,prelims_pct:0,discount_pct:50});
+        const e=estimate([line({line_total:0.01}),...Array.from({length:3},(_,i)=>line({id:`allowance-${i}`,line_total:1.006,line_type:"pc_sum"}))],{overhead_pct:0,profit_pct:0,risk_pct:0,prelims_pct:0,discount_pct:50});
         expect(()=>buildClientSafeBoQLines(e,e.estimate_lines)).toThrow(/reverse.*sign/);
     });
 

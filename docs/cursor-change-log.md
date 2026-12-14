@@ -1869,3 +1869,10 @@ Normally merged current main into the held crew-duration draft. Kept both change
 
 - IndependentreviewM1load-orderlimit reproduced with two additional12/55reverse-order REDtests c7d0ac02cloud49345668960shard3job151852882540 (original4PASS). Both Excel/publication now share used stable-saved-id penny-target selector, no displayrow reorder. Legacyabsent/duplicate-id arraysretainlast-workfallback; no malformedidentity or crossrevisionparityclaim. Financialtotal/VAT/defaults/records/schemaunchanged.
 - Lowreviewnotesaddressed: clientnote saysonepriceditem, genuinepennycreditfixture, explicit0pricecellsinsteadblank. Noalreadyissued snapshotmutation. Finalexactheadreview/cloudchecks pending.
+
+## 14 December 2026 — D190 two review notes
+- Quote sense-check labels the current estimate values, explicitly including possible unconfirmed Advanced edits; no successful-save claim for money/build-up hours. Confirmed clarification/programme wording remains scoped to those separate facts. No engine, action, save or price change.
+- Closed-applications hero uses ordinary text instead of loading the legacy poster/video containing an application invitation. Original media files are preserved; no collection flag, settings, date promise or replacement video claim.
+- Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.
+
+- Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.

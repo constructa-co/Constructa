@@ -39,3 +39,15 @@ describe('StoryFilmHero', () => {
     expect(on).toMatch(/href="\/apply"/);
   });
 });
+
+describe('closed-applications story', () => {
+  it.each(['', '1'])('never loads the contradictory legacy poster or film when intro preview is %s', preview => {
+    vi.stubEnv('NEXT_PUBLIC_STORY_FILM_INTRO_PREVIEW', preview);
+    const html = renderToStaticMarkup(<StoryFilmHero />);
+    expect(html).toContain('Applications are not open yet.');
+    expect(html).toContain('Good work. Clearly priced. Better presented.');
+    expect(html).not.toMatch(/<video|constructa-story-poster|constructa-story-720p|constructa-story-1080p|Watch the 40-second story/);
+    expect(html).not.toContain('Apply to the founding cohort');
+    expect(html).not.toMatch(/<form|autoplay|autoPlay/);
+  });
+});

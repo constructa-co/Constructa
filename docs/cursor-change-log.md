@@ -1858,3 +1858,9 @@ Added an unused pure single-stage duration API with explicit per-bill-unit/whole
 ## 7 December 2026 — D176 crew-duration branch refresh
 
 Normally merged current main into the held crew-duration draft. Kept both changelog histories; pure calculator and its tests are unchanged. Fresh cloud checks pending. Vercel Preview remains failing its Supabase target configuration guard; no settings or release changes.
+
+
+## 14 December 2026 — D190 programme input mapping
+- Design first in docs/design/programme-cost-input-mapping.md: existing gang/supervision/hire/capacity owners, rate-only quantities/prices cannot establish productive labour hours or supplier terms.
+- Existing programme-cost stage input now warns when no positive stored labour hours exist; missing versus measuredzero is explicitly unknown, blank override computationalzero can doublecharge bundledlabour, manualconfirmedoverride preserved. Placeholder asks for confirmedoperatives; no engine/price/date/save/schema/default/signature change.
+- Actualcloud baseline00bd44eb/49306263046 shard4/job151711424322: two new domestic12/Shoreline-shaped55 provenance assertions FAIL, prior20paneltestsPASS. Normalcorrection retains both REDcases and adds explicit0vsnull roundtrip+positivehours/currentcost preservation coverage. Independentreview/finalcloud pending.

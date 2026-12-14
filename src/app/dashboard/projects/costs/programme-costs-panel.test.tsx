@@ -344,3 +344,24 @@ describe("programme input provenance", () => {
         expect(JSON.stringify({programme,lines})).toBe(before);
     });
 });
+
+
+describe("programme mapping keeps manual inputs", () => {
+    it("retains explicit confirmed zero separately from a blank derived override", () => {
+        const stages = programmeStagesForCosts(PROGRAMME);
+        if (!stages.ok) throw new Error(stages.reason);
+        const manual = { ...NAMED_INPUTS, stages: NAMED_INPUTS.stages.map(stage => ({ ...stage, costedOperatives: 0 })) };
+        const parsed = inputsFromDraft(draftFromInputs(manual), stages.stages);
+        expect(parsed.ok).toBe(true);
+        if (parsed.ok) expect(parsed.inputs.stages.map(stage => stage.costedOperatives)).toEqual([0,0]);
+        const derived = inputsFromDraft(draftFromInputs({ ...NAMED_INPUTS, stages: NAMED_INPUTS.stages.map(stage => ({ ...stage, costedOperatives: null })) }), stages.stages);
+        if (!derived.ok) throw new Error(derived.errors.join());
+        expect(derived.inputs.stages.map(stage => stage.costedOperatives)).toEqual([null,null]);
+    });
+    it("keeps positive-hour derivation and existing cost totals unchanged", () => {
+        const before = computeProgrammeCosts(PROGRAMME, NAMED_INPUTS);
+        const html = render([LABOUR], {initialInputs:NAMED_INPUTS});
+        expect(html).not.toContain("No positive labour hours are stored for this stage");
+        expect(computeProgrammeCosts(PROGRAMME, NAMED_INPUTS)).toEqual(before);
+    });
+});

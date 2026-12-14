@@ -1858,3 +1858,9 @@ Added an unused pure single-stage duration API with explicit per-bill-unit/whole
 ## 7 December 2026 — D176 crew-duration branch refresh
 
 Normally merged current main into the held crew-duration draft. Kept both changelog histories; pure calculator and its tests are unchanged. Fresh cloud checks pending. Vercel Preview remains failing its Supabase target configuration guard; no settings or release changes.
+
+
+## 14 December 2026 — D190 two review notes
+- Quote sense-check labels the current estimate values, explicitly including possible unconfirmed Advanced edits; no successful-save claim for money/build-up hours. Confirmed clarification/programme wording remains scoped to those separate facts. No engine, action, save or price change.
+- Closed-applications hero uses ordinary text instead of loading the legacy poster/video containing an application invitation. Original media files are preserved; no collection flag, settings, date promise or replacement video claim.
+- Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.

@@ -167,8 +167,8 @@ describe('phase-one marketing integration', () => {
     expect(html).not.toContain('id="product-review-guide"');
     expect(html).toContain('id="questions"');
     expect(html).toContain('id="marketing-content"');
-    expect(html).toContain('Watch the 40-second story');
-    expect(html).toContain('constructa-story-poster.webp');
+    expect(html).toContain('Good work. Clearly priced. Better presented.');
+    expect(html).not.toContain('constructa-story-poster.webp');
     expect(html).not.toMatch(/<form|<script|<iframe|href="[^\"]*checkout|Paddle|Formspree/i);
   });
 

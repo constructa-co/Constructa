@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-for (const width of [375, 1440]) for (const screen of ["home", "preview"]) {
+for (const width of [375, 900, 1440]) for (const screen of ["home", "preview"]) {
     test(`closed application links ${screen} ${width}`, async ({ page }, info) => {
         test.skip(info.project.name !== "desktop", "Two viewport sizes and native menu focus only; not touch or a full keyboard journey.");
         await page.setViewportSize({ width, height: 900 });
@@ -18,6 +18,24 @@ for (const width of [375, 1440]) for (const screen of ["home", "preview"]) {
             await page.screenshot({ path: info.outputPath(`closed-apply-${screen}-${width}-menu.png`) });
             await expect.soft(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Applications not open yet" })).toBeVisible();
             await page.keyboard.press("Escape");
+        }
+        if (screen === "home") {
+            const story = page.getByRole("figure", { name: "Constructa story", exact: true });
+            await expect(story).toContainText("Applications are not open yet.");
+            await expect(story.locator("video, audio, source, img")).toHaveCount(0);
+            const geometry = await story.evaluate(el => {
+                const card = el.querySelector("div")!;
+                const cardBox = card.getBoundingClientRect();
+                const figureBox = el.getBoundingClientRect();
+                const caption = el.querySelector("figcaption")!.getBoundingClientRect();
+                return { width: cardBox.width, figureWidth: figureBox.width, left: cardBox.left, right: cardBox.right, viewport: window.innerWidth, contentFits: card.scrollHeight <= card.clientHeight + 1, captionBelow: caption.top >= cardBox.bottom - 1 };
+            });
+            expect(geometry.width).toBeLessThanOrEqual(geometry.figureWidth);
+            expect(geometry.left).toBeGreaterThanOrEqual(0);
+            expect(geometry.right).toBeLessThanOrEqual(geometry.viewport);
+            expect(geometry.contentFits).toBe(true);
+            expect(geometry.captionBelow).toBe(true);
+            await story.screenshot({ path: info.outputPath(`closed-story-${screen}-${width}.png`) });
         }
         const labels = await page.locator('a[href="/apply"]').evaluateAll(links => links.map(el => el.getAttribute("aria-label") || el.textContent || ""));
         expect.soft(labels.length).toBeGreaterThan(0);

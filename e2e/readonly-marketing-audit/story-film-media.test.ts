@@ -25,13 +25,14 @@ const abort = (overrides: Partial<{ url: string; errorText: string; resourceType
 const loadedFilm = { currentSrc: FILM_720, readyState: 4, errorCode: null, duration: 40.04 };
 
 describe("story film path", () => {
-    it("is exactly StoryFilmHero's 720p <source>, which exists in public/; the 1080p source is not covered", () => {
+    it("keeps the retained 720p-only audit boundary while the closed hero loads neither film", () => {
         const hero = readFileSync(path.join(root, "src/components/marketing/story-film-hero.tsx"), "utf8");
-        expect(hero).toContain(`const SRC_720 = '${STORY_FILM_ABORT_PATH}';`);
+        expect(hero).not.toMatch(/<video|<source|constructa-story-poster\.webp/);
+        expect(hero).toContain('Applications are not open yet.');
         expect(STORY_FILM_ABORT_PATH).toBe("/marketing/story-film/constructa-story-720p.mp4");
         expect(existsSync(path.join(root, "public", STORY_FILM_ABORT_PATH))).toBe(true);
-        const src1080 = hero.match(/const SRC_1080 = '([^']+)'/)?.[1];
-        expect(src1080).toBe(new URL(FILM_1080).pathname);
+        const src1080 = new URL(FILM_1080).pathname;
+        expect(existsSync(path.join(root, 'public', src1080))).toBe(true);
         expect(src1080).not.toBe(STORY_FILM_ABORT_PATH);
     });
 });

@@ -328,3 +328,19 @@ describe("programme costs review panel", () => {
         expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Apply programme costs to the estimate<\/button>/);
     });
 });
+
+
+describe("programme input provenance", () => {
+    it.each([["domestic",12],["Shoreline-shaped synthetic",55]] as const)("warns about unknown rate-only labour basis for %s", (_name, count) => {
+        const programme = { ...PROGRAMME, programme_phases: PROGRAMME.programme_phases.map(stage => ({ ...stage, manhours: 0 })) };
+        const lines = Array.from({ length: count }, (_, i) => ({...LABOUR,id:String(i)}));
+        const before = JSON.stringify({programme,lines});
+        const html = render(lines, {programme, initialInputs: NAMED_INPUTS});
+        expect(html).toContain("No positive labour hours are stored for this stage");
+        expect(html).toContain("A rate-only BoQ does not establish labour hours");
+        expect(html).toContain("a full minimum gang on top of bundled labour");
+        expect(html).toContain("Enter confirmed operatives");
+        expect(html).not.toContain('placeholder="0.00"');
+        expect(JSON.stringify({programme,lines})).toBe(before);
+    });
+});

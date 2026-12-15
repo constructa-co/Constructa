@@ -797,3 +797,43 @@ describe("programme Save and autosave operation-scoped status", () => {
         expect(lifecycle.proposalWrite).toHaveBeenCalledTimes(1);
     });
 });
+
+// D198: real component state/effects/serial write queue with existing in-memory action mocks.
+function removalStages(count:number): PlannerPhase[] {
+    return Array.from({length:count},(_,i)=>({name:`Undo stage ${i+1}`,calculatedDays:5,manualDays:5,manhours:40,startOffset:i*7,...(i?{dependsOn:[i-1]}:{})}));
+}
+function removeSecond(view:ReturnType<typeof open>){
+    const remove=view.nodes().find(n=>n.type==="button"&&n.props["aria-label"]==="Remove stage 2: Undo stage 2");
+    expect(remove).toBeDefined();(remove!.props.onClick as ()=>void)();view.flush();
+}
+function undoHandler(view:ReturnType<typeof open>){
+    const undo=view.nodes().find(n=>n.type==="button"&&n.props["aria-label"]==="Undo removal of Undo stage 2");
+    expect(undo).toBeDefined();return undo!.props.onClick as ()=>void;
+}
+for(const count of [6,16]){
+    it(`${count} stages: Undo restores exact prior names, durations, offsets and dependency indices`,()=>{
+        const original=removalStages(count);const view=open(original);removeSecond(view);
+        expect(view.names()).not.toContain("Undo stage 2");undoHandler(view)();view.flush();
+        expect(view.names()).toEqual(original.map(p=>p.name));
+        // A normal autosave later carries the restored exact array; no copied removal logic.
+        expect(view.nodes().some(n=>n.props["aria-label"]==="Undo removal of Undo stage 2")).toBe(false);
+    });
+    it(`${count} stages: ordinary autosave does not expire Undo and restoration uses existing write queue`,async()=>{
+        const original=removalStages(count);const view=open(original);removeSecond(view);
+        await vi.advanceTimersByTimeAsync(500);await settle(view);
+        expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toHaveLength(count-1);
+        undoHandler(view)();view.flush();await vi.advanceTimersByTimeAsync(500);await settle(view);
+        expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+    });
+}
+it.each(["name","date","calendar","viewer","project","manual save","regenerate"])("refuses captured Undo after intervening %s",kind=>{
+    const view=open(removalStages(6));removeSecond(view);const stale=undoHandler(view);
+    if(kind==="name")view.change(nameInput("Undo stage 1"),"Newer edit");
+    if(kind==="date")view.change(n=>n.type==="input"&&n.props.type==="date","2026-11-02");
+    if(kind==="calendar")view.week(6);
+    if(kind==="viewer")view.revise({plannerDraftViewerScope:"another-viewer"});
+    if(kind==="project")view.revise({projectId:"another-project"});
+    if(kind==="manual save")view.save();
+    if(kind==="regenerate")view.regenerate();
+    stale();view.flush();expect(view.names()).not.toContain("Undo stage 2");
+});

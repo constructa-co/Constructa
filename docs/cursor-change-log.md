@@ -1866,3 +1866,8 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.
 
 - Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
+
+
+### 15 December 2026 — D194 UI/UX row 21: programme-cost entry sections
+- Put labour/crews, paid attendance/supervision and supplier hire into three native collapsible entry sections. Keep generic double-charge guidance, crew checks, off-hire review, price review/errors, duplicate warnings, acknowledgement and Apply outside these sections. Link the labour fields to the visible guidance.
+- Native disclosure preserves mounted inputs and browser draft values. No calculation, programme dates, apply/save handler or financial default changes. This is the long-form presentation fix, not held #373’s dynamic labour-provenance warning. Two SSR regressions failed first on a0e01afb; immutable cloud baseline retains before metrics/images. Full checks and independent review are tracked on draft #378.

@@ -430,6 +430,13 @@ export default function ProgrammeCostsPanel({
                         </div>
                     ) : (
                         <>
+                            <p id="programme-costs-double-charge-guidance" className={`text-sm ${s.body}`} role="note">
+                                Check whether your measured work prices or existing Preliminaries already pay for this labour or hire. Adding it again can charge the same labour or hire twice. Blank or zero recorded hours alone do not prove that no labour is included in your prices.
+                            </p>
+
+                            <details className="rounded-xl border border-slate-500/30 p-3" data-programme-cost-step="labour">
+                                <summary className={`min-h-11 cursor-pointer py-2 text-base font-semibold ${s.heading}`}>1. Labour and planned crews</summary>
+                                <div className="mt-3 space-y-6">
                             <fieldset className="space-y-3">
                                 <legend className={`text-base font-semibold ${s.heading}`}>Stages and shifts</legend>
                                 <p className={`text-sm ${s.muted}`}>
@@ -457,7 +464,7 @@ export default function ProgrammeCostsPanel({
                                             </div>
                                             <label className={`text-sm ${s.body}`}>
                                                 Operatives already costed
-                                                <input inputMode="decimal" autoComplete="off" value={draftStage.costed} placeholder={derived.toFixed(2)}
+                                                <input inputMode="decimal" autoComplete="off" value={draftStage.costed} aria-describedby="programme-costs-double-charge-guidance" placeholder={derived.toFixed(2)}
                                                     onChange={(e) => setStage(index, { costed: e.target.value })} className={field} />
                                             </label>
                                             {SHIFT_KEYS.some((shift) => draftStage[shift]) && (
@@ -521,8 +528,14 @@ export default function ProgrammeCostsPanel({
                                 )}
                             </fieldset>
 
+                                </div>
+                            </details>
+
                             {crewCheck && <CrewCheckView check={crewCheck} stages={stages} s={s} scheduleHref={scheduleHref} />}
 
+                            <details className="rounded-xl border border-slate-500/30 p-3" data-programme-cost-step="attendance">
+                                <summary className={`min-h-11 cursor-pointer py-2 text-base font-semibold ${s.heading}`}>2. Paid attendance and supervision</summary>
+                                <div className="mt-3 space-y-6">
                             <fieldset className="grid gap-3 sm:grid-cols-2">
                                 <legend className={`text-base font-semibold ${s.heading}`}>Minimum paid gang</legend>
                                 <p className={`sm:col-span-2 text-sm ${s.muted}`}>
@@ -531,7 +544,7 @@ export default function ProgrammeCostsPanel({
                                 {SHIFT_KEYS.map((shift) => (
                                     <div key={shift} className="grid grid-cols-2 gap-2">
                                         <label className={`text-sm ${s.body}`}>{SHIFT_NAME[shift]} minimum gang
-                                            <input inputMode="numeric" autoComplete="off" value={draft.gang[shift].min} className={field}
+                                            <input inputMode="numeric" autoComplete="off" value={draft.gang[shift].min} aria-describedby="programme-costs-double-charge-guidance" className={field}
                                                 onChange={(e) => update({ ...draft, stages: stageDrafts, gang: { ...draft.gang, [shift]: { ...draft.gang[shift], min: e.target.value } } })} />
                                         </label>
                                         <label className={`text-sm ${s.body}`}>£ per operative per shift
@@ -553,6 +566,12 @@ export default function ProgrammeCostsPanel({
                                 ))}
                             </fieldset>
 
+                                </div>
+                            </details>
+
+                            <details className="rounded-xl border border-slate-500/30 p-3" data-programme-cost-step="hire">
+                                <summary className={`min-h-11 cursor-pointer py-2 text-base font-semibold ${s.heading}`}>3. Plant and supplier hire</summary>
+                                <div className="mt-3 space-y-6">
                             <fieldset className="space-y-3">
                                 <legend className={`text-base font-semibold ${s.heading}`}>Plant and supplier hire</legend>
                                 <p className={`text-sm ${s.muted}`}>Use the supplier&apos;s own billing terms. Anything not stated is not guessed: the cost waits until it is.</p>
@@ -644,6 +663,9 @@ export default function ProgrammeCostsPanel({
                                     <Plus className="w-4 h-4" aria-hidden="true" /> Add a hire
                                 </button>
                             </fieldset>
+
+                                </div>
+                            </details>
 
                             {offHire && <OffHireReview schedule={offHire} s={s} />}
 

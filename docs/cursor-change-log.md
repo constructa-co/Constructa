@@ -1876,3 +1876,5 @@ Actual3bf6 baseline49640452669 shard2job152885661001:11newUndo regressionsFAIL/o
 IndependentClaudeU1Medium CHANGESREQUIRED: published-equalUndo hits existingno-planning-delta earlysuccess and leavesremoveddraftonserver. Samecandidate test-first fresh-reopen6/16 mockdraftstore +refusedrestored-write cases BEFOREboundedUndo-specificexistingqueue markerfix. Localproduct7ad remainsunpublished; no acceptance.
 
 Actualc3cc49642904195 shard2job152894369209:7U1queue/reload/refusal/unmount/inflightRED/original63PASS. BoundedinternalUndo-onlyqueuedmarker forces existingdraftoverwrite evenpublished-equal; markerboundexactphaseidentity/date/owner/pattern, retainedonrefusal/throw andunmountflush, clearedonlymatchingconfirmedwrite (notolderremoval). NormalnoDeltamount/savepolicyunchanged. Focusmovesremovedcontrol→44pxUndo→restoredremovebutton; no DBrollback/API/schema.
+
+QueuedUndo marker also captures a fresh Symbol perrestoration; anolderconfirmedrestore ofthe samearray/context cannotclearnewermarker. Addedcontrolledolderrestore→queuedsecondremoval→secondUndo regression; supplementalcase notclaimedasseparateRED. Actual7U1RED assertions unchanged.

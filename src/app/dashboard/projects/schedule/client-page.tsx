@@ -59,7 +59,7 @@ type ProgrammeWrite = {
     context: string;
     workingPattern?: unknown;
     /** Internal queue intent only; never included in a server action payload. */
-    undoDraftRestore?: { owner: string };
+    undoDraftRestore?: { owner: string; token: symbol };
 };
 // `warning` marks a committed write whose page refresh failed; it is not a failure.
 type ProgrammeWriteResult = { success: true; warning?: string } | { success: false; error: string };
@@ -201,11 +201,11 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     const autoSaveTimer      = useRef<NodeJS.Timeout | null>(null);
     const programmeStartRef  = useRef<Date | null>(null);
     const undoDraftOwner = JSON.stringify([projectId, project.id, plannerDraftViewerScope]);
-    const pendingUndoDraft = useRef<{ phases: Phase[]; startDate: string; owner: string; pattern: string | undefined } | null>(null);
+    const pendingUndoDraft = useRef<{ phases: Phase[]; startDate: string; owner: string; pattern: string | undefined; token: symbol } | null>(null);
     const undoDraftRestoreFor = (snapshot: Phase[], startDate: string) => {
         const pending = pendingUndoDraft.current;
         return pending?.phases === snapshot && pending.startDate === startDate && pending.owner === undoDraftOwner
-            && pending.pattern === JSON.stringify(expectedWorkingPattern) ? { owner: undoDraftOwner } : undefined;
+            && pending.pattern === JSON.stringify(expectedWorkingPattern) ? { owner: undoDraftOwner, token: pending.token } : undefined;
     };
 
     // Regeneration and the existing coalesced autosave must not race each other.
@@ -259,7 +259,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 const finish = (result: ProgrammeWriteResult) => {
                     const pending = pendingUndoDraft.current;
                     if (result.success && input.undoDraftRestore && pending?.phases === input.phases &&
-                        pending.startDate === input.startDate && pending.owner === input.undoDraftRestore.owner &&
+                        pending.startDate === input.startDate && pending.owner === input.undoDraftRestore.owner && pending.token === input.undoDraftRestore.token &&
                         pending.pattern === JSON.stringify(input.workingPattern)) pendingUndoDraft.current = null;
                     return result;
                 };
@@ -441,7 +441,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             manualSaveRequest.current || regenerationRequest.current ||
             snapshot.context !== removalContextRef.current || snapshot.after !== phasesRef.current) return;
         pendingUndoDraft.current = { phases: snapshot.before, startDate: toInputDate(programmeStart), owner: undoDraftOwner,
-            pattern: JSON.stringify(expectedWorkingPattern) };
+            pattern: JSON.stringify(expectedWorkingPattern), token: Symbol("Undo restoration") };
         clearRemovalUndo();
         removalFocus.current = { phases: snapshot.before, index: snapshot.index };
         phasesRef.current = snapshot.before;

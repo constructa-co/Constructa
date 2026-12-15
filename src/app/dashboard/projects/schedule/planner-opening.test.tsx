@@ -872,3 +872,18 @@ it("an older in-flight removal write cannot consume the later Undo restoration",
     finish({success:true});await settle(view);await settle(view);
     expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
 });
+
+it("an older confirmed restoration cannot erase a newer Undo token for the same phase array",async()=>{
+    const original=removalStages(6);let finish:(v:{success:true})=>void=()=>{throw Error("restore not started");};
+    lifecycle.draftWrite.mockResolvedValueOnce({success:true}).mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+    const view=open(original);removeSecond(view);await vi.advanceTimersByTimeAsync(500);await settle(view);
+    undoHandler(view)();view.flush();await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(lifecycle.draftWrite).toHaveBeenCalledTimes(2);
+    removeSecond(view);await vi.advanceTimersByTimeAsync(500);await settle(view);
+    undoHandler(view)();view.flush();
+    finish({success:true});await settle(view);await settle(view);
+    // The queued second removal has now saved; the newer Undo debounce has not fired yet.
+    expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toHaveLength(5);
+    await vi.advanceTimersByTimeAsync(500);await settle(view);await settle(view);
+    expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+});

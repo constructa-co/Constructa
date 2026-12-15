@@ -732,19 +732,19 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             saveContextRef.current === saveContext && !isPending && !manualSaveRequest.current && !regenerationRequest.current;
         if (!Number.isInteger(idx) || !phase || !current() || typeof window === "undefined" || typeof window.confirm !== "function") return;
         const snapshot = JSON.stringify(phases);
-        if (!window.confirm(`Remove stage ${idx + 1}: ${phase.name}?\n\nThis changes your editing draft; draft auto-save still applies. The proposal only changes when you use Save to Proposal.`)) return;
+        const remaining = phases.filter((_, i) => i !== idx).map((p) => ({
+            ...p,
+            dependsOn: (p.dependsOn || []).filter((d) => d !== idx).map((d) => d > idx ? d - 1 : d),
+        }));
+        const trackingWarning = programmeTrackingAssociationError(proposalPhasesRef.current, remaining)
+            ? "\n\nLive tracking cannot be matched after this removal. Saving the programme may be refused; review live tracking before removing this stage."
+            : "";
+        const name = phase.name.trim() || "Unnamed stage";
+        if (!window.confirm(`Remove stage ${idx + 1}: ${name}?\n\nThis changes your editing draft, which auto-saves. Existing live tracking can save separately. Starts-after links to this stage are removed; other stage dates are kept.${trackingWarning}`)) return;
         if (!current()) return;
         setPhases((prev) => {
-            // A queued newer edit must win over the index from the confirmed snapshot.
-            if (JSON.stringify(prev) !== snapshot) return prev;
-            return prev
-                .filter((_, i) => i !== idx)
-                .map((p) => ({
-                    ...p,
-                    dependsOn: (p.dependsOn || [])
-                        .filter((d) => d !== idx)
-                        .map((d) => (d > idx ? d - 1 : d)),
-                }));
+            // Defensive guard for a queued/reused handler; native confirm itself blocks page JavaScript.
+            return JSON.stringify(prev) === snapshot ? remaining : prev;
         });
     };
 

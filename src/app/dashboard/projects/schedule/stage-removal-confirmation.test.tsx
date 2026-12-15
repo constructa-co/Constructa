@@ -47,3 +47,14 @@ describe("stale removal scope and pending-save guards", () => {
     }
     it("does not request removal while an existing transition is pending", () => { hooks.pending = true; render(16); hooks.remove[0](); expect(hooks.confirm).not.toHaveBeenCalled(); expect(hooks.updates).toEqual([]); });
 });
+
+
+it("warns before removal when existing saved tracking would no longer match", () => {
+    render(6); const published = hooks.refs.find(ref => Array.isArray(ref.current) && ref.current.length === 0); expect(published).toBeDefined();
+    published!.current = hooks.phases.map((phase, i) => i === 0 ? { ...phase, pct_complete: 25 } : phase);
+    hooks.confirm.mockReturnValue(false); hooks.remove[0]();
+    const message = hooks.confirm.mock.calls[0][0] as string;
+    expect(message).toContain("Live tracking cannot be matched"); expect(message).toContain("may be refused");
+    expect(message).toContain("live tracking can save separately"); expect(message).not.toContain("proposal only changes");
+    expect(hooks.updates).toEqual([]);
+});

@@ -14,6 +14,9 @@ import type { Estimate, EstimateLine } from "@/app/dashboard/projects/costs/type
 /** The one job setting the export needs: how VAT is charged on this job. */
 export type BoQExportProject = { is_vat_reverse_charge?: boolean | null };
 
+/** Explicit output presentation only; never changes the estimate or contract sum. */
+export type ClientBoQExportOptions = { presentation?: "standard" | "locked_client_rows" };
+
 /** Fixed client-facing workbook title (no internal version labels). */
 export const CLIENT_BOQ_EXPORT_TITLE = "Client BoQ";
 
@@ -92,7 +95,9 @@ export function clientBoQDisplayRate(
 export function buildClientSafeBoQLines(
     estimate: Estimate,
     lines: EstimateLine[],
+    options: ClientBoQExportOptions = {},
 ): { exportLines: ClientBoQExportLine[]; contractSum: number } {
+    void options; // D195 test-first baseline: current output shape is unchanged.
     const breakdown = computeContractSum(estimate, lines);
     const multiplier = breakdown.ohRiskProfitMultiplier;
     const contractSum = roundMoney(breakdown.contractSum);
@@ -208,8 +213,8 @@ export function clientBoQSummaryRows(estimate: Estimate, project?: BoQExportProj
 
 export type ClientBoQSheetRow = (string | number)[];
 
-export function buildClientBoQSheetRows(estimate: Estimate, project?: BoQExportProject): ClientBoQSheetRow[] {
-    const { exportLines } = buildClientSafeBoQLines(estimate, estimate.estimate_lines);
+export function buildClientBoQSheetRows(estimate: Estimate, project?: BoQExportProject, options: ClientBoQExportOptions = {}): ClientBoQSheetRow[] {
+    const { exportLines } = buildClientSafeBoQLines(estimate, estimate.estimate_lines, options);
     const needsBlankRateNote = exportLines.some((l) => l.total_authoritative);
     const rows: ClientBoQSheetRow[] = [
         [CLIENT_BOQ_EXPORT_TITLE],
@@ -340,8 +345,8 @@ export function sanitiseClientBoQWorkbookForWrite(workbook: WorkBook): void {
     delete workbook.Props;
 }
 
-export function buildClientBoQWorkbook(estimate: Estimate, project?: BoQExportProject): WorkBook {
-    const rows = buildClientBoQSheetRows(estimate, project);
+export function buildClientBoQWorkbook(estimate: Estimate, project?: BoQExportProject, options: ClientBoQExportOptions = {}): WorkBook {
+    const rows = buildClientBoQSheetRows(estimate, project, options);
     const wb = createClientBoQWorkbook(rows);
     const leaks = inspectClientBoQWorkbookForLeaks(wb);
     if (leaks.length) {

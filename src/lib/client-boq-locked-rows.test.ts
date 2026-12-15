@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import * as XLSX from "xlsx";
+import { buildClientSafeBoQLines, buildClientBoQWorkbook, inspectSerializedClientBoQFile, serializeClientBoQWorkbook } from "./client-boq-export";
+import { computeContractSumValue, roundMoney } from "./financial";
+import type { Estimate, EstimateLine } from "@/app/dashboard/projects/costs/types";
+
+const locked = { presentation: "locked_client_rows" } as const;
+function line(index: number, over: Partial<EstimateLine> = {}): EstimateLine {
+    return { id: `row-${index}`, estimate_id: "estimate", client_ref: String(index), description: `Synthetic client work ${index}`, quantity: 2, unit: "m2", unit_rate: 50, line_total: 100, trade_section: index % 2 ? "A" : "B", line_type: "standard", pricing_mode: "simple", estimate_line_components: [], ...over };
+}
+function estimate(lines: EstimateLine[]): Estimate {
+    return { id: "estimate", project_id: "project", version_name: "PRIVATE_VERSION_SENTINEL", client_boq_filename: "PRIVATE_SOURCE_SENTINEL.xlsx", is_active: true, is_client_boq: true, total_cost: 0, overhead_pct: 7, risk_pct: 3, profit_pct: 17.5, prelims_pct: 10, discount_pct: 2, discount_reason: "", estimate_lines: lines };
+}
+function scenario(count: number) {
+    const client = Array.from({ length: count }, (_, i) => line(i + 1, i === count - 1 ? { line_type: "pc_sum", quantity: 3, unit_rate: 16.67, line_total: 50.01 } : {}));
+    return { client, e: estimate([...client, line(999, { client_ref: "", trade_section: "Preliminaries", description: "PRIVATE_PRELIM_SENTINEL", quantity: 1, unit: "sum", unit_rate: 123.45, line_total: 123.45 })]) };
+}
+
+describe("explicit locked client-row Excel presentation", () => {
+    for (const count of [12, 55]) {
+        it(`${count} rows retain identities and quantities, absorb declared preliminaries and tie exactly`, () => {
+            const { client, e } = scenario(count); const before = JSON.stringify(e);
+            const result = buildClientSafeBoQLines(e, e.estimate_lines, locked);
+            expect(result.exportLines).toHaveLength(count);
+            expect(result.exportLines.map(l => [l.client_ref, l.quantity, l.unit])).toEqual(client.map(l => [l.client_ref, l.quantity, l.unit]));
+            expect(result.exportLines.at(-1)?.line_total).toBe(50.01);
+            expect(roundMoney(result.exportLines.reduce((s, l) => s + l.line_total, 0))).toBe(computeContractSumValue(e, e.estimate_lines));
+            expect(result.exportLines.some(l => l.is_rounding_reconciliation || l.description.includes("PRIVATE_PRELIM"))).toBe(false);
+            for (const row of result.exportLines) { expect(row.unit_rate).not.toBeNull(); expect(roundMoney(row.quantity * row.unit_rate!)).toBe(row.line_total); }
+            expect(JSON.stringify(e)).toBe(before);
+        });
+        it(`${count} serialized workbook rows round-trip in original client order without private rows`, () => {
+            const { client, e } = scenario(count); const bytes = serializeClientBoQWorkbook(buildClientBoQWorkbook(e, undefined, locked));
+            expect(inspectSerializedClientBoQFile(bytes)).toEqual([]);
+            const book = XLSX.read(bytes, { type: "array" }); const rows = XLSX.utils.sheet_to_json<(string | number)[]>(book.Sheets[book.SheetNames[0]], { header: 1 });
+            const priced = rows.filter(r => typeof r[0] === "string" && /^\d+$/.test(r[0]));
+            expect(priced).toHaveLength(count); expect(priced.map(r => [r[0], r[2], r[3]])).toEqual(client.map(l => [l.client_ref, l.quantity, l.unit]));
+            for (const row of priced) expect(roundMoney(Number(row[2]) * Number(row[4]))).toBe(row[5]);
+            expect(JSON.stringify(rows)).not.toMatch(/PRIVATE_|rounding reconciliation|Overhead|Profit|Risk/);
+        });
+    }
+    it("allocates a one-penny residual deterministically onto existing measured rows", () => {
+        const e = estimate([1, 2, 3].map(i => line(i, { quantity: 1, unit_rate: 0.01, line_total: 0.01 }))); Object.assign(e, { overhead_pct: 0, risk_pct: 0, profit_pct: 0, discount_pct: 0, prelims_pct: 33.33333333333333 });
+        const first = buildClientSafeBoQLines(e, e.estimate_lines, locked);
+        expect(first.exportLines.map(l => l.line_total)).toEqual([0.02, 0.01, 0.01]);
+        expect(buildClientSafeBoQLines(e, e.estimate_lines, locked)).toEqual(first);
+    });
+    for (const [name, patch] of [
+        ["duplicate reference", (e: Estimate) => { e.estimate_lines[1].client_ref = "1"; }],
+        ["unreferenced non-preliminary", (e: Estimate) => { e.estimate_lines[0].client_ref = ""; }],
+        ["zero quantity", (e: Estimate) => { e.estimate_lines[0].quantity = 0; }],
+        ["negative credit", (e: Estimate) => { e.estimate_lines[0].line_total = -100; }],
+        ["not a client bill", (e: Estimate) => { e.is_client_boq = false; }],
+    ] as const) it(`refuses ${name} rather than guessing a distribution`, () => { const { e } = scenario(12); patch(e); expect(() => buildClientSafeBoQLines(e, e.estimate_lines, locked)).toThrow(); });
+    it("refuses allowance-only recipients when an added prelim amount cannot be allocated", () => {
+        const e = estimate([line(1, { line_type: "pc_sum" }), line(2, { client_ref: "", trade_section: "Preliminaries" })]);
+        expect(() => buildClientSafeBoQLines(e, e.estimate_lines, locked)).toThrow();
+    });
+    it("keeps legacy export behaviour unless this output mode is explicitly selected", () => {
+        const { e } = scenario(12); expect(buildClientSafeBoQLines(e, e.estimate_lines).exportLines.length).toBeGreaterThan(12);
+    });
+});

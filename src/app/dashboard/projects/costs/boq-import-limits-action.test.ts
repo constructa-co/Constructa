@@ -46,10 +46,12 @@ function buildSupabase(options: {
 }) {
     const estimates: EstimateRow[] = [{ id: "est-previous", project_id: PROJECT_ID, is_active: true }];
     const updateLog: UpdateLogEntry[] = [];
+    const insertedLines: Record<string, unknown>[] = [];
 
     const from = (table: string) => {
         const builder: Record<string, unknown> = {
             insert: (payload: unknown) => {
+                if (table === "estimate_lines") insertedLines.push(...payload as Record<string, unknown>[]);
                 if (table === "estimates") {
                     const row = payload as Record<string, unknown>;
                     estimates.push({
@@ -95,7 +97,7 @@ function buildSupabase(options: {
         return builder;
     };
 
-    return { from, estimates, updateLog };
+    return { from, estimates, updateLog, insertedLines };
 }
 
 describe("D139 — createBoQEstimateAction activation boundaries", () => {
@@ -154,4 +156,12 @@ describe("D139 — createBoQEstimateAction activation boundaries", () => {
         expect(db.estimates.find((e) => e.id === "est-new")?.is_active).toBe(false);
         expect(estimateIsActiveUpdates(db.updateLog)).toEqual([]);
     });
+});
+it.each([12,55])("persists all %i preview row ordinals before any database return ordering", async count => {
+    const db = buildSupabase({returnedLineCount:count});
+    mocks.requireEditableProjectAccess.mockResolvedValue({supabase:{from:db.from}});
+    const rows = Array.from({length:count},(_,i)=>line({client_ref:`Z-${count-i}`,description:`Work ${i}`,quantity:i+1,unit_rate:3,line_total:(i+1)*3}));
+    await createBoQEstimateAction(PROJECT_ID,{filename:"synthetic.xlsx",sections:["General"],totalLines:count,lines:rows});
+    expect(db.insertedLines.map(row=>row.sort_order)).toEqual(rows.map((_,i)=>i));
+    expect(db.insertedLines.map(row=>row.client_ref)).toEqual(rows.map(row=>row.client_ref));
 });

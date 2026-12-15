@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { PlannerPhase } from "@/lib/planner-phases";
-const hooks = vi.hoisted(() => ({ remove: [] as Array<() => void>, updates: [] as PlannerPhase[][], phases: [] as PlannerPhase[], transform: null as null | ((phases: PlannerPhase[]) => PlannerPhase[]), confirm: vi.fn(), write: vi.fn() }));
+const hooks = vi.hoisted(() => ({ remove: [] as Array<() => void>, refs: [] as Array<{ current: unknown }>, pending: false, updates: [] as PlannerPhase[][], phases: [] as PlannerPhase[], transform: null as null | ((phases: PlannerPhase[]) => PlannerPhase[]), confirm: vi.fn(), write: vi.fn() }));
 vi.mock("react", async original => {
     const react = await original<typeof import("react")>();
-    return { ...react, useState: (initial: unknown) => { const [value] = react.useState(initial); const isPhases = Array.isArray(value) && value.length > 0 && typeof value[0] === "object" && "calculatedDays" in value[0]; if (isPhases) hooks.phases = value as PlannerPhase[]; return [value, (next: unknown) => { if (!isPhases) return; const current = hooks.transform ? hooks.transform(value as PlannerPhase[]) : value; const result = typeof next === "function" ? (next as (before: unknown) => unknown)(current) : next; hooks.updates.push(result as PlannerPhase[]); }]; } };
+    return { ...react, useRef: (initial: unknown) => { const ref = react.useRef(initial); hooks.refs.push(ref); return ref; }, useTransition: () => [hooks.pending, (work: () => void) => work()], useState: (initial: unknown) => { const [value] = react.useState(initial); const isPhases = Array.isArray(value) && value.length > 0 && typeof value[0] === "object" && "calculatedDays" in value[0]; if (isPhases) hooks.phases = value as PlannerPhase[]; return [value, (next: unknown) => { if (!isPhases) return; const current = hooks.transform ? hooks.transform(value as PlannerPhase[]) : value; const result = typeof next === "function" ? (next as (before: unknown) => unknown)(current) : next; hooks.updates.push(result as PlannerPhase[]); }]; } };
 });
 vi.mock("react/jsx-dev-runtime", async original => { const runtime = await original<typeof import("react/jsx-dev-runtime")>(); return { ...runtime, jsxDEV: (...args: Parameters<typeof runtime.jsxDEV>) => { const props = args[1] as { title?: string; onClick?: () => void }; if (props?.title === "Remove phase") hooks.remove.push(props.onClick!); return runtime.jsxDEV(...args); } }; });
 vi.mock("./actions", () => ({ updatePhasesAction: hooks.write, saveProgrammePhasesAction: hooks.write, autosaveProgrammePlannerDraftAction: hooks.write, getEstimatePhasesAction: vi.fn() }));
@@ -16,7 +16,7 @@ function render(count: number) {
     renderToStaticMarkup(<ClientSchedulePage project={{ id: "project", name: "Synthetic", start_date: "2027-01-04", programme_phases: phases }} projectId="project" estimate={null} plannerDraftViewerScope="viewer" />);
     expect(hooks.remove).toHaveLength(count); return hooks.phases;
 }
-beforeEach(() => { hooks.remove = []; hooks.updates = []; hooks.phases = []; hooks.transform = null; hooks.confirm.mockReset(); hooks.write.mockReset(); vi.stubGlobal("window", { confirm: hooks.confirm }); vi.stubGlobal("localStorage", { getItem: () => null }); });
+beforeEach(() => { hooks.remove = []; hooks.refs = []; hooks.pending = false; hooks.updates = []; hooks.phases = []; hooks.transform = null; hooks.confirm.mockReset(); hooks.write.mockReset(); vi.stubGlobal("window", { confirm: hooks.confirm }); vi.stubGlobal("localStorage", { getItem: () => null }); });
 afterEach(() => { expect(hooks.write).not.toHaveBeenCalled(); vi.unstubAllGlobals(); });
 describe("named confirmation before detailed programme stage removal", () => {
     for (const count of [6, 16]) {
@@ -34,4 +34,16 @@ describe("named confirmation before detailed programme stage removal", () => {
             expect(hooks.confirm).toHaveBeenCalledOnce(); expect(hooks.updates).toEqual([edited]);
         });
     }
+});
+
+
+describe("stale removal scope and pending-save guards", () => {
+    for (const [label, scope] of [["project", JSON.stringify(["other", "other", "viewer"])], ["viewer", JSON.stringify(["project", "project", "other-viewer"])], ["unmounted", null]] as const) {
+        it(`does not act after the ${label} token changes during confirmation`, () => {
+            render(6); const token = hooks.refs.find(ref => ref.current === JSON.stringify(["project", "project", "viewer"])); expect(token).toBeDefined();
+            hooks.confirm.mockImplementation(() => { token!.current = scope; return true; }); hooks.remove[0]();
+            expect(hooks.confirm).toHaveBeenCalledOnce(); expect(hooks.updates).toEqual([]);
+        });
+    }
+    it("does not request removal while an existing transition is pending", () => { hooks.pending = true; render(16); hooks.remove[0](); expect(hooks.confirm).not.toHaveBeenCalled(); expect(hooks.updates).toEqual([]); });
 });

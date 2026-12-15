@@ -391,6 +391,13 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         state: "idle", kind: "auto", operation: null, context: saveContext,
     }));
     useEffect(() => { saveContextRef.current = saveContext; }, [saveContext]);
+    // A delayed confirmation must not act for an unmounted/different project or viewer.
+    const removalScope = JSON.stringify([projectId, project.id, plannerDraftViewerScope]);
+    const removalScopeRef = useRef<string | null>(removalScope);
+    useEffect(() => {
+        removalScopeRef.current = removalScope;
+        return () => { removalScopeRef.current = null; };
+    }, [removalScope]);
 
     const saveProgramme = async (kind: ProgrammeWrite["kind"], snapshot: Phase[], startDate: string) => {
         if (!workingPattern) return;
@@ -719,17 +726,27 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         });
     };
 
-    const deletePhase = (idx: number) =>
-        setPhases((prev) =>
-            prev
+    const deletePhase = (idx: number) => {
+        const phase = phases[idx];
+        const current = () => removalScopeRef.current === removalScope && project.id === projectId &&
+            saveContextRef.current === saveContext && !isPending && !manualSaveRequest.current && !regenerationRequest.current;
+        if (!Number.isInteger(idx) || !phase || !current() || typeof window === "undefined" || typeof window.confirm !== "function") return;
+        const snapshot = JSON.stringify(phases);
+        if (!window.confirm(`Remove stage ${idx + 1}: ${phase.name}?\n\nThis changes your editing draft; draft auto-save still applies. The proposal only changes when you use Save to Proposal.`)) return;
+        if (!current()) return;
+        setPhases((prev) => {
+            // A queued newer edit must win over the index from the confirmed snapshot.
+            if (JSON.stringify(prev) !== snapshot) return prev;
+            return prev
                 .filter((_, i) => i !== idx)
                 .map((p) => ({
                     ...p,
                     dependsOn: (p.dependsOn || [])
                         .filter((d) => d !== idx)
                         .map((d) => (d > idx ? d - 1 : d)),
-                }))
-        );
+                }));
+        });
+    };
 
     const addPhase = () => {
         const maxEnd = phases.reduce(

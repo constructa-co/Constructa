@@ -105,7 +105,7 @@ function lockedClientRows(estimate: Estimate, lines: EstimateLine[]): { exportLi
     };
     const seen = new Set<string>();
     const client: { line: EstimateLine; ref: string; quantity: number; weight: bigint; face: boolean; amount: bigint }[] = [];
-    for (const line of lines) {
+    for (const line of orderedClientRows(lines)) {
         if (line.line_total == null || String(line.line_total).trim() === "" || !Number.isFinite(Number(line.line_total)) || Number(line.line_total) < 0) refuse("unknown amounts and credit rows need separate review.");
         // Match the canonical engine: only PC/provisional labels are face value.
         // Imported general and all other stored measured-work labels keep their existing meaning.
@@ -295,7 +295,7 @@ export function buildClientBoQSheetRows(estimate: Estimate, project?: BoQExportP
         rows.push(["", "All-in client rates; project allowances are included. Face-value allowances are unchanged.", "", "", "", ""]);
         for (const line of exportLines) rows.push([line.client_ref, line.description, line.quantity, line.unit, line.unit_rate ?? "", line.line_total]);
         for (const [label, value] of clientBoQSummaryRows(estimate, project)) rows.push(["", "", "", "", label, value]);
-        return rows; // preserve source bill order; never add priced summary/reconciliation rows
+        return rows; // preserve verified prefix / loaded-tail order; never add priced summary/reconciliation rows
     }
 
     const bySection = new Map<string, ClientBoQExportLine[]>();

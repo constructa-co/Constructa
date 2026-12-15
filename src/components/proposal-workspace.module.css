@@ -295,7 +295,8 @@
 .withDraftSaveBar { --proposal-draft-save-top: 3.5rem; }
 .draftSaveBar {
     position: sticky;
-    top: var(--proposal-draft-save-top, 0px);
+    /* Dashboard main padding already clears the fixed phone header. */
+    top: 0;
     z-index: 20;
     min-width: 0;
     display: grid;

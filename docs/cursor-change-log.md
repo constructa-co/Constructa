@@ -1880,3 +1880,5 @@ Actualcd2cbf14 cloud49651387339 shard3job152924842100:2compactbarSSRRED/original
 Pre-reviewrootidentifiedexisting saveAlert hasnoid, so scopedscrollclearance explicitly includesdata-review-save-error and namedexisting sendoutcomewrapper; handlers/focuspolicyunchanged. No newObserver.
 
 Claude16attacks316ACCEPTnotes; address N1sameheadercontract top3.5rem/clearance7rem (default56/112pxunchanged) sooffsetscalewithTailwindh14/minh12 androotfontsize. NoObserver/testmatrix/handlerschanged.
+
+Actual339 cloud49653976396: desktop cases pass; both375 cases fail error-clearance168.34375vsbarbottom186. Root inspected failed screenshots:74px bar sits112px down because sticky top3.5rem duplicates MAIN's phone padding3.5rem. Correct sticky top to0, retaining header-rem+7rem scroll clearance and every original geometry assertion. Withdraw initial unverified130px-bar inference; no observer, handler or test relaxation.

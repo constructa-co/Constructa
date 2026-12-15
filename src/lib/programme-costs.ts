@@ -432,7 +432,10 @@ export interface HireResult {
 
 /** The date an anchor gives on the saved programme, or null when its stage is gone, renamed or moved. */
 export function anchorDate(anchorValue: HireAnchor, stages: readonly Pick<ProgrammeCostStage, "name" | "startDate" | "endDate">[]): string | null {
-    if (anchorValue.kind === "date") return parseIsoDate(anchorValue.date) === null ? null : anchorValue.date;
+    if (anchorValue.kind === "date") {
+        const parsed = parseIsoDate(anchorValue.date);
+        return parsed === null ? null : isoFromMs(parsed);
+    }
     const stage = stages[anchorValue.stage];
     if (!stage) return null;
     if (anchorValue.stageName !== undefined && anchorValue.stageName !== stage.name) return null;

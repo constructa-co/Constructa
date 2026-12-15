@@ -212,16 +212,21 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     const proposalPhasesRef = useRef<Phase[]>([]);
     const proposalStartRef = useRef<string>("");
     // Knowledge belongs to this opened planner/queue, not to a global draft revision.
-    const [knownPlannerDraft] = useState<{ context: string; current: { context: string; basisPhases: unknown[]; basisStart: string; phases: unknown[]; start: string } | null }>(() => {
-        const draft = parseProgrammePlannerDraft(project.programme_planner_draft)
-            ?? readLocalPlannerDraft(project.id, plannerDraftStorageScope);
-        return { context: JSON.stringify([projectId, project.id, plannerDraftStorageScope]), current: draft ? {
-            context: JSON.stringify([projectId, project.id, plannerDraftStorageScope]),
-            basisPhases: savedPlannerPhases((project.programme_phases ?? project.timeline_phases) as unknown), basisStart: project.start_date ?? "",
-            phases: savedPlannerPhases(draft.phases), start: draft.start_date,
-        } : null };
-    });
-    knownPlannerDraft.context = JSON.stringify([projectId, project.id, plannerDraftStorageScope]);
+    const knownPlannerDraft = useRef<{ context: string; record: { context: string; basisPhases: unknown[]; basisStart: string; phases: unknown[]; start: string } | null } | null>(null);
+    useEffect(() => {
+        const context = JSON.stringify([projectId, project.id, plannerDraftStorageScope]);
+        if (!knownPlannerDraft.current) {
+            const draft = parseProgrammePlannerDraft(project.programme_planner_draft)
+                ?? readLocalPlannerDraft(project.id, plannerDraftStorageScope);
+            knownPlannerDraft.current = { context, record: draft ? {
+                context,
+                basisPhases: savedPlannerPhases((project.programme_phases ?? project.timeline_phases) as unknown), basisStart: project.start_date ?? "",
+                phases: savedPlannerPhases(draft.phases), start: draft.start_date,
+            } : null };
+        } else {
+            knownPlannerDraft.current.context = context;
+        }
+    }, [projectId, project.id, plannerDraftStorageScope, project.programme_planner_draft, project.programme_phases, project.timeline_phases, project.start_date]);
     const [persistProgrammeWrite] = useState(() => createLatestWriteQueue(
         (input: ProgrammeWrite) => serializeProgrammeWrite(async (): Promise<{ input: ProgrammeWrite; result: ProgrammeWriteResult }> => {
             if (input.kind === "manual") {
@@ -240,16 +245,16 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 clearLocalPlannerDraft(project.id, plannerDraftStorageScope);
                 proposalPhasesRef.current = input.phases;
                 proposalStartRef.current = input.startDate;
-                knownPlannerDraft.current = null;
+                if (knownPlannerDraft.current) knownPlannerDraft.current.record = null;
                 return { input, result: { success: true as const, ...(saved?.warning ? { warning: saved.warning } : {}) } };
             }
             const published = proposalPhasesRef.current;
             const publishedStart = proposalStartRef.current;
             const publishedStartForWrite = publishedStart || undefined;
             const draftContext = JSON.stringify([projectId, project.id, plannerDraftStorageScope]);
-            if (knownPlannerDraft.current && (knownPlannerDraft.context !== draftContext
-                || knownPlannerDraft.current.context !== draftContext
-                || programmePlanningChanged(knownPlannerDraft.current.basisPhases, published, knownPlannerDraft.current.basisStart, publishedStart))) knownPlannerDraft.current = null;
+            if (knownPlannerDraft.current?.record && (knownPlannerDraft.current.context !== draftContext
+                || knownPlannerDraft.current.record.context !== draftContext
+                || programmePlanningChanged(knownPlannerDraft.current.record.basisPhases, published, knownPlannerDraft.current.record.basisStart, publishedStart))) knownPlannerDraft.current.record = null;
             const planningDelta = programmePlanningChanged(
                 published, input.phases, publishedStart, input.startDate,
             );
@@ -259,7 +264,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             const draftPlanning = phasesWithoutTrackingFields(input.phases);
 
             async function savePlannerDraft() {
-                const remember = () => { knownPlannerDraft.current = {
+                const remember = () => { if (knownPlannerDraft.current) knownPlannerDraft.current.record = {
                     context: draftContext, basisPhases: published, basisStart: publishedStart,
                     phases: draftPlanning, start: input.startDate,
                 }; };
@@ -307,7 +312,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 }
                 // A known older plan must first become equal to the restored baseline;
                 // the existing guarded clear deliberately refuses a different draft.
-                if (knownPlannerDraft.current && programmePlanningChanged(knownPlannerDraft.current.phases, published, knownPlannerDraft.current.start, publishedStart)) {
+                if (knownPlannerDraft.current?.record && programmePlanningChanged(knownPlannerDraft.current.record.phases, published, knownPlannerDraft.current.record.start, publishedStart)) {
                     const restored = await savePlannerDraft();
                     if (!restored.success) return { input, result: restored };
                 }
@@ -315,7 +320,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 const cleared = await clearProgrammePlannerDraftAction(
                     project.id, phasesForPublished, publishedStart,
                 );
-                if (cleared.success) knownPlannerDraft.current = null;
+                if (cleared.success && knownPlannerDraft.current) knownPlannerDraft.current.record = null;
                 return { input, result: cleared.success ? trackResult : cleared };
             }
 
@@ -824,7 +829,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         attemptedSave = true;
                         // This existing action resolves only after its guarded write; refusals throw.
                         const outcome = await saveProgrammePhasesAction(projectId, resequenced, expectedWorkingPattern, toInputDate(programmeStart));
-                        knownPlannerDraft.current = null;
+                        if (knownPlannerDraft.current) knownPlannerDraft.current.record = null;
                         refreshWarning = outcome?.warning;
                         return true;
                     });

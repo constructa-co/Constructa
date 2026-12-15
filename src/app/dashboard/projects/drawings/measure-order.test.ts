@@ -11,7 +11,7 @@ function setup(client:boolean,count:number){
     const selections:string[]=[];
     const db={from:(table:string)=>{
         let writing=false;
-        const q={select:(columns:string)=>{if(table==="estimates")selections.push(columns);return q;},eq:()=>q,order:()=>q,limit:()=>q,
+        const q:Record<string,unknown>={select:(columns:string)=>{if(table==="estimates")selections.push(columns);return q;},eq:()=>q,order:()=>q,limit:()=>q,
             insert:(rows:Record<string,unknown>[])=>{inserted.push(...rows);writing=true;return q;},
             then:(resolve:(v:unknown)=>unknown)=>Promise.resolve(resolve(table==="estimates"?{data:[{id:"e",is_client_boq:client}]}:writing?{data:inserted.map((_,i)=>({id:`new${i}`})),error:null}:{count,error:null}))};return q;
     }};

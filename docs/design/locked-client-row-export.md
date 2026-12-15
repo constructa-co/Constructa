@@ -1,6 +1,6 @@
 # Explicit client-row-only Excel presentation
 
-D195 implements the supplied bill-rate absorption direction as an optional output presentation, not a new costing engine or a default. The standard client copy, proposal and saved estimate stay unchanged. The UI warns that per-row rates can differ from those other outputs. This does not establish same-row all-output or Rev04 parity.
+D195 implements the supplied bill-rate absorption direction as an optional output presentation, not a new costing engine or a default. The optional allocation is not applied to the standard client copy or proposal and does not rewrite saved amounts. The incorporated384 ordering dependency also orders verified saved ranks in standard export/proposal consumers; it does not introduce this all-in allocation there. The UI warns that per-row rates can differ from those other outputs. This does not establish same-row all-output or Rev04 parity.
 
 Only a client bill with unique nonempty references, descriptions, positive quantities and units is eligible. Unreferenced rows must be explicitly classified Preliminaries; no description guessing. Negative/unknown amounts, unknown percentages and recipients without positive measured amounts refuse with a review message. Zero-priced referenced rows remain zero. PC/provisional client rows retain their penny face value and receive no allocation.
 

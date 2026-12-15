@@ -1,4 +1,6 @@
 "use client";
+
+import { ClientRowExport } from "./client-row-export";
 // The full estimating workspace: bill of quantities by trade section, rate
 // build-ups, cost library search, estimate versions, client BoQ import and
 // drawing take-off. It is opened from the Advanced estimating disclosure on
@@ -1720,6 +1722,7 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                 </div>
             ) : (
                 <>
+                    {currentEstimate.is_client_boq && showClientBoQImport && <ClientRowExport key={currentEstimate.id} estimate={currentEstimate} project={{ is_vat_reverse_charge: isVatReverseCharge }} />}
                     {/* CLIENT BOQ BANNER */}
                     {currentEstimate.is_client_boq && (
                         <div className="flex items-center justify-between bg-emerald-900/20 border border-emerald-700/40 rounded-xl px-5 py-3">

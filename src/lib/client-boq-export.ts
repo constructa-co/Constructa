@@ -88,6 +88,67 @@ export function clientBoQDisplayRate(
     return { unit_rate: null, total_authoritative: true };
 }
 
+/** Export-only apportionment. Source rows and the canonical contract sum are never changed. */
+function lockedClientRows(estimate: Estimate, lines: EstimateLine[]): { exportLines: ClientBoQExportLine[]; contractSum: number } {
+    const refuse = (reason: string): never => { throw new ClientBoQExportError(`Client rows export: ${reason} Use the standard client copy for review.`); };
+    if (!estimate.is_client_boq || lines.length === 0) refuse("a populated client bill is required.");
+    for (const key of ["prelims_pct", "overhead_pct", "risk_pct", "profit_pct", "discount_pct"] as const) {
+        const value = estimate[key];
+        if (value == null || String(value).trim() === "" || !Number.isFinite(Number(value)) || Number(value) < 0 || (key === "discount_pct" && Number(value) > 100)) refuse("adjustment percentages must be known and non-negative (discount at most 100%).");
+    }
+    const pence = (value: number): bigint => {
+        const n = Math.round(roundMoney(value) * 100);
+        if (!Number.isSafeInteger(n) || n < 0) refuse("amounts must be non-negative and within safe penny precision.");
+        return BigInt(n);
+    };
+    const seen = new Set<string>();
+    const client: { line: EstimateLine; ref: string; quantity: number; weight: bigint; face: boolean; amount: bigint }[] = [];
+    for (const line of lines) {
+        if (line.line_total == null || String(line.line_total).trim() === "" || !Number.isFinite(Number(line.line_total)) || Number(line.line_total) < 0) refuse("unknown amounts and credit rows need separate review.");
+        if (!["standard", "pc_sum", "provisional_sum"].includes(line.line_type)) refuse("unknown row types need separate review.");
+        const amount = pence(Number(line.line_total));
+        const ref = (line.client_ref ?? "").trim();
+        if (!ref) {
+            if (line.trade_section !== "Preliminaries" || isFaceValueLineType(line.line_type)) refuse("every non-preliminary row needs a client reference.");
+            continue; // only explicitly classified internal preliminaries may be absorbed
+        }
+        if (!(line.description ?? "").trim()) refuse("every client row needs its original description.");
+        if (seen.has(ref)) refuse("client references must be unique.");
+        seen.add(ref);
+        const quantity = Number(line.quantity);
+        if (line.quantity == null || !Number.isFinite(quantity) || quantity <= 0 || !(line.unit ?? "").trim()) refuse("every client row needs a positive quantity and a unit.");
+        const face = isFaceValueLineType(line.line_type);
+        client.push({ line, ref, quantity, weight: face ? BigInt(0) : amount, face, amount: face ? amount : BigInt(0) });
+    }
+    if (!client.length) refuse("no referenced client rows were found.");
+    const contractSum = roundMoney(computeContractSum(estimate, lines).contractSum);
+    const total = pence(contractSum);
+    const faceTotal = client.reduce((sum, row) => sum + (row.face ? row.amount : BigInt(0)), BigInt(0));
+    const target = total - faceTotal;
+    if (target < BigInt(0)) refuse("the contract sum is below its face-value allowances.");
+    const weightTotal = client.reduce((sum, row) => sum + row.weight, BigInt(0));
+    if (weightTotal === BigInt(0) && target !== BigInt(0)) refuse("there are no positive measured rows to receive the adjustments.");
+    if (weightTotal > BigInt(0)) {
+        const recipients = client.filter(row => row.weight > BigInt(0));
+        const ranked = recipients.map((row, index) => {
+            const numerator = target * row.weight;
+            row.amount = numerator / weightTotal;
+            return { row, index, remainder: numerator % weightTotal };
+        }).sort((a, b) => a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1);
+        let remaining = target - recipients.reduce((sum, row) => sum + row.amount, BigInt(0));
+        for (const entry of ranked) { if (remaining === BigInt(0)) break; entry.row.amount += BigInt(1); remaining -= BigInt(1); }
+        if (remaining !== BigInt(0)) refuse("the penny allocation could not be reconciled.");
+    }
+    const exportLines = client.map(({ line, ref, quantity, amount }) => {
+        const line_total = Number(amount) / 100;
+        const rate = clientBoQDisplayRate(quantity, line_total);
+        if (rate.total_authoritative) refuse(`row ${ref} has no representable all-in rate at the supported precision.`);
+        return { client_ref: ref, section: (line.trade_section ?? "General").trim() || "General", description: (line.description ?? "Works").trim() || "Works", quantity, unit: (line.unit ?? "").trim(), unit_rate: rate.unit_rate, line_total };
+    });
+    if (exportLines.reduce((sum, row) => sum + pence(row.line_total), BigInt(0)) !== total) refuse("the client row amounts do not match the contract sum.");
+    return { exportLines, contractSum };
+}
+
 /**
  * Marked-up client lines with penny tie-out to `computeContractSum` (same rules
  * as proposal publication fee items).
@@ -97,7 +158,8 @@ export function buildClientSafeBoQLines(
     lines: EstimateLine[],
     options: ClientBoQExportOptions = {},
 ): { exportLines: ClientBoQExportLine[]; contractSum: number } {
-    void options; // D195 test-first baseline: current output shape is unchanged.
+    if (options.presentation === "locked_client_rows") return lockedClientRows(estimate, lines);
+    if (options.presentation !== undefined && options.presentation !== "standard") throw new ClientBoQExportError("Unknown client output presentation.");
     const breakdown = computeContractSum(estimate, lines);
     const multiplier = breakdown.ohRiskProfitMultiplier;
     const contractSum = roundMoney(breakdown.contractSum);
@@ -224,6 +286,13 @@ export function buildClientBoQSheetRows(estimate: Estimate, project?: BoQExportP
     ];
     if (needsBlankRateNote) {
         rows.push(["", CLIENT_BOQ_RATE_FOOTNOTE, "", "", "", ""]);
+    }
+
+    if (options.presentation === "locked_client_rows") {
+        rows.push(["", "All-in client rates; project allowances are included. Face-value allowances are unchanged.", "", "", "", ""]);
+        for (const line of exportLines) rows.push([line.client_ref, line.description, line.quantity, line.unit, line.unit_rate ?? "", line.line_total]);
+        for (const [label, value] of clientBoQSummaryRows(estimate, project)) rows.push(["", "", "", "", label, value]);
+        return rows; // preserve source bill order; never add priced summary/reconciliation rows
     }
 
     const bySection = new Map<string, ClientBoQExportLine[]>();

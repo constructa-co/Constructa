@@ -11,6 +11,7 @@ import {
     CLIENT_BOQ_EXPORT_FILENAME,
     ClientBoQExportError,
     type BoQExportProject,
+    type ClientBoQExportOptions,
 } from "@/lib/client-boq-export";
 
 export type { BoQExportProject };
@@ -157,11 +158,11 @@ export async function exportBoQToExcel(estimate: Estimate, project?: BoQExportPr
 }
 
 /** Client copy: all-in rates, no margin rows; fresh workbook only. */
-export async function exportClientBoQToExcel(estimate: Estimate, project?: BoQExportProject): Promise<void> {
+export async function exportClientBoQToExcel(estimate: Estimate, project?: BoQExportProject, options: ClientBoQExportOptions = {}): Promise<void> {
     requireLaunchCapability("client-boq-import");
     const XLSX = await import("xlsx");
     try {
-        const wb = buildClientBoQWorkbook(estimate, project);
+        const wb = buildClientBoQWorkbook(estimate, project, options);
         XLSX.writeFile(wb, CLIENT_BOQ_EXPORT_FILENAME);
     } catch (error) {
         if (error instanceof ClientBoQExportError) throw error;

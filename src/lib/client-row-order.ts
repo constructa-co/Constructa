@@ -14,5 +14,8 @@ export function orderedClientRows<T>(rows: readonly T[]): T[] {
         seen.add(rank);
         ranked.push({ row, rank });
     }
+    // Mixed historical count-ranked drawing rows are not proof of an import prefix.
+    // If ordinal zero was deleted, provenance is likewise ambiguous: retain loaded order.
+    if (unranked.length > 0 && ranked.length > 0 && !seen.has(0)) return [...rows];
     return [...ranked.sort((a, b) => a.rank - b.rank).map(entry => entry.row), ...unranked];
 }

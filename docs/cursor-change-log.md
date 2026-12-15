@@ -1886,3 +1886,5 @@ Actual9c9754d3 cloud49634929479 shard2/job152865874836: mixed12/55 newassertions
 IndependentClaudeF1Medium actualwriter regression requires repair: drawing takeoff count-basedrank couldfloat additions before legacyclientrows. SAME384 test-first6actualaction client12/55legacy/ranked/deleted assertions requireNULLrank; ordinarynonclientcountcontrols anddiscriminatingduplicate/invalid+unrankedfallback retained. No sourcefix yet/no acceptance.
 
 F1historicalboundarytest: mixedlegacyNULL plus existingcount-ranked drawing additions lackingrank0 must retainloadedarray; rank0 evidence needed before treatingmixedrankedsetasimportprefix. No provenancebackfill; deletingrank0thenaddingunranked remainsambiguousfallback. Baseline2additional12/55 expectedRED beforecombinedfix.
+
+Actual0e24 cloud49636771579:6writerRED(job152872676919),2historicalRED(job152872677382), ordinarycount/ambiguitycontrolsPASS. CombinedF1fix: drawingtakeoff reads existingis_client_boq and writesNULLordinal onlyforclientbills, ordinarycount+iunchanged; mixedhelper requiresrank0evidenceelsefullarrayfallback. No max+1race/provenancebackfill/schema. Original8REDassertions unchanged.

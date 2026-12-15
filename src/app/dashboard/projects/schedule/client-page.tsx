@@ -16,7 +16,6 @@ import {
     parseProgrammePlannerDraft,
     phasesWithoutTrackingFields,
     programmePlanningChanged,
-    programmePlanningSnapshot,
     programmeTrackingAssociationError,
     programmeTrackingFieldsChanged,
     PROGRAMME_PLANNER_DRAFT_UNAVAILABLE,
@@ -213,15 +212,16 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     const proposalPhasesRef = useRef<Phase[]>([]);
     const proposalStartRef = useRef<string>("");
     // Knowledge belongs to this opened planner/queue, not to a global draft revision.
-    const [knownPlannerDraft] = useState<{ current: { context: string; basis: string; planning: string } | null }>(() => {
+    const [knownPlannerDraft] = useState<{ context: string; current: { context: string; basisPhases: unknown[]; basisStart: string; phases: unknown[]; start: string } | null }>(() => {
         const draft = parseProgrammePlannerDraft(project.programme_planner_draft)
             ?? readLocalPlannerDraft(project.id, plannerDraftStorageScope);
-        return { current: draft ? {
+        return { context: JSON.stringify([projectId, project.id, plannerDraftStorageScope]), current: draft ? {
             context: JSON.stringify([projectId, project.id, plannerDraftStorageScope]),
-            basis: programmePlanningSnapshot(savedPlannerPhases((project.programme_phases ?? project.timeline_phases) as unknown), project.start_date ?? ""),
-            planning: programmePlanningSnapshot(savedPlannerPhases(draft.phases), draft.start_date),
+            basisPhases: savedPlannerPhases((project.programme_phases ?? project.timeline_phases) as unknown), basisStart: project.start_date ?? "",
+            phases: savedPlannerPhases(draft.phases), start: draft.start_date,
         } : null };
     });
+    knownPlannerDraft.context = JSON.stringify([projectId, project.id, plannerDraftStorageScope]);
     const [persistProgrammeWrite] = useState(() => createLatestWriteQueue(
         (input: ProgrammeWrite) => serializeProgrammeWrite(async (): Promise<{ input: ProgrammeWrite; result: ProgrammeWriteResult }> => {
             if (input.kind === "manual") {
@@ -247,9 +247,9 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             const publishedStart = proposalStartRef.current;
             const publishedStartForWrite = publishedStart || undefined;
             const draftContext = JSON.stringify([projectId, project.id, plannerDraftStorageScope]);
-            const publishedBasis = programmePlanningSnapshot(published, publishedStart);
-            if (knownPlannerDraft.current && (knownPlannerDraft.current.context !== draftContext
-                || knownPlannerDraft.current.basis !== publishedBasis)) knownPlannerDraft.current = null;
+            if (knownPlannerDraft.current && (knownPlannerDraft.context !== draftContext
+                || knownPlannerDraft.current.context !== draftContext
+                || programmePlanningChanged(knownPlannerDraft.current.basisPhases, published, knownPlannerDraft.current.basisStart, publishedStart))) knownPlannerDraft.current = null;
             const planningDelta = programmePlanningChanged(
                 published, input.phases, publishedStart, input.startDate,
             );
@@ -260,8 +260,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
 
             async function savePlannerDraft() {
                 const remember = () => { knownPlannerDraft.current = {
-                    context: draftContext, basis: publishedBasis,
-                    planning: programmePlanningSnapshot(draftPlanning, input.startDate),
+                    context: draftContext, basisPhases: published, basisStart: publishedStart,
+                    phases: draftPlanning, start: input.startDate,
                 }; };
                 const draftResult = await autosaveProgrammePlannerDraftAction(
                     project.id, draftPlanning as Phase[], input.startDate,
@@ -307,7 +307,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 }
                 // A known older plan must first become equal to the restored baseline;
                 // the existing guarded clear deliberately refuses a different draft.
-                if (knownPlannerDraft.current && knownPlannerDraft.current.planning !== publishedBasis) {
+                if (knownPlannerDraft.current && programmePlanningChanged(knownPlannerDraft.current.phases, published, knownPlannerDraft.current.start, publishedStart)) {
                     const restored = await savePlannerDraft();
                     if (!restored.success) return { input, result: restored };
                 }

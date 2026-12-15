@@ -1878,3 +1878,5 @@ IndependentClaudeU1Medium CHANGESREQUIRED: published-equalUndo hits existingno-p
 Actualc3cc49642904195 shard2job152894369209:7U1queue/reload/refusal/unmount/inflightRED/original63PASS. BoundedinternalUndo-onlyqueuedmarker forces existingdraftoverwrite evenpublished-equal; markerboundexactphaseidentity/date/owner/pattern, retainedonrefusal/throw andunmountflush, clearedonlymatchingconfirmedwrite (notolderremoval). NormalnoDeltamount/savepolicyunchanged. Focusmovesremovedcontrol→44pxUndo→restoredremovebutton; no DBrollback/API/schema.
 
 QueuedUndo marker also captures a fresh Symbol perrestoration; anolderconfirmedrestore ofthe samearray/context cannotclearnewermarker. Addedcontrolledolderrestore→queuedsecondremoval→secondUndo regression; supplementalcase notclaimedasseparateRED. Actual7U1RED assertions unchanged.
+
+Exact98newUndo80unitPASS717ms; oldCON030dragtest failed because hardcodedrefs[8]nowtargetsnewunrelatedUndoqueue ref. Test-onlynormalchild capturesuniquenonemptyinitialphasearraybeforeeffects, retainsalldragcascade/date/durationassertions. No product/geometry/mathchange or loweredassertion.

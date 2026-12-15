@@ -485,6 +485,10 @@ describe("dependency connectors use actual displayed bar endpoints", () => {
             { ...phase(14, 5), dependsOn: [1], start_date: "2026-11-02" },
         ];
         render(saved);
+        // Capture the initial phase-array ref before effects populate the published-array ref.
+        // A new unrelated ref must not redirect the simulated React state commit.
+        const phasesRef = hooks.refs.find(ref => Array.isArray(ref.current) && ref.current.length === saved.length) as { current: PlannerPhase[] };
+        expect(phasesRef).toBeDefined();
         const listeners = new Map<string, (event: { clientX: number }) => void>();
         vi.stubGlobal("document", {
             addEventListener: (name: string, callback: (event: { clientX: number }) => void) => listeners.set(name, callback),
@@ -494,7 +498,6 @@ describe("dependency connectors use actual displayed bar endpoints", () => {
             const cleanup = effect();
             if (cleanup) cleanups.push(cleanup);
         }
-        const phasesRef = hooks.refs[8] as { current: PlannerPhase[] };
         hooks.refs[0].current = { getBoundingClientRect: () => ({ width: 280 }) };
         mouseDown({ preventDefault: vi.fn(), stopPropagation: vi.fn(), clientX: 100 } as unknown as MouseEvent, 0, "move");
         listeners.get("mousemove")!({ clientX: 180 });

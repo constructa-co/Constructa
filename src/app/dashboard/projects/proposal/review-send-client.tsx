@@ -1507,7 +1507,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
                             : <><Send className="w-5 h-5" aria-hidden="true" /> {state.send.status === "failed" ? "Try sending again" : `Send version ${context.nextVersion}`}</>}
                     </button>
 
-                    <div ref={resultRef} className="scroll-mt-20 scroll-mb-4">
+                    <div ref={resultRef} data-proposal-send-outcome className="scroll-mt-20 scroll-mb-4">
                         {state.send.status === "failed" && (
                             <div role="alert" className={`${s.errorBox} flex items-start gap-3 text-sm`} data-send-result="failed">
                                 <AlertTriangle className="w-5 h-5 flex-shrink-0" aria-hidden="true" />

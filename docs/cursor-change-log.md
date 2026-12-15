@@ -1876,3 +1876,5 @@ Normally merged current main into the held crew-duration draft. Kept both change
 SAMEheld381 test-firstcompactactionbar boundary: existingrealDashboardShell/mainoverflow/RouteShell/ProjectNavBar optionalfixturecontext, longClosingedit375/1440actualnearestMAINscroller+Saveviewport/form/44px/retention/money/refusal andexplicitinvalidfocusclearance. ImmutableBEFOREcapturebeforestickyassert. Existingdefaultfixture/oneSavehandlersunchanged; no newroute/runner/writeport/action. BaselineexpectedRED; no stickyfixyet.
 
 Actualcd2cbf14 cloud49651387339 shard3job152924842100:2compactbarSSRRED/original3SavecontrolsPASS. LOCALunpublishedfix moves SAMEoneSaveStatus/button tocompactsticky sibling (top56phone/md0,z20belowappheader), opaquethemesurface/scopedfocus-scrollclearance. No handler/form/pending/locked/preparing/save/publish changes, noObserver. Awaitimmutablebeforeartifact/actualgeometry toverifyheight andclearance beforefixpush.
+
+Pre-reviewrootidentifiedexisting saveAlert hasnoid, so scopedscrollclearance explicitly includesdata-review-save-error and namedexisting sendoutcomewrapper; handlers/focuspolicyunchanged. No newObserver.

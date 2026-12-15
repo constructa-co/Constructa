@@ -311,7 +311,7 @@
 .draftSaveBar > [data-save-status] { min-width: 0; white-space: normal; }
 /* Keep explicit field/section focus and existing outcome scrolling below the
    compact strip, including wrapped status text, without changing focus policy. */
-.withDraftSaveBar :is([id], input, textarea, select) {
+.withDraftSaveBar :is([id], input, textarea, select, [data-review-save-error], [data-proposal-send-outcome]) {
     scroll-margin-top: calc(var(--proposal-draft-save-top) + 112px);
 }
 @media (min-width: 768px) {

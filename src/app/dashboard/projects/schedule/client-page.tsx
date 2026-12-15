@@ -290,9 +290,9 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 return { input, result: cleared.success ? trackResult : cleared };
             }
 
-            if (!planningDelta) {
-                return { input, result: { success: true as const } };
-            }
+            // This queue receives actual edits, never an unchanged opening. A manual
+            // reversion still has to overwrite an earlier autosaved planner draft,
+            // even when the current planning now equals the published programme.
             return { input, result: await savePlannerDraft() };
         }),
     ));

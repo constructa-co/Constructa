@@ -797,3 +797,49 @@ describe("programme Save and autosave operation-scoped status", () => {
         expect(lifecycle.proposalWrite).toHaveBeenCalledTimes(1);
     });
 });
+
+// D198 ordinary manual reversion: controller + existing serial queue over mock stored drafts.
+function revertStages(count:number):PlannerPhase[]{
+    return Array.from({length:count},(_,i)=>({name:`Revert stage ${i+1}`,calculatedDays:5,manualDays:5,manhours:40,startOffset:i*7,...(i?{dependsOn:[i-1]}:{})}));
+}
+for(const count of [6,16])for(const edit of ["name","start date"]){
+    it(`${count} stages: manually reverting ${edit} survives fresh reopening after an earlier autosave`,async()=>{
+        const original=revertStages(count);let stored:Record<string,unknown>|null=null;
+        lifecycle.draftWrite.mockImplementation(async(_id,phases,start)=>{stored={phases,start_date:start,saved_at:"2026-10-19T08:00:00.000Z"};return {success:true};});
+        const view=open(original);
+        if(edit==="name")view.change(nameInput("Revert stage 1"),"Changed stage");
+        else view.change(n=>n.type==="input"&&n.props.type==="date","2026-11-02");
+        await vi.advanceTimersByTimeAsync(500);await settle(view);expect(stored).not.toBeNull();
+        if(edit==="name")view.change(nameInput("Changed stage"),"Revert stage 1");
+        else view.change(n=>n.type==="input"&&n.props.type==="date","2026-10-19");
+        await vi.advanceTimersByTimeAsync(500);await settle(view);
+        view.unmount();lifecycle.slots=[];lifecycle.cursor=0;lifecycle.pending=[];lifecycle.dirty=false;
+        const reopened=open(original,null,true,"2026-10-19",undefined,{programme_planner_draft:stored});
+        expect(reopened.names()).toEqual(original.map(p=>p.name));expect(reopened.startDateInput()).toBe("2026-10-19");
+        expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+    });
+}
+it("a refused ordinary revert write cannot say it was saved",async()=>{
+    const view=open(revertStages(6));view.change(nameInput("Revert stage 1"),"Changed stage");
+    await vi.advanceTimersByTimeAsync(500);await settle(view);
+    lifecycle.draftWrite.mockResolvedValueOnce({success:false,error:"Revert refused"});
+    view.change(nameInput("Changed stage"),"Revert stage 1");await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(view.saveStatus()?.["data-programme-save-state"]).toBe("error");
+    expect(view.names()).toContain("Revert stage 1");
+});
+it("navigation before the revert debounce still flushes the reverted exact phase array",async()=>{
+    const original=revertStages(6);const view=open(original);view.change(nameInput("Revert stage 1"),"Changed stage");
+    await vi.advanceTimersByTimeAsync(500);await settle(view);
+    view.change(nameInput("Changed stage"),"Revert stage 1");view.unmount();
+    for(let i=0;i<24;i++)await Promise.resolve();
+    expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+});
+it("an older in-flight edit cannot leave its draft behind after a later manual reversion",async()=>{
+    const original=revertStages(16);let finish:(v:{success:true})=>void=()=>{throw Error("edit not started");};
+    lifecycle.draftWrite.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+    const view=open(original);view.change(nameInput("Revert stage 1"),"Changed stage");await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(lifecycle.draftWrite).toHaveBeenCalledTimes(1);
+    view.change(nameInput("Changed stage"),"Revert stage 1");await vi.advanceTimersByTimeAsync(500);await settle(view);
+    finish({success:true});await settle(view);await settle(view);
+    expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+});

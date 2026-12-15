@@ -1880,3 +1880,5 @@ TargetedClaudeD1/D2 testnotes: outputfixture nowdistinctquantities1..12/55 at re
 ## 16 December 2026 — D198 mixed ranked client rows
 
 Testfirst12/55 verifiedrankedprefix plus manual/programme/drawing-style unrankedtail. Explicitly replaces D197 null/missing mixed fallback intent; duplicate/invalidexplicitrank fallback and originalvalidordering assertions preserved. Existingcolumn/no inventedordinals/newrace/schema. Supersedes383 orderingcandidate, do notmergeboth. Baseline expectedRED.
+
+Actual9c9754d3 cloud49634929479 shard2/job152865874836: mixed12/55 newassertionsFAIL, remainingcontrolsPASS. Helpernow sorts uniquevalid rankedprefix then appends null/missing/undefined rows in loadedtailorder; ambiguousexplicitrank retains entirearray. No inventedordinals/newwritepath/max+1race. Existingsectiongrouping/unrankedtailoriginorder unknown/issuedsnapshotsunchanged. Supersedes383orderingcandidate; do notmergeboth.

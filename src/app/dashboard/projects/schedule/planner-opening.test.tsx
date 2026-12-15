@@ -854,8 +854,8 @@ function changeTrackingSnapshot(view:ReturnType<typeof open>,phases:PlannerPhase
     }
     expect(panel).toBeDefined();(panel!.props.onPhasesChange as (p:PlannerPhase[])=>void)(phases);view.flush();
 }
-function trackingDraftStore(original:PlannerPhase[]){
-    let published=original;let stored:{phases:PlannerPhase[];start_date:string;saved_at:string}|null=null;
+function trackingDraftStore(original:PlannerPhase[],initial:{phases:PlannerPhase[];start_date:string;saved_at:string}|null=null){
+    let published=original;let stored=initial;
     lifecycle.draftWrite.mockImplementation(async(_id,phases,start)=>{stored={phases,start_date:start,saved_at:"2026-10-19T08:00:00.000Z"};return {success:true};});
     lifecycle.trackingWrite.mockImplementation(async(_id,phases)=>{published=phases;return {success:true};});
     lifecycle.draftClear.mockImplementation(async(_id,phases,start)=>{
@@ -907,3 +907,17 @@ it("failed tracking cannot overwrite or clear the prior planner draft",async()=>
     expect(lifecycle.draftWrite).toHaveBeenCalledTimes(1);expect(lifecycle.draftClear).not.toHaveBeenCalled();
     expect(store.stored()?.phases[0]).toMatchObject({startOffset:3});expect(view.saveStatus()?.["data-programme-save-state"]).toBe("error");
 });
+
+for(const count of [6,16]){
+    it(`${count} stages: an opened existing draft reverts with tracking without requiring an earlier write this mount`,async()=>{
+        const original=revertStages(count);const pending={phases:original.map((p,i)=>i?p:{...p,startOffset:3}),start_date:"2026-10-19",saved_at:"2026-10-18T08:00:00.000Z"};
+        const store=trackingDraftStore(original,pending);const view=open(original,null,true,"2026-10-19",undefined,{programme_planner_draft:pending});
+        await settle(view);expect(lifecycle.draftWrite).not.toHaveBeenCalled();
+        changeTrackingSnapshot(view,original.map((p,i)=>i?p:{...p,pct_complete:35}));await vi.advanceTimersByTimeAsync(500);await settle(view);
+        expect(store.stored()).toBeNull();expect(lifecycle.draftWrite).toHaveBeenCalledTimes(1);
+        view.unmount();lifecycle.slots=[];lifecycle.cursor=0;lifecycle.pending=[];lifecycle.dirty=false;
+        const reopened=open(store.published(),null,true,"2026-10-19",undefined,{programme_planner_draft:store.stored()});
+        expect(reopened.names()).toEqual(original.map(p=>p.name));expect(reopened.startDateInput()).toBe("2026-10-19");
+        expect(store.published()).toEqual(original.map((p,i)=>i?p:{...p,pct_complete:35}));
+    });
+}

@@ -468,6 +468,8 @@ export function hireCost(
     if (!onHire) return { ok: false, error: `${label}: the on-hire date points at a stage that is no longer in the programme, or was renamed or moved. Choose the on-hire stage again.` };
     if (!offHire) return { ok: false, error: `${label}: the off-hire date points at a stage that is no longer in the programme, or was renamed or moved. Choose the off-hire stage again.` };
     if (!hire.offHireRule) return { ok: false, error: `${label}: say how the supplier stops charging (off-hire call plus notice, or collection).` };
+    // Supplier notice can extend a valid hire; it cannot repair reversed event dates.
+    if (offHire < onHire) return { ok: false, error: `${label}: the off-hire date is before the on-hire date.` };
     const billingEnd = addCalendarDays(offHire, hire.offHireDays);
     if (!billingEnd || billingEnd < onHire) return { ok: false, error: `${label}: the off-hire date is before the on-hire date.` };
     const calendarDays = calendarDaysInclusive(onHire, billingEnd);

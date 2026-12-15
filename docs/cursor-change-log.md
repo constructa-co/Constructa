@@ -1866,3 +1866,8 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.
 
 - Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
+
+
+### 15 December 2026 — D193: supplier hire event order
+- Refuse off-hire before on-hire before adding notice/collection days; previously extra days could mask reversed events and create a charge. Valid same-day hire, supplier periods/minimum/transport and saved programme dates remain unchanged.
+- Failing-first cloud436f87c4:22 new chronology assertions failed;2 valid same-day arithmetic controls passed across synthetic domestic6-stage and Shoreline-shaped16-stage programmes. This is not private55-line derivation or full tender parity. Exact final cloud checks and independent review recorded in PR375. No schema or live database action.

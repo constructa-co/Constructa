@@ -598,7 +598,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
     );
 
     return (
-        <div className={`${ui.workspace} space-y-5`} data-dark={isDark ? "true" : undefined} onClickCapture={(event) => {
+        <div className={`${ui.workspace} ${!locked && preparing ? ui.withDraftSaveBar : ""} space-y-5`} data-dark={isDark ? "true" : undefined} onClickCapture={(event) => {
             // Existing in-page fixes still reveal their mounted preparation fields.
             const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
             const hash = anchor?.getAttribute("href");
@@ -614,16 +614,16 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
                 locked={locked}
                 isDark={isDark}
                 classes={{ header: ui.header, eyebrow: ui.eyebrow, title: ui.title, project: ui.project, guide: ui.guide }}
-            >
-                {!locked && <div className="flex flex-wrap items-center gap-3">
-                    <SaveStatus status={status} label={REVIEW_STATUS_LABEL[status]} isDark={isDark} />
-                    {preparing && <button type="submit" form={draftFormId} disabled={saving || state.send.status === "publishing"} className={s.secondaryButton} data-save-draft>
-                        {saving
-                            ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Saving…</>
-                            : saveFailed ? "Try again" : status === "saved" ? "Saved" : "Save draft"}
-                    </button>}
-                </div>}
-            </ProposalWorkspaceHeading>
+            />
+            {!locked && <div className={preparing ? ui.draftSaveBar : "flex flex-wrap items-center gap-3"}
+                data-proposal-draft-save-bar={preparing ? true : undefined} role="group" aria-label="Draft save status and action">
+                <SaveStatus status={status} label={REVIEW_STATUS_LABEL[status]} isDark={isDark} />
+                {preparing && <button type="submit" form={draftFormId} disabled={saving || state.send.status === "publishing"} className={s.secondaryButton} data-save-draft>
+                    {saving
+                        ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Saving…</>
+                        : saveFailed ? "Try again" : status === "saved" ? "Saved" : "Save draft"}
+                </button>}
+            </div>}
 
             {locked && <p role="status" className={`${s.noticeBox} text-sm`} data-review-locked>{lockReason}</p>}
 

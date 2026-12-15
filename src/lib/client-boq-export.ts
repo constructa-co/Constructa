@@ -1,3 +1,4 @@
+import { orderedClientRows } from "./client-row-order";
 /**
  * Client-safe priced BoQ export — fresh workbook, all-in rates only.
  * All-in line maths mirror `buildFeeItems` in `proposal-publication.ts` (not
@@ -177,7 +178,7 @@ export function buildClientSafeBoQLines(
         roundingReconciliation?: boolean;
     };
 
-    const items: Item[] = lines
+    const items: Item[] = (estimate.is_client_boq === true ? orderedClientRows(lines) : lines)
         .filter((line) => toNumber(line.line_total) !== 0)
         .map((line) => {
             const faceValue = isFaceValueLineType(line.line_type);

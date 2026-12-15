@@ -1876,3 +1876,24 @@ Normally merged current main into the held crew-duration draft. Kept both change
 
 ## 16 December 2026 — D198 SAME379 locked workbook order
 Test-only actual locked allocator/serialized XLSX regressions12/55: shuffled verified ranks with ordinal0, interleaved repeated sections and three later null-ranked client additions retain prefix/tail ref-quantity pairs, positive representable rates, PC/provisional face values, exact canonical raw-input contract pennies and confidentiality. Existing duplicate/invalid/no-zero/all-unranked fallback and default-mode assertions retained. No flattening duplicate, rates/engine/schema change or product fix yet; actual cloud RED required before normal384 dependency integration. Locked per-row all-in values intentionally differ from standard proposal rows; not full Rev04/all-output row parity.
+## 15 December 2026 — D197 saved client-row ordering
+
+Test-first shuffled domestic12/Shoreline-shaped55 nested-row reload mapping and proposal mapping must recover existing sort_order without reference sorting, figure changes or mutation; legacy unranked input retained. Baseline expected RED. No new schema.
+
+Actual7bfff659 cloud49615865154 shard2/job152797701531: two shuffledmapping and two importordinal assertionsFAIL; legacycontrol/originalactioncasesPASS. Fix writes previewindex into existing sort_order and recovers uniquecompleteintegerorder in client-only reload/proposal/currentExcel rows. Incomplete/duplicate/invalid legacy evidence preserves entire loadedorder, no reference-sortguess. Existing Excel section grouping/issued snapshots unchanged. No schema or financial engine change.
+
+IndependentClaude16attacks ACCEPTWITHNOTES; retain Mediumlatermanual/programme/drawingunrankedinserts→whole-arrayfallback. Guarantee only new imports while completeordinals survive. Added actualserializedExcel+futureproposal12/55refs/qty/fractionalrounding-total tests; no productcodechange. Existingsectiongrouping/snapshotsunchanged.
+
+TargetedClaudeD1/D2 testnotes: outputfixture nowdistinctquantities1..12/55 at realistic103.17rate withpositiveeachline, explicitref/qty pairing and lastproposalroundedresidual assertion. Replaces tiny3poutputfixtureonly; original failing-first assertions unchanged, no product/financialengine change.
+
+## 16 December 2026 — D198 mixed ranked client rows
+
+Testfirst12/55 verifiedrankedprefix plus manual/programme/drawing-style unrankedtail. Explicitly replaces D197 null/missing mixed fallback intent; duplicate/invalidexplicitrank fallback and originalvalidordering assertions preserved. Existingcolumn/no inventedordinals/newrace/schema. Supersedes383 orderingcandidate, do notmergeboth. Baseline expectedRED.
+
+Actual9c9754d3 cloud49634929479 shard2/job152865874836: mixed12/55 newassertionsFAIL, remainingcontrolsPASS. Helpernow sorts uniquevalid rankedprefix then appends null/missing/undefined rows in loadedtailorder; ambiguousexplicitrank retains entirearray. No inventedordinals/newwritepath/max+1race. Existingsectiongrouping/unrankedtailoriginorder unknown/issuedsnapshotsunchanged. Supersedes383orderingcandidate; do notmergeboth.
+
+IndependentClaudeF1Medium actualwriter regression requires repair: drawing takeoff count-basedrank couldfloat additions before legacyclientrows. SAME384 test-first6actualaction client12/55legacy/ranked/deleted assertions requireNULLrank; ordinarynonclientcountcontrols anddiscriminatingduplicate/invalid+unrankedfallback retained. No sourcefix yet/no acceptance.
+
+F1historicalboundarytest: mixedlegacyNULL plus existingcount-ranked drawing additions lackingrank0 must retainloadedarray; rank0 evidence needed before treatingmixedrankedsetasimportprefix. No provenancebackfill; deletingrank0thenaddingunranked remainsambiguousfallback. Baseline2additional12/55 expectedRED beforecombinedfix.
+
+Actual0e24 cloud49636771579:6writerRED(job152872676919),2historicalRED(job152872677382), ordinarycount/ambiguitycontrolsPASS. CombinedF1fix: drawingtakeoff reads existingis_client_boq and writesNULLordinal onlyforclientbills, ordinarycount+iunchanged; mixedhelper requiresrank0evidenceelsefullarrayfallback. No max+1race/provenancebackfill/schema. Original8REDassertions unchanged.

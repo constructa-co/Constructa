@@ -6,7 +6,7 @@ for (const count of [6, 16]) for (const width of [375, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         const blocked: string[] = [];
         const refusedNavigation: string[] = [];
-        await context.route("**/*", route => { const url = new URL(route.request().url()); if (url.hostname === "127.0.0.1" && url.pathname.startsWith("/dashboard/")) { refusedNavigation.push(url.pathname); return route.abort(); } if (url.hostname !== "127.0.0.1" || route.request().method() !== "GET") { blocked.push(route.request().method()); return route.abort(); } return route.continue(); });
+        await context.route("**/*", route => { const url = new URL(route.request().url()); if (url.hostname !== "127.0.0.1" || route.request().method() !== "GET") { blocked.push(route.request().method()); return route.abort(); } if (url.pathname.startsWith("/dashboard/")) { refusedNavigation.push(url.pathname); return route.abort(); } return route.continue(); });
         await page.goto(`/admin-e2e-import-fixture/programme-cost-steps?count=${count}`);
         const panel = page.locator("[data-programme-costs]");
         await expect(panel.locator("[data-programme-costs-change]")).toBeVisible();

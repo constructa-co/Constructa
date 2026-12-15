@@ -1866,3 +1866,7 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.
 
 - Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
+
+## 15 December 2026 — D196 programme labour input boundary
+
+Test-first domestic12/Shoreline-shaped55 numeric and existing authenticated-action mock regressions: invalid negative/nonfinite/unsafe labour or quantity must yield existing zero-day Review suggestion, not cancel work or generate unusable dates. Valid/saved/legacyplaceholder controls retained. Baseline expected RED; no capability claim.

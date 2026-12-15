@@ -19,3 +19,11 @@ describe("early access to the existing proposal draft save", () => {
     });
     it("does not add a save control to a read-only proposal", () => { expect(view(12, true)).not.toContain("data-save-draft"); });
 });
+
+it.each([12,55])("%i lines: compact draft action bar is separate from the title and contains the sole submit",count=>{
+    const html=view(count);
+    expect(html.match(/data-proposal-draft-save-bar/g)).toHaveLength(1);
+    expect(html.indexOf("</header>")).toBeLessThan(html.indexOf("data-proposal-draft-save-bar"));
+    expect(html.indexOf("data-proposal-draft-save-bar")).toBeLessThan(html.indexOf("data-save-draft"));
+    expect(html.match(/data-save-draft/g)).toHaveLength(1);
+});

@@ -40,6 +40,18 @@ for (const scenario of scenarios) describe(`${scenario.name}: hire event chronol
         expect("result" in result).toBe(false);
         expect({ source, settings }).toEqual(before);
     });
+    it("refuses reversed events even when accepted on-hire text is padded", () => {
+        expect(hireCost(hire("day", "call_date_plus_notice", { onHire: { kind: "date", date: " 2027-03-05" }, offHireDays: 7 }), stages, calendar)).toMatchObject({ ok: false, error: expect.stringContaining("off-hire date is before") });
+    });
+    it("normalises a valid padded off-hire date before chronology and billing", () => {
+        expect(hireCost(hire("day", "collection_date", { onHire: { kind: "date", date: "2027-03-01" }, offHire: { kind: "date", date: " 2027-03-03 " }, offHireDays: 0 }), stages, calendar)).toMatchObject({ ok: true, result: { onHireDate: "2027-03-01", offHireDate: "2027-03-03", billingEndDate: "2027-03-03", periods: 3, totalPence: 49000 } });
+    });
+    it("compares accepted timestamp text as its existing parsed calendar date", () => {
+        expect(hireCost(hire("day", "call_date_plus_notice", { onHire: { kind: "date", date: "2027-03-02T15:00:00Z" }, offHire: { kind: "date", date: "2027-03-02" }, offHireDays: 1 }), stages, calendar)).toMatchObject({ ok: true, result: { onHireDate: "2027-03-02", offHireDate: "2027-03-02", periods: 2, totalPence: 37000 } });
+    });
+    it("normalises dates before calendar-month period arithmetic", () => {
+        expect(hireCost(hire("month", "collection_date", { onHire: { kind: "date", date: " 2027-03-02 " }, offHire: { kind: "date", date: "2027-04-01" }, offHireDays: 0 }), stages, calendar)).toMatchObject({ ok: true, result: { onHireDate: "2027-03-02", periods: 1, totalPence: 25000 } });
+    });
     it("retains valid same-day hire plus notice and transport arithmetic", () => {
         expect(hireCost(hire("day", "call_date_plus_notice", { offHire: { kind: "date", date: "2027-03-02" } }), stages, calendar)).toMatchObject({ ok: true, result: { onHireDate: "2027-03-02", offHireDate: "2027-03-02", billingEndDate: "2027-03-04", periods: 3, hirePence: 36000, totalPence: 49000 } });
     });

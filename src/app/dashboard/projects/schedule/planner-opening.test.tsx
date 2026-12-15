@@ -856,3 +856,19 @@ it("a refused restored-draft write must not claim Undo was saved",async()=>{
     expect(view.saveStatus()?.["data-programme-save-state"]).toBe("error");
     expect(view.names()).toContain("Undo stage 2");
 });
+it("Undo then navigation before debounce flushes the restored planning draft",async()=>{
+    const original=removalStages(6);const view=open(original);removeSecond(view);
+    await vi.advanceTimersByTimeAsync(500);await settle(view);
+    undoHandler(view)();view.flush();view.unmount();
+    for(let i=0;i<24;i++)await Promise.resolve();
+    expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+});
+it("an older in-flight removal write cannot consume the later Undo restoration",async()=>{
+    const original=removalStages(6);let finish:(value:{success:true})=>void=()=>{throw Error("write not started");};
+    lifecycle.draftWrite.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+    const view=open(original);removeSecond(view);await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(lifecycle.draftWrite).toHaveBeenCalledTimes(1);
+    undoHandler(view)();view.flush();await vi.advanceTimersByTimeAsync(500);await settle(view);
+    finish({success:true});await settle(view);await settle(view);
+    expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+});

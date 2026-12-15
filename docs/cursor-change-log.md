@@ -1870,3 +1870,5 @@ Normally merged current main into the held crew-duration draft. Kept both change
 ## 15 December 2026 — D196 programme labour input boundary
 
 Test-first domestic12/Shoreline-shaped55 numeric and existing authenticated-action mock regressions: invalid negative/nonfinite/unsafe labour or quantity must yield existing zero-day Review suggestion, not cancel work or generate unusable dates. Valid/saved/legacyplaceholder controls retained. Baseline expected RED; no capability claim.
+
+Actual baseline3608 cloud49572741003:14numeric assertions fail, four valid/saved/placeholder controls pass; authenticated-action mock two more assertions fail. Correction rejects negative/nonfinite/unsafe explicit labour/quantity at shared section rollup, flags affected section zero-day Review rather than partialsum/defaultlength. Valid/saved programmes unchanged; missing/nullhours legacy placeholders remain. Review text includes unusablehours, not only absentquantity. No persistence/financial/crew/schema change.

@@ -837,3 +837,22 @@ it.each(["name","date","calendar","viewer","project","manual save","regenerate"]
     if(kind==="regenerate")view.regenerate();
     stale();view.flush();expect(view.names()).not.toContain("Undo stage 2");
 });
+
+it.each([6,16])("%i stages: Undo overwrites an already-autosaved removal draft so fresh reopening cannot resurrect the removal",async count=>{
+    const original=removalStages(count);
+    let stored:Record<string,unknown>|null=null;
+    lifecycle.draftWrite.mockImplementation(async(_id,phases,start)=>{stored={phases,start_date:start,saved_at:"2026-10-19T08:00:00.000Z"};return {success:true};});
+    const view=open(original);removeSecond(view);await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(stored).not.toBeNull();
+    undoHandler(view)();view.flush();await vi.advanceTimersByTimeAsync(500);await settle(view);
+    view.unmount();lifecycle.slots=[];lifecycle.cursor=0;lifecycle.pending=[];lifecycle.dirty=false;
+    const reopened=open(original,null,true,"2026-10-19",undefined,{programme_planner_draft:stored});
+    expect(reopened.names()).toEqual(original.map(p=>p.name));
+});
+it("a refused restored-draft write must not claim Undo was saved",async()=>{
+    const view=open(removalStages(6));removeSecond(view);await vi.advanceTimersByTimeAsync(500);await settle(view);
+    lifecycle.draftWrite.mockResolvedValueOnce({success:false,error:"Restoration refused"});
+    undoHandler(view)();view.flush();await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(view.saveStatus()?.["data-programme-save-state"]).toBe("error");
+    expect(view.names()).toContain("Undo stage 2");
+});

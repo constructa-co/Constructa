@@ -1878,3 +1878,5 @@ SAMEheld381 test-firstcompactactionbar boundary: existingrealDashboardShell/main
 Actualcd2cbf14 cloud49651387339 shard3job152924842100:2compactbarSSRRED/original3SavecontrolsPASS. LOCALunpublishedfix moves SAMEoneSaveStatus/button tocompactsticky sibling (top56phone/md0,z20belowappheader), opaquethemesurface/scopedfocus-scrollclearance. No handler/form/pending/locked/preparing/save/publish changes, noObserver. Awaitimmutablebeforeartifact/actualgeometry toverifyheight andclearance beforefixpush.
 
 Pre-reviewrootidentifiedexisting saveAlert hasnoid, so scopedscrollclearance explicitly includesdata-review-save-error and namedexisting sendoutcomewrapper; handlers/focuspolicyunchanged. No newObserver.
+
+Claude16attacks316ACCEPTnotes; address N1sameheadercontract top3.5rem/clearance7rem (default56/112pxunchanged) sooffsetscalewithTailwindh14/minh12 androotfontsize. NoObserver/testmatrix/handlerschanged.

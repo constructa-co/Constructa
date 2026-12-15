@@ -1,3 +1,4 @@
+import { orderedClientRows } from "@/lib/client-row-order";
 import type { Estimate, EstimateLine } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -24,7 +25,7 @@ export function toEstimateLine(row: any): EstimateLine {
 export function toEstimate(row: any): Estimate {
     return {
         ...row,
-        estimate_lines: (row.estimate_lines || []).map(toEstimateLine),
+        estimate_lines: (row.is_client_boq === true ? orderedClientRows(row.estimate_lines || []) : (row.estimate_lines || [])).map(toEstimateLine),
         overhead_pct: row.overhead_pct ?? 0,
         profit_pct: row.profit_pct ?? 0,
         risk_pct: row.risk_pct ?? 0,

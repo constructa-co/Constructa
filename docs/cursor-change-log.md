@@ -1866,3 +1866,13 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.
 
 - Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
+
+## 15 December 2026 — D197 saved client-row ordering
+
+Test-first shuffled domestic12/Shoreline-shaped55 nested-row reload mapping and proposal mapping must recover existing sort_order without reference sorting, figure changes or mutation; legacy unranked input retained. Baseline expected RED. No new schema.
+
+Actual7bfff659 cloud49615865154 shard2/job152797701531: two shuffledmapping and two importordinal assertionsFAIL; legacycontrol/originalactioncasesPASS. Fix writes previewindex into existing sort_order and recovers uniquecompleteintegerorder in client-only reload/proposal/currentExcel rows. Incomplete/duplicate/invalid legacy evidence preserves entire loadedorder, no reference-sortguess. Existing Excel section grouping/issued snapshots unchanged. No schema or financial engine change.
+
+IndependentClaude16attacks ACCEPTWITHNOTES; retain Mediumlatermanual/programme/drawingunrankedinserts→whole-arrayfallback. Guarantee only new imports while completeordinals survive. Added actualserializedExcel+futureproposal12/55refs/qty/fractionalrounding-total tests; no productcodechange. Existingsectiongrouping/snapshotsunchanged.
+
+TargetedClaudeD1/D2 testnotes: outputfixture nowdistinctquantities1..12/55 at realistic103.17rate withpositiveeachline, explicitref/qty pairing and lastproposalroundedresidual assertion. Replaces tiny3poutputfixtureonly; original failing-first assertions unchanged, no product/financialengine change.

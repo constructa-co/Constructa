@@ -16,8 +16,8 @@ for(const scenario of ["domestic","commercial"])for(const width of [375,1440]){
    await route.continue();
   });
   await page.goto(`/admin-e2e-import-fixture/programme-controls?scenario=${scenario}`);
-  const inputs=()=>page.locator('input').evaluateAll(nodes=>nodes.map(n=>({type:n.type,value:n.value})));
-  const dependencies=()=>page.locator('select').evaluateAll(nodes=>nodes.map(n=>n.value));
+  const inputs=()=>page.locator('input').evaluateAll(nodes=>nodes.map(n=>({type:(n as HTMLInputElement).type,value:(n as HTMLInputElement).value})));
+  const dependencies=()=>page.locator('select').evaluateAll(nodes=>nodes.map(n=>(n as HTMLSelectElement).value));
   const before={inputs:await inputs(),dependencies:await dependencies()};
   await page.screenshot({path:info.outputPath(`undo-${scenario}-${width}-initial.png`),fullPage:true});
   await page.getByRole('button',{name:'Remove stage 2: TEST DATA Stage 2',exact:true}).click();

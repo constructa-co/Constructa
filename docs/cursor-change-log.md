@@ -1870,3 +1870,5 @@ Normally merged current main into the held crew-duration draft. Kept both change
 ## 15 December 2026 — D197 saved client-row ordering
 
 Test-first shuffled domestic12/Shoreline-shaped55 nested-row reload mapping and proposal mapping must recover existing sort_order without reference sorting, figure changes or mutation; legacy unranked input retained. Baseline expected RED. No new schema.
+
+Actual7bfff659 cloud49615865154 shard2/job152797701531: two shuffledmapping and two importordinal assertionsFAIL; legacycontrol/originalactioncasesPASS. Fix writes previewindex into existing sort_order and recovers uniquecompleteintegerorder in client-only reload/proposal/currentExcel rows. Incomplete/duplicate/invalid legacy evidence preserves entire loadedorder, no reference-sortguess. Existing Excel section grouping/issued snapshots unchanged. No schema or financial engine change.

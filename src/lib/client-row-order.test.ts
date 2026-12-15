@@ -19,3 +19,13 @@ describe("saved client bill row order", () => {
         expect(toEstimate({estimate_lines:lines}).estimate_lines.map(l=>l.id)).toEqual(["b","a"]);
     });
 });
+
+it.each([[null,1],[0,0],[0,undefined],[0,-1],[0,1.5],[0,Number.NaN],[0,2147483648]])("retains entire loaded order when ordinal evidence is incomplete or ambiguous %j", (first,second) => {
+    const rows=[{id:"b",sort_order:first},{id:"a",sort_order:second}];
+    expect(toEstimate({is_client_boq:true,estimate_lines:rows}).estimate_lines.map(l=>l.id)).toEqual(["b","a"]);
+    expect(proposalEstimateFromRow({is_client_boq:true,estimate_lines:rows}).estimate_lines.map(l=>l.id)).toEqual(["b","a"]);
+});
+it("does not reorder ordinary non-client estimates",()=>{
+    const rows=[{id:"b",sort_order:1},{id:"a",sort_order:0}];
+    expect(toEstimate({is_client_boq:false,estimate_lines:rows}).estimate_lines.map(l=>l.id)).toEqual(["b","a"]);
+});

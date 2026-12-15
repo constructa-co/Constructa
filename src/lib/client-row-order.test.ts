@@ -96,3 +96,10 @@ it("keeps an entirely unranked client legacy array in loaded order",()=>{
     const lines=[{id:"b",sort_order:null},{id:"a"},{id:"c",sort_order:undefined}];
     expect(toEstimate({is_client_boq:true,estimate_lines:lines}).estimate_lines.map(l=>l.id)).toEqual(["b","a","c"]);
 });
+
+it.each([12,55])("%i legacy unranked bill rows are not displaced by historic count-ranked additions without rank-zero evidence",count=>{
+    const legacy=Array.from({length:count},(_,i)=>({id:`legacy-${i}`,sort_order:null as number|null}));
+    const loaded=[legacy[0],{id:"historic-measure-A",sort_order:count},...legacy.slice(1),{id:"historic-measure-B",sort_order:count+1}];
+    expect(toEstimate({is_client_boq:true,estimate_lines:loaded}).estimate_lines.map(l=>l.id)).toEqual(loaded.map(l=>l.id));
+    expect(proposalEstimateFromRow({is_client_boq:true,estimate_lines:loaded}).estimate_lines.map(l=>l.id)).toEqual(loaded.map(l=>l.id));
+});

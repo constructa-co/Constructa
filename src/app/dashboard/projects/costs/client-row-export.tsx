@@ -11,8 +11,8 @@ export function ClientRowExport({ estimate, project }: { estimate: Estimate; pro
     const [error, setError] = useState<string | null>(null);
     return <aside className="rounded-lg border border-slate-600 p-3 text-sm" data-client-row-export>
         <p id={`client-row-export-note-${estimate.id}`}>
-            Optional client rows only: spreads project preliminaries and adjustments across positive measured client rows in proportion to their amounts. PC and provisional sums stay at face value. References, quantities and the contract total stay unchanged; individual rates can differ from the standard client copy and proposal. Compare before sending.
-        </p>
+            Optional client rows only: spreads project preliminaries and adjustments across positive measured client rows in proportion to their amounts. PC and provisional sums stay at face value. References, quantities and the contract total stay unchanged. A flat list is exported in the order currently loaded; original workbook sections and order after a reload are not guaranteed. Individual rates can differ from the standard client copy and proposal. Compare before sending.</p>
+        <p className="mt-2 text-xs">Download: ClientRowsOnly_BoQ.xlsx. Do not confuse it with the standard client copy.</p>
         <p className="mt-2 text-xs">Uses current estimate values, including unconfirmed edits. Nothing is saved or repriced. Missing or duplicate references, credits and bills with no eligible measured rows need separate review.</p>
         <button type="button" disabled={busy} aria-describedby={`client-row-export-note-${estimate.id}`} className="mt-3 min-h-11 rounded-lg border border-slate-500 px-3 py-2 font-medium" onClick={async () => {
             if (inFlight.current) return;

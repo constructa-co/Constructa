@@ -73,3 +73,32 @@ describe("real imported and measured row vocabulary (independent review F1)", ()
         expect(roundMoney(output.exportLines.reduce((sum, row) => sum + row.line_total, 0))).toBe(computeContractSumValue(e, e.estimate_lines));
     });
 });
+
+describe("additional financial boundaries from the independent attacks", () => {
+    it("keeps zero rows and several PC/provisional sums at face value, including a 100% measured-work discount", () => {
+        const e = estimate([line(1, { line_type: "general" }), line(2, { line_total: 0, unit_rate: 0, line_type: "general" }), line(3, { line_type: "pc_sum" }), line(4, { line_type: "provisional_sum" })]);
+        e.discount_pct = 100;
+        expect(buildClientSafeBoQLines(e, e.estimate_lines, locked).exportLines.map(r => r.line_total)).toEqual([0, 0, 100, 100]);
+    });
+    it("preserves arbitrary loaded array order and uses the engine's measured treatment for legacy labels", () => {
+        const e = estimate([line(9, { line_type: "legacy_custom" }), line(2, { line_type: "general" }), line(7, { line_type: "plant" })]);
+        expect(buildClientSafeBoQLines(e, e.estimate_lines, locked).exportLines.map(r => r.client_ref)).toEqual(["9", "2", "7"]);
+    });
+    it("refuses a real-shaped duplicate for the actual duplicate reason", () => {
+        const e = estimate([line(1, { line_type: "general" }), line(1, { line_type: "labour" })]);
+        expect(() => buildClientSafeBoQLines(e, e.estimate_lines, locked)).toThrow(/references must be unique/);
+    });
+    it("refuses invalid percentages, unsafe penny values and non-representable rates explicitly", () => {
+        const invalid = estimate([line(1, { line_type: "general" })]); invalid.profit_pct = NaN;
+        expect(() => buildClientSafeBoQLines(invalid, invalid.estimate_lines, locked)).toThrow(/percentages/);
+        const huge = estimate([line(1, { line_type: "general", line_total: 1e16 })]);
+        expect(() => buildClientSafeBoQLines(huge, huge.estimate_lines, locked)).toThrow(/safe penny precision/);
+        const rate = estimate([line(1, { line_type: "general", quantity: 1e12, line_total: 1 })]);
+        expect(() => buildClientSafeBoQLines(rate, rate.estimate_lines, locked)).toThrow(/representable all-in rate/);
+    });
+    it("serializes reverse-charge summary without adding a VAT charge", () => {
+        const { e } = scenario(12); const bytes = serializeClientBoQWorkbook(buildClientBoQWorkbook(e, { is_vat_reverse_charge: true }, locked));
+        const book = XLSX.read(bytes, { type: "array" }); const rows = XLSX.utils.sheet_to_json<(string | number)[]>(book.Sheets[book.SheetNames[0]], { header: 1 });
+        expect(JSON.stringify(rows)).toContain("customer accounts for the VAT"); expect(JSON.stringify(rows)).not.toContain("TOTAL inc. VAT");
+    });
+});

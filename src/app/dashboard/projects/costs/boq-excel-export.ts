@@ -9,6 +9,7 @@ import { groupLinesBySection, orderedEstimateSections } from "@/lib/estimate-bat
 import {
     buildClientBoQWorkbook,
     CLIENT_BOQ_EXPORT_FILENAME,
+    CLIENT_BOQ_LOCKED_ROWS_FILENAME,
     ClientBoQExportError,
     type BoQExportProject,
     type ClientBoQExportOptions,
@@ -163,7 +164,7 @@ export async function exportClientBoQToExcel(estimate: Estimate, project?: BoQEx
     const XLSX = await import("xlsx");
     try {
         const wb = buildClientBoQWorkbook(estimate, project, options);
-        XLSX.writeFile(wb, CLIENT_BOQ_EXPORT_FILENAME);
+        XLSX.writeFile(wb, options.presentation === "locked_client_rows" ? CLIENT_BOQ_LOCKED_ROWS_FILENAME : CLIENT_BOQ_EXPORT_FILENAME);
     } catch (error) {
         if (error instanceof ClientBoQExportError) throw error;
         throw new ClientBoQExportError(error instanceof Error ? error.message : "Client BoQ export failed.");

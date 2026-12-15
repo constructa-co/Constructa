@@ -22,6 +22,7 @@ export const CLIENT_BOQ_EXPORT_TITLE = "Client BoQ";
 
 /** Fixed download name — never embeds `version_name` or source filename. */
 export const CLIENT_BOQ_EXPORT_FILENAME = "ClientCopy_BoQ.xlsx";
+export const CLIENT_BOQ_LOCKED_ROWS_FILENAME = "ClientRowsOnly_BoQ.xlsx";
 
 export const CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL =
     "Rounding reconciliation (contract sum tie-out)";
@@ -105,7 +106,8 @@ function lockedClientRows(estimate: Estimate, lines: EstimateLine[]): { exportLi
     const client: { line: EstimateLine; ref: string; quantity: number; weight: bigint; face: boolean; amount: bigint }[] = [];
     for (const line of lines) {
         if (line.line_total == null || String(line.line_total).trim() === "" || !Number.isFinite(Number(line.line_total)) || Number(line.line_total) < 0) refuse("unknown amounts and credit rows need separate review.");
-        if (!["standard", "pc_sum", "provisional_sum"].includes(line.line_type)) refuse("unknown row types need separate review.");
+        // Match the canonical engine: only PC/provisional labels are face value.
+        // Imported general and all other stored measured-work labels keep their existing meaning.
         const amount = pence(Number(line.line_total));
         const ref = (line.client_ref ?? "").trim();
         if (!ref) {
@@ -279,7 +281,7 @@ export function buildClientBoQSheetRows(estimate: Estimate, project?: BoQExportP
     const { exportLines } = buildClientSafeBoQLines(estimate, estimate.estimate_lines, options);
     const needsBlankRateNote = exportLines.some((l) => l.total_authoritative);
     const rows: ClientBoQSheetRow[] = [
-        [CLIENT_BOQ_EXPORT_TITLE],
+        [options.presentation === "locked_client_rows" ? "Client BoQ — client rows only" : CLIENT_BOQ_EXPORT_TITLE],
         [],
         ["Ref", "Description", "Qty", "Unit", "Rate (£)", "Total (£)"],
         ["", CLIENT_BOQ_RATE_PRECISION_NOTE, "", "", "", ""],

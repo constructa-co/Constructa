@@ -15,7 +15,7 @@ beforeEach(() => { replay.slots = []; replay.cursor = 0; replay.download.mockRes
 describe("explicit client-row download choice", () => {
     for (const count of [12, 55]) it(`${count}-line choice passes the current estimate and explicit mode, without saving`, async () => {
         const e = estimate(count); const html = renderToStaticMarkup(view(e));
-        expect(html).toContain("Client rows only (Excel)"); expect(html).toContain("individual rates can differ"); expect(html).toContain("including unconfirmed edits"); expect(html).toContain("Nothing is saved or repriced");
+        expect(html).toContain("Client rows only (Excel)"); expect(html).toContain("Individual rates can differ"); expect(html).toContain("including unconfirmed edits"); expect(html).toContain("Nothing is saved or repriced");
         expect(replay.download).not.toHaveBeenCalled(); await click(e);
         expect(replay.download).toHaveBeenCalledExactlyOnceWith(e, { is_vat_reverse_charge: true }, { presentation: "locked_client_rows" });
     });

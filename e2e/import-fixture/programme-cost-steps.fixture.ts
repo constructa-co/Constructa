@@ -25,8 +25,16 @@ for (const count of [6, 16]) for (const width of [375, 1440]) {
         await summary.focus(); await summary.press("Space");
         await expect(labour).toHaveAttribute("open", "");
         await page.getByLabel("Crew name", { exact: true }).fill("Retained crew draft");
+        await page.getByLabel("Productive hours per shift", { exact: true }).fill("30");
         await summary.click(); await expect(labour).not.toHaveAttribute("open", "");
+        const crewIssue = panel.locator("[data-programme-crew-issues]");
+        await expect(crewIssue).toBeVisible();
+        await expect(crewIssue).toContainText("productive hours per shift must be more than 0 and no more than 24");
+        expect(await crewIssue.evaluate(node => node.closest("[data-programme-cost-step]") === null)).toBe(true);
         await summary.click(); await expect(page.getByLabel("Crew name", { exact: true })).toHaveValue("Retained crew draft");
+        await expect(page.getByLabel("Productive hours per shift", { exact: true })).toHaveValue("30");
+        await page.getByLabel("Productive hours per shift", { exact: true }).fill("8");
+        await expect(crewIssue).toHaveCount(0);
         await summary.click();
         expect(await panel.locator("[data-programme-costs-change]").innerText()).toBe(money);
         expect(await panel.locator("[data-programme-cost-line]").allTextContents()).toEqual(lines);

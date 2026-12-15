@@ -37,7 +37,7 @@ it.each([12,55])("%i-row reloaded client bill keeps ordered references and penny
     const { buildProposalPublicationSnapshot } = await import("./proposal-publication");
     const { minimalInput } = await import("./__fixtures__/proposal");
     const { roundMoney } = await import("./financial");
-    const original = Array.from({length:count},(_,i)=>({id:`line-${i}`,estimate_id:"e",sort_order:i,client_ref:`Z-${count-i}`,description:`Work ${i}`,trade_section:"Measured works",quantity:3,unit:"m",unit_rate:0.01,line_total:0.03,line_type:"general",pricing_mode:"simple" as const,estimate_line_components:[]}));
+    const original = Array.from({length:count},(_,i)=>({id:`line-${i}`,estimate_id:"e",sort_order:i,client_ref:`Z-${count-i}`,description:`Work ${i}`,trade_section:"Measured works",quantity:i+1,unit:"m",unit_rate:103.17,line_total:Math.round((i+1)*103.17*100)/100,line_type:"general",pricing_mode:"simple" as const,estimate_line_components:[]}));
     const raw = {id:"e",project_id:"p",version_name:"Sample",is_active:true,is_client_boq:true,overhead_pct:10,profit_pct:15,risk_pct:0,prelims_pct:0,discount_pct:0,discount_reason:"",total_cost:0,estimate_lines:[...original].reverse()};
     const estimate = toEstimate(raw);
     const exported = buildClientSafeBoQLines(estimate,estimate.estimate_lines);
@@ -45,7 +45,11 @@ it.each([12,55])("%i-row reloaded client bill keeps ordered references and penny
     const proposal = buildProposalPublicationSnapshot({...base,estimate:proposalEstimateFromRow(raw)});
     const items = proposal.commercial.fee_items;
     expect(items.map(row=>row.client_ref)).toEqual(original.map(row=>row.client_ref));
-    expect(items.map(row=>row.quantity)).toEqual(original.map(row=>row.quantity));
+    expect(items.map(row=>[row.client_ref,row.quantity])).toEqual(original.map(row=>[row.client_ref,row.quantity]));
+    expect(items.every(row=>row.amount_ex_vat>0)).toBe(true);
+    const marked = original.map(row=>roundMoney(row.line_total*1.265));
+    const residual = roundMoney(exported.contractSum-marked.reduce((sum,value)=>sum+value,0));
+    expect(items.at(-1)?.amount_ex_vat).toBe(roundMoney(marked.at(-1)!+residual));
     expect(exported.exportLines.filter(row=>row.client_ref).map(row=>row.client_ref)).toEqual(original.map(row=>row.client_ref));
     expect(roundMoney(items.reduce((sum,row)=>sum+row.amount_ex_vat,0))).toBe(exported.contractSum);
     expect(roundMoney(exported.exportLines.reduce((sum,row)=>sum+row.line_total,0))).toBe(exported.contractSum);
@@ -53,6 +57,7 @@ it.each([12,55])("%i-row reloaded client bill keeps ordered references and penny
     const rows = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets[workbook.SheetNames[0]],{header:1});
     const priced = rows.filter(row=>typeof row[0]==="string" && row[0].startsWith("Z-"));
     expect(priced.map(row=>row[0])).toEqual(original.map(row=>row.client_ref));
-    expect(priced.map(row=>row[2])).toEqual(original.map(row=>row.quantity));
+    expect(priced.map(row=>[row[0],row[2]])).toEqual(original.map(row=>[row.client_ref,row.quantity]));
+    expect(priced.every(row=>Number(row[5])>0)).toBe(true);
     expect(roundMoney(rows.filter(row=>typeof row[5]==="number").reduce((sum,row)=>sum+Number(row[5]),0))).toBe(exported.contractSum);
 });

@@ -1866,3 +1866,8 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.
 
 - Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
+
+
+### 15 December 2026 — D194: explicit import price basis
+- Require cost versus already-sell choice before client-BoQ creation. Preserveexistingcost10%OH/15%profit; explicitlyselectedselladds0, avoidingdoublemarkup. UnknownrefusedbeforeDB; file/tabchangeclearschoice; no new durableprovenance/schema/financialengine/defaultswitch/cohortenablement.
+- Testfirstcloud0c322b98:8 action failures and1 missingdialogchoice regression beforeimplementation. Synthetic12/55row sums, oldfacevalue/activationassertionsretainedwith explicitcostfixtureinputs; fullcloudCI/independentreview trackedPR376. Browser usesexistingsterileguardedharness/realUI/inmemoryrefusal, nothostedproof.

@@ -58,6 +58,8 @@ type ProgrammeWrite = {
     operation: symbol;
     context: string;
     workingPattern?: unknown;
+    /** Internal queue intent only; never included in a server action payload. */
+    undoDraftRestore?: { owner: string };
 };
 // `warning` marks a committed write whose page refresh failed; it is not a failure.
 type ProgrammeWriteResult = { success: true; warning?: string } | { success: false; error: string };
@@ -198,6 +200,14 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     const skipNextAutoSave   = useRef(false);
     const autoSaveTimer      = useRef<NodeJS.Timeout | null>(null);
     const programmeStartRef  = useRef<Date | null>(null);
+    const undoDraftOwner = JSON.stringify([projectId, project.id, plannerDraftViewerScope]);
+    const pendingUndoDraft = useRef<{ phases: Phase[]; startDate: string; owner: string; pattern: string | undefined } | null>(null);
+    const undoDraftRestoreFor = (snapshot: Phase[], startDate: string) => {
+        const pending = pendingUndoDraft.current;
+        return pending?.phases === snapshot && pending.startDate === startDate && pending.owner === undoDraftOwner
+            && pending.pattern === JSON.stringify(expectedWorkingPattern) ? { owner: undoDraftOwner } : undefined;
+    };
+
     // Regeneration and the existing coalesced autosave must not race each other.
     const [serializeProgrammeWrite] = useState(() => {
         let tail: Promise<unknown> | null = null;
@@ -213,6 +223,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     const proposalStartRef = useRef<string>("");
     const [persistProgrammeWrite] = useState(() => createLatestWriteQueue(
         (input: ProgrammeWrite) => serializeProgrammeWrite(async (): Promise<{ input: ProgrammeWrite; result: ProgrammeWriteResult }> => {
+            if (input.undoDraftRestore && input.undoDraftRestore.owner !== undoDraftOwner)
+                return { input, result: { success: false, error: "Programme context changed. Review this job before saving restored stages." } };
             if (input.kind === "manual") {
                 const associationError = programmeTrackingAssociationError(
                     proposalPhasesRef.current, input.phases,
@@ -227,6 +239,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     input.startDate,
                 );
                 clearLocalPlannerDraft(project.id, plannerDraftStorageScope);
+                if (pendingUndoDraft.current?.owner === undoDraftOwner) pendingUndoDraft.current = null;
                 proposalPhasesRef.current = input.phases;
                 proposalStartRef.current = input.startDate;
                 return { input, result: { success: true as const, ...(saved?.warning ? { warning: saved.warning } : {}) } };
@@ -243,6 +256,13 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             const draftPlanning = phasesWithoutTrackingFields(input.phases);
 
             async function savePlannerDraft() {
+                const finish = (result: ProgrammeWriteResult) => {
+                    const pending = pendingUndoDraft.current;
+                    if (result.success && input.undoDraftRestore && pending?.phases === input.phases &&
+                        pending.startDate === input.startDate && pending.owner === input.undoDraftRestore.owner &&
+                        pending.pattern === JSON.stringify(input.workingPattern)) pendingUndoDraft.current = null;
+                    return result;
+                };
                 const draftResult = await autosaveProgrammePlannerDraftAction(
                     project.id, draftPlanning as Phase[], input.startDate,
                     ...(input.workingPattern === undefined ? [] : [input.workingPattern]),
@@ -251,11 +271,11 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     const stored = writeLocalPlannerDraft(
                         project.id, draftPlanning, input.startDate, plannerDraftStorageScope,
                     );
-                    return stored
+                    return finish(stored
                         ? { success: true as const }
-                        : { success: false as const, error: "Planner draft could not be stored in this browser session." };
+                        : { success: false as const, error: "Planner draft could not be stored in this browser session." });
                 }
-                return draftResult;
+                return finish(draftResult);
             }
 
             if (trackingDelta) {
@@ -280,7 +300,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 if (!trackResult.success) return { input, result: trackResult };
                 proposalPhasesRef.current = phasesForPublished;
 
-                if (planningDelta) {
+                if (planningDelta || input.undoDraftRestore) {
                     return { input, result: await savePlannerDraft() };
                 }
                 clearLocalPlannerDraft(project.id, plannerDraftStorageScope);
@@ -291,7 +311,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             }
 
             if (!planningDelta) {
-                return { input, result: { success: true as const } };
+                return { input, result: input.undoDraftRestore ? await savePlannerDraft() : { success: true as const } };
             }
             return { input, result: await savePlannerDraft() };
         }),
@@ -411,7 +431,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         if (focus?.phases === phases) {
             removalFocus.current = null;
             if (typeof document !== "undefined" && typeof document.querySelector === "function")
-                document.querySelector<HTMLButtonElement>(`[data-planner-remove-stage="${focus.index}"]`)?.focus();
+                document.querySelector<HTMLButtonElement>(focus.index < 0 ? "[data-programme-undo-button]" : `[data-planner-remove-stage="${focus.index}"]`)?.focus();
         }
     }, [phases, removalContext]);
     useEffect(() => () => { removalUndoRef.current = null; removalFocus.current = null; }, []);
@@ -420,6 +440,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         if (!snapshot || !regenerationMounted.current || project.id !== projectId || isPending ||
             manualSaveRequest.current || regenerationRequest.current ||
             snapshot.context !== removalContextRef.current || snapshot.after !== phasesRef.current) return;
+        pendingUndoDraft.current = { phases: snapshot.before, startDate: toInputDate(programmeStart), owner: undoDraftOwner,
+            pattern: JSON.stringify(expectedWorkingPattern) };
         clearRemovalUndo();
         removalFocus.current = { phases: snapshot.before, index: snapshot.index };
         phasesRef.current = snapshot.before;
@@ -432,6 +454,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         const input: ProgrammeWrite = {
             phases: snapshot, startDate, kind, operation: Symbol(kind),
             workingPattern: expectedWorkingPattern,
+            undoDraftRestore: kind === "auto" ? undoDraftRestoreFor(snapshot, startDate) : undefined,
             context: JSON.stringify([projectId, project.id, snapshot, startDate, workingPattern]),
         };
         latestSaveOperation.current = input.operation;
@@ -513,6 +536,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     phases: phasesRef.current, startDate: startDateStr, kind: "auto",
                     operation: Symbol("unmount"), context: "unmount",
                     workingPattern: expectedWorkingPattern,
+                    undoDraftRestore: undoDraftRestoreFor(phasesRef.current, startDateStr),
                 }).catch(console.error);
             }
         };
@@ -762,6 +786,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         }));
         const snapshot = { before: phases, after, index: idx, name: phases[idx].name || "Unnamed stage", context: removalContext };
         removalUndoRef.current = snapshot;
+        removalFocus.current = { phases: after, index: -1 };
         setRemovalUndo(snapshot);
         phasesRef.current = after;
         setPhases(after);
@@ -927,7 +952,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         Removed {removalUndo.name}. Undo is another programme edit using the existing save rules.
                         Auto-save and live tracking may already have saved changes; this does not roll back a publication.
                     </p>
-                    <button type="button" onClick={undoRemoval} disabled={isPending}
+                    <button type="button" data-programme-undo-button onClick={undoRemoval} disabled={isPending}
                         aria-label={`Undo removal of ${removalUndo.name}`}
                         className="min-h-11 px-4 py-2 rounded-lg bg-[#a5e8b8] text-[#10291b] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50">
                         Undo removal

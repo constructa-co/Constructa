@@ -126,10 +126,10 @@ function serializedLockedRows(e:Estimate){
 for(const count of [12,55]){
     it(`${count} locked serialized rows restore ranked prefix then loaded unranked tail across interleaved sections`,()=>{
         const {expected,e}=rankedLockedScenario(count);const before=JSON.stringify(e);
-        const result=buildClientSafeBoQLines(e,e.estimate_lines,locked);
-        expect(result.exportLines.map(row=>[row.client_ref,row.quantity,row.unit])).toEqual(expected.map(row=>[row.client_ref,row.quantity,row.unit]));
         const rows=serializedLockedRows(e);
         expect(rows).toHaveLength(count);expect(rows.map(row=>[row[0],row[2],row[3]])).toEqual(expected.map(row=>[row.client_ref,row.quantity,row.unit]));
+        const result=buildClientSafeBoQLines(e,e.estimate_lines,locked);
+        expect(result.exportLines.map(row=>[row.client_ref,row.quantity,row.unit])).toEqual(expected.map(row=>[row.client_ref,row.quantity,row.unit]));
         expect(rows.map(row=>[row[0],row[4],row[5]])).toEqual(result.exportLines.map(row=>[row.client_ref,row.unit_rate,row.line_total]));
         for(const row of rows){expect(Number(row[5])).toBeGreaterThan(0);expect(roundMoney(Number(row[2])*Number(row[4]))).toBe(row[5]);}
         for(const face of expected.filter(row=>row.line_type==="pc_sum"||row.line_type==="provisional_sum"))expect(rows.find(row=>row[0]===face.client_ref)?.[5]).toBe(face.line_total);

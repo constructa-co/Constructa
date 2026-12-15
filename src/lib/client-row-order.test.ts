@@ -48,7 +48,7 @@ it.each([12,55])("%i-row reloaded client bill keeps ordered references and penny
     expect(items.map(row=>row.quantity)).toEqual(original.map(row=>row.quantity));
     expect(exported.exportLines.filter(row=>row.client_ref).map(row=>row.client_ref)).toEqual(original.map(row=>row.client_ref));
     expect(roundMoney(items.reduce((sum,row)=>sum+row.amount_ex_vat,0))).toBe(exported.contractSum);
-    expect(roundMoney(exported.exportLines.reduce((sum,row)=>sum+row.amount_ex_vat,0))).toBe(exported.contractSum);
+    expect(roundMoney(exported.exportLines.reduce((sum,row)=>sum+row.line_total,0))).toBe(exported.contractSum);
     const workbook = XLSX.read(serializeClientBoQWorkbook(buildClientBoQWorkbook(estimate)),{type:"array"});
     const rows = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets[workbook.SheetNames[0]],{header:1});
     const priced = rows.filter(row=>typeof row[0]==="string" && row[0].startsWith("Z-"));

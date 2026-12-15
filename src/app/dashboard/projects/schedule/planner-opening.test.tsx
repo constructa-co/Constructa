@@ -63,7 +63,7 @@ vi.mock("./actions", () => ({
 vi.mock("./programme-ai-update", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { success: lifecycle.success, error: lifecycle.error } }));
 
-import { PROGRAMME_TRACKING_ASSOCIATION_ERROR } from "@/lib/programme-planner-draft";
+import { programmePlanningChanged, PROGRAMME_TRACKING_ASSOCIATION_ERROR } from "@/lib/programme-planner-draft";
 import ClientSchedulePage from "./client-page";
 
 const stages: PlannerPhase[] = [{ name: "Demo", startOffset: 0, calculatedDays: 5, manualDays: 5, manhours: 0 }];
@@ -842,4 +842,68 @@ it("an older in-flight edit cannot leave its draft behind after a later manual r
     view.change(nameInput("Changed stage"),"Revert stage 1");await vi.advanceTimersByTimeAsync(500);await settle(view);
     finish({success:true});await settle(view);await settle(view);
     expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+});
+
+// D198 tracking plus a real planning reversion, using the actual component queue.
+function changeTrackingSnapshot(view:ReturnType<typeof open>,phases:PlannerPhase[]){
+    let panel=view.nodes().find(n=>typeof n.type==="function"&&n.props.onPhasesChange);
+    if(!panel){
+        const toggle=view.nodes().find(n=>n.type==="button"&&typeof n.props.children==="string"&&n.props.children.includes("Live Tracking"));
+        expect(toggle).toBeDefined();(toggle!.props.onClick as ()=>void)();view.flush();
+        panel=view.nodes().find(n=>typeof n.type==="function"&&n.props.onPhasesChange);
+    }
+    expect(panel).toBeDefined();(panel!.props.onPhasesChange as (p:PlannerPhase[])=>void)(phases);view.flush();
+}
+function trackingDraftStore(original:PlannerPhase[]){
+    let published=original;let stored:{phases:PlannerPhase[];start_date:string;saved_at:string}|null=null;
+    lifecycle.draftWrite.mockImplementation(async(_id,phases,start)=>{stored={phases,start_date:start,saved_at:"2026-10-19T08:00:00.000Z"};return {success:true};});
+    lifecycle.trackingWrite.mockImplementation(async(_id,phases)=>{published=phases;return {success:true};});
+    lifecycle.draftClear.mockImplementation(async(_id,phases,start)=>{
+        if(stored&&!programmePlanningChanged(stored.phases,phases,stored.start_date,start))stored=null;
+        return {success:true};
+    });
+    return {published:()=>published,stored:()=>stored};
+}
+for(const count of [6,16])for(const edit of ["offset","start date"]){
+    it(`${count} stages: reverting ${edit} with progress clears the older draft and reopens exact planning plus tracking`,async()=>{
+        const original=revertStages(count);const store=trackingDraftStore(original);const view=open(original);
+        if(edit==="offset")changeTrackingSnapshot(view,original.map((p,i)=>i? p:{...p,startOffset:3}));
+        else view.change(n=>n.type==="input"&&n.props.type==="date","2026-11-02");
+        await vi.advanceTimersByTimeAsync(500);await settle(view);expect(store.stored()).not.toBeNull();
+        if(edit==="start date")view.change(n=>n.type==="input"&&n.props.type==="date","2026-10-19");
+        changeTrackingSnapshot(view,original.map((p,i)=>i?p:{...p,pct_complete:35}));
+        await vi.advanceTimersByTimeAsync(500);await settle(view);
+        expect(store.stored()).toBeNull();expect(store.published()[0]).toMatchObject({...original[0],pct_complete:35});
+        expect(lifecycle.draftWrite).toHaveBeenCalledTimes(2);expect(view.saveStatus()?.["data-programme-save-state"]).toBe("saved");
+        view.unmount();lifecycle.slots=[];lifecycle.cursor=0;lifecycle.pending=[];lifecycle.dirty=false;
+        const reopened=open(store.published(),null,true,"2026-10-19",undefined,{programme_planner_draft:store.stored()});
+        expect(reopened.names()).toEqual(original.map(p=>p.name));expect(reopened.startDateInput()).toBe("2026-10-19");
+        expect(lifecycle.trackingWrite.mock.calls.at(-1)?.[1]).toEqual(original.map((p,i)=>i?p:{...p,pct_complete:35}));
+    });
+}
+it("ordinary tracking without an earlier different draft keeps clear-only policy",async()=>{
+    const original=revertStages(6);trackingDraftStore(original);const view=open(original);
+    changeTrackingSnapshot(view,original.map((p,i)=>i?p:{...p,pct_complete:35}));await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(lifecycle.draftWrite).not.toHaveBeenCalled();expect(lifecycle.draftClear).toHaveBeenCalledTimes(1);
+    expect(view.saveStatus()?.["data-programme-save-state"]).toBe("saved");
+});
+for(const failure of ["restored draft","clear"]){
+    it(`tracking reversion ${failure} refusal never confirms Saved`,async()=>{
+        const original=revertStages(6);const store=trackingDraftStore(original);const view=open(original);
+        changeTrackingSnapshot(view,original.map((p,i)=>i?p:{...p,startOffset:3}));await vi.advanceTimersByTimeAsync(500);await settle(view);
+        if(failure==="restored draft")lifecycle.draftWrite.mockResolvedValueOnce({success:false,error:"Restoration refused"});
+        else lifecycle.draftClear.mockResolvedValueOnce({success:false,error:"Clear refused"});
+        changeTrackingSnapshot(view,original.map((p,i)=>i?p:{...p,pct_complete:35}));await vi.advanceTimersByTimeAsync(500);await settle(view);
+        expect(view.saveStatus()?.["data-programme-save-state"]).toBe("error");expect(view.names()).toEqual(original.map(p=>p.name));
+        expect(store.published()[0]).toMatchObject({pct_complete:35});
+        if(failure==="restored draft")expect(lifecycle.draftClear).not.toHaveBeenCalled();
+    });
+}
+it("failed tracking cannot overwrite or clear the prior planner draft",async()=>{
+    const original=revertStages(16);const store=trackingDraftStore(original);const view=open(original);
+    changeTrackingSnapshot(view,original.map((p,i)=>i?p:{...p,startOffset:3}));await vi.advanceTimersByTimeAsync(500);await settle(view);
+    lifecycle.trackingWrite.mockResolvedValueOnce({success:false,error:"Tracking refused"});
+    changeTrackingSnapshot(view,original.map((p,i)=>i?p:{...p,pct_complete:35}));await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(lifecycle.draftWrite).toHaveBeenCalledTimes(1);expect(lifecycle.draftClear).not.toHaveBeenCalled();
+    expect(store.stored()?.phases[0]).toMatchObject({startOffset:3});expect(view.saveStatus()?.["data-programme-save-state"]).toBe("error");
 });

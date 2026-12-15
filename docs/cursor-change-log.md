@@ -1872,3 +1872,6 @@ Normally merged current main into the held crew-duration draft. Kept both change
 Test-first freshmain6/16 name/startdate edit→autosave→manualrevert→autosave→freshmockstoredreopen, refusedwrite, navigationflush andoldinflightedit. Existing63opening/StrictMode/suggestion/no-open-write/trackingcontrols unchanged. No UI/engine/schema/sourcefixyet; baselineexpectedRED. Separate385Undo queueoverlap requiresdeliberatefutureintegration, notstacked.
 
 Actual4b487872 cloud49647420144 shard2job152910579830:7newmanualrevert regressionsFAIL/original63PASS. Minimalnontrackingactual-editqueue nowoverwritesexistingplanner draft evenwhenrevertedplanningequalspublished; initial/StrictMode/suggestionguards andtracking-onlyclear/associationpaths unchanged. No newendpoint/schema/financial/UI policy; hostedpersistenceunproved.
+
+## 16 December 2026 — D198 tracking plus reverted planning (SAME386)
+Test-first real component/mock-store6/16 offset/date reversion after confirmed planner autosave, combined progress update, guarded clear and fresh reopening. Ordinary tracking-only policy and refused draft/clear/failed tracking controls; original70 retained. Bounded known opened/confirmed queue draft only, not atomic cross-editor revision safety. No production change yet; cloud RED required.

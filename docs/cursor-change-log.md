@@ -1870,3 +1870,5 @@ Normally merged current main into the held crew-duration draft. Kept both change
 ## 16 December 2026 — D198 one-level stage-removal Undo
 
 Test-first realcomponent hooks/serialqueue6/16stages immediateUndo/afterordinary500msautosave/contextguards; existingoffline375/1440fixture aborts allPOST beforetransport, capturesbeforemissingUndoassert and checksrestoration/focus. Browserrefused/uncertainsave is not successfulpersistence; unitsmockexistingactionsforqueueproof. No newrunner/productionwriteport/schema. BaselineexpectedRED. Distinctheld380confirmation futureoverlap, notstacked.
+
+Actual3bf6 baseline49640452669 shard2job152885661001:11newUndo regressionsFAIL/original63openingPASS. Localunpublishedfix captures exactpriorarray/dependencies, onelevel44pxUndo returnsfocus, otheredits/context/manualSave/regenerate/unmountexpire; ordinaryautosave leavesUndoavailable and restorationusesexistingqueue. NoDBrollback/newsaveport/schema/engine. Awaitbeforebrowserartifact beforepush.

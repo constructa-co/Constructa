@@ -392,6 +392,41 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     }));
     useEffect(() => { saveContextRef.current = saveContext; }, [saveContext]);
 
+    type RemovalUndo = { before: Phase[]; after: Phase[]; index: number; name: string; context: string };
+    const removalContext = JSON.stringify([projectId, project.id, plannerDraftViewerScope, toInputDate(programmeStart),
+        workingPattern, project.start_date, project.region, project.programme_phases, project.timeline_phases]);
+    const removalContextRef = useRef(removalContext);
+    const [removalUndo, setRemovalUndo] = useState<RemovalUndo | null>(null);
+    const removalUndoRef = useRef<RemovalUndo | null>(null);
+    const removalFocus = useRef<{ phases: Phase[]; index: number } | null>(null);
+    const clearRemovalUndo = () => { removalUndoRef.current = null; setRemovalUndo(null); };
+    useEffect(() => {
+        removalContextRef.current = removalContext;
+        const snapshot = removalUndoRef.current;
+        if (snapshot && (snapshot.context !== removalContext || snapshot.after !== phases)) {
+            removalUndoRef.current = null;
+            setRemovalUndo(null);
+        }
+        const focus = removalFocus.current;
+        if (focus?.phases === phases) {
+            removalFocus.current = null;
+            if (typeof document !== "undefined" && typeof document.querySelector === "function")
+                document.querySelector<HTMLButtonElement>(`[data-planner-remove-stage="${focus.index}"]`)?.focus();
+        }
+    }, [phases, removalContext]);
+    useEffect(() => () => { removalUndoRef.current = null; removalFocus.current = null; }, []);
+    const undoRemoval = () => {
+        const snapshot = removalUndoRef.current;
+        if (!snapshot || !regenerationMounted.current || project.id !== projectId || isPending ||
+            manualSaveRequest.current || regenerationRequest.current ||
+            snapshot.context !== removalContextRef.current || snapshot.after !== phasesRef.current) return;
+        clearRemovalUndo();
+        removalFocus.current = { phases: snapshot.before, index: snapshot.index };
+        phasesRef.current = snapshot.before;
+        setPhases(snapshot.before);
+    };
+
+
     const saveProgramme = async (kind: ProgrammeWrite["kind"], snapshot: Phase[], startDate: string) => {
         if (!workingPattern) return;
         const input: ProgrammeWrite = {
@@ -719,17 +754,18 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         });
     };
 
-    const deletePhase = (idx: number) =>
-        setPhases((prev) =>
-            prev
-                .filter((_, i) => i !== idx)
-                .map((p) => ({
-                    ...p,
-                    dependsOn: (p.dependsOn || [])
-                        .filter((d) => d !== idx)
-                        .map((d) => (d > idx ? d - 1 : d)),
-                }))
-        );
+    const deletePhase = (idx: number) => {
+        if (!regenerationMounted.current || project.id !== projectId || isPending || manualSaveRequest.current ||
+            regenerationRequest.current || phasesRef.current !== phases || removalContextRef.current !== removalContext || !phases[idx]) return;
+        const after = phases.filter((_, i) => i !== idx).map(p => ({ ...p,
+            dependsOn: (p.dependsOn || []).filter(d => d !== idx).map(d => d > idx ? d - 1 : d),
+        }));
+        const snapshot = { before: phases, after, index: idx, name: phases[idx].name || "Unnamed stage", context: removalContext };
+        removalUndoRef.current = snapshot;
+        setRemovalUndo(snapshot);
+        phasesRef.current = after;
+        setPhases(after);
+    };
 
     const addPhase = () => {
         const maxEnd = phases.reduce(
@@ -750,6 +786,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
 
     // ── Save / Regenerate ─────────────────────────────────────────────────
     const handleSave = () => {
+        clearRemovalUndo();
         if (isPending || manualSaveRequest.current || regenerationRequest.current ||
             !regenerationMounted.current || project.id !== projectId || saveContextRef.current !== saveContext) return;
         // Cancel any pending auto-save so we don't double-fire
@@ -770,6 +807,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     };
 
     const handleRegenerate = () => {
+        clearRemovalUndo();
         if (isPending || regenerationRequest.current || regenerationUncertain.current ||
             !regenerationMounted.current || regenerationContextRef.current !== regenerationContext) return;
         // This replaces the programme, so the contractor's own stages are
@@ -883,6 +921,19 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 </div>
             </div>
 
+            {removalUndo && removalUndo.after === phases && removalUndo.context === removalContext && (
+                <div data-programme-removal-undo aria-live="polite" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+                    <p className="min-w-0 flex-1 text-sm text-amber-100 break-words">
+                        Removed {removalUndo.name}. Undo is another programme edit using the existing save rules.
+                        Auto-save and live tracking may already have saved changes; this does not roll back a publication.
+                    </p>
+                    <button type="button" onClick={undoRemoval} disabled={isPending}
+                        aria-label={`Undo removal of ${removalUndo.name}`}
+                        className="min-h-11 px-4 py-2 rounded-lg bg-[#a5e8b8] text-[#10291b] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50">
+                        Undo removal
+                    </button>
+                </div>
+            )}
             {regenerationNotice && <p role="status" className="text-sm text-amber-400">{regenerationNotice}</p>}
             {trackingOverlayError && (
                 <p role="status" className="text-sm text-amber-400">{trackingOverlayError}</p>
@@ -1102,7 +1153,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                                     onChange={(e) => updatePhaseName(idx, e.target.value)}
                                                 />
                                                 <button type="button" onClick={() => deletePhase(idx)}
-                                                    aria-label={`Remove stage ${idx + 1}: ${phase.name || "Unnamed stage"}`}
+                                                    data-planner-remove-stage={idx} aria-label={`Remove stage ${idx + 1}: ${phase.name || "Unnamed stage"}`}
                                                     className="shrink-0 w-11 h-11 inline-flex items-center justify-center rounded text-slate-400 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 transition-colors text-lg leading-none" title="Remove phase">
                                                     ×
                                                 </button>

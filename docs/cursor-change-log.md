@@ -1869,5 +1869,6 @@ Normally merged current main into the held crew-duration draft. Kept both change
 
 
 ### 15 December 2026 — D194: explicit import price basis
-- Require cost versus already-sell choice before client-BoQ creation. Preserveexistingcost10%OH/15%profit; explicitlyselectedselladds0, avoidingdoublemarkup. UnknownrefusedbeforeDB; file/tabchangeclearschoice; no new durableprovenance/schema/financialengine/defaultswitch/cohortenablement.
-- Testfirstcloud0c322b98:8 action failures and1 missingdialogchoice regression beforeimplementation. Synthetic12/55row sums, oldfacevalue/activationassertionsretainedwith explicitcostfixtureinputs; fullcloudCI/independentreview trackedPR376. Browser usesexistingsterileguardedharness/realUI/inmemoryrefusal, nothostedproof.
+- Require cost versus already-sell choice before client-BoQ creation. Cost retains 10% overhead then 15% profit; explicit sell adds neither. Unknown choice is refused before database access. File/tab changes clear the choice. No durable provenance, schema, financial-engine or cohort change.
+- Test-first cloud head 0c322b98 produced eight action failures and one missing-dialog-choice failure. Synthetic 12/55-row sums and existing face-value/activation assertions remain; old fixtures now declare cost explicitly. Full cloud CI and independent review are recorded on PR #376.
+- The existing sterile browser harness renders the real import UI with in-memory refusal, not hosted persistence. Review notes led to a visible footer cue, matching visible/accessibility labels, clear later-line limitations and source updates to the manual intake fixture. No assertions removed.

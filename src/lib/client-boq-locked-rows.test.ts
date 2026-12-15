@@ -60,3 +60,16 @@ describe("explicit locked client-row Excel presentation", () => {
         const { e } = scenario(12); expect(buildClientSafeBoQLines(e, e.estimate_lines).exportLines.length).toBeGreaterThan(12);
     });
 });
+
+describe("real imported and measured row vocabulary (independent review F1)", () => {
+    for (const count of [12, 55]) it(`${count} importer-shaped general/mixed resource rows and general prelims can export`, () => {
+        const { e, client } = scenario(count);
+        const measuredTypes = ["general", "labour", "plant", "material", "subcontract", "consultancy"];
+        e.estimate_lines = e.estimate_lines.map((row, i) => ({ ...row, line_type: row.line_type === "standard" ? measuredTypes[i % measuredTypes.length] : row.line_type }));
+        const output = buildClientSafeBoQLines(e, e.estimate_lines, locked);
+        expect(output.exportLines).toHaveLength(count);
+        expect(output.exportLines.map(row => row.client_ref)).toEqual(client.map(row => row.client_ref));
+        expect(output.exportLines.at(-1)?.line_total).toBe(50.01);
+        expect(roundMoney(output.exportLines.reduce((sum, row) => sum + row.line_total, 0))).toBe(computeContractSumValue(e, e.estimate_lines));
+    });
+});

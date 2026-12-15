@@ -82,14 +82,14 @@ describe('homepage business illustration placement', () => {
     expect(page).toContain(html());
     const storySection = page.slice(story, scope);
     expect(storySection).not.toMatch(/about-hero|<img\b/);
-    expect(page).toContain('constructa-story-poster.webp');
+    expect(page).not.toContain('constructa-story-poster.webp');
     expect(page).not.toContain('Construction team reviewing plans together');
   });
 
-  it('preserves the hero story film, story prose and story action', () => {
+  it('preserves the closed-state hero story, story prose and story action', () => {
     const page = home();
-    expect(page).toContain('Watch the 40-second story');
-    expect(page).toContain('constructa-story-poster.webp');
+    expect(page).toContain('Good work. Clearly priced. Better presented.');
+    expect(page).not.toContain('constructa-story-poster.webp');
     expect(page).toContain('Construction is a people business.');
     expect(page).toContain('Whether you fit kitchens, refurbish workplaces or run a multi-trade team, the story should be yours.');
     expect(page).toContain('Start with your business');

@@ -20,7 +20,7 @@ function reviewNumber(text: string): number | null {
     return Number.isFinite(n) && n >= 0 && n <= 1e12 ? n : null;
 }
 
-/** Read-only warnings about saved facts. No write, price mutation or save gate. */
+/** Read-only warnings about the current estimate values (which may be optimistic). No write, price mutation or save gate. */
 export function quoteSenseCheck(input: QuoteCheckInput): QuoteCheck[] {
     const { estimate, programme } = input;
     if (!estimate) return [{ id: "estimate", state: "not-checked", text: "Save a price line before checking the quote. These notes never stop you saving." }];
@@ -38,7 +38,7 @@ export function quoteSenseCheck(input: QuoteCheckInput): QuoteCheck[] {
     const hasPrelims = sum.prelimsTotal > 0;
     checks.push({ id: "prelims", state: hasPrelims ? "checked" : "review", text: hasPrelims ? "A preliminaries allowance or priced preliminaries is present. Check it covers this job." : "No positive preliminaries are priced. Check site setup, supervision, welfare, hire and logistics; they may be bundled into your prices." });
     const hours = lines.reduce((sum, line) => sum + line.estimate_line_components.reduce((total, c) => total + Math.max(0, toNumber(c.total_manhours)), 0), 0);
-    checks.push({ id: "hours", state: hours > 0 ? "checked" : "review", text: hours > 0 ? `${hours.toFixed(2)} labour hours are recorded in saved build-ups. Check all labour is covered.` : "No labour hours are recorded in saved build-ups. One-price lines can include labour without recording its hours; check before relying on the programme." });
+    checks.push({ id: "hours", state: hours > 0 ? "checked" : "review", text: hours > 0 ? `${hours.toFixed(2)} labour hours are recorded in current build-ups. Check all labour is covered.` : "No labour hours are recorded in current build-ups. One-price lines can include labour without recording its hours; check before relying on the programme." });
     const inclusion = readProgrammeInclusion(programme?.programme_phases);
     const stages = programme ? programmeStagesForCosts(programme) : null;
     const included = inclusion.intent === "include" && inclusion.phases.length > 0;
@@ -54,7 +54,7 @@ export function quoteSenseCheck(input: QuoteCheckInput): QuoteCheck[] {
     const profit = toNumber(estimate.profit_pct);
     checks.push({ id: "profit", state: profit <= 0 || profit > 30 ? "review" : "checked", text: `${profit <= 0 || profit > 30 ? "Review profit:" : "Profit check:"} ${profit}% markup on the configured cost base, not sales margin. The review band is above 0% to 30%; it is a prompt, not a recommended price. Bundled margins in one-price lines are not known.` });
     const margin = sum.contractSum > 0 ? (sum.profitAmount - sum.discountAmount) / sum.contractSum * 100 : null;
-    checks.push({ id: "margin", state: margin === null || margin <= 0 || margin > 30 ? "review" : "checked", text: margin === null ? "Sales margin cannot be stated because the saved total before VAT is zero or negative. Review the quote." : `Indicative sales margin after discount: ${margin.toFixed(2)}% of the saved total before VAT. Review band: above 0% to 30%. This uses recorded profit less the discount; bundled margins and actual supplier costs are not known.` });
+    checks.push({ id: "margin", state: margin === null || margin <= 0 || margin > 30 ? "review" : "checked", text: margin === null ? "Sales margin cannot be stated because the current total before VAT is zero or negative. Review the quote." : `Indicative sales margin after discount: ${margin.toFixed(2)}% of the current total before VAT. Review band: above 0% to 30%. This uses recorded profit less the discount; bundled margins and actual supplier costs are not known.` });
     checks.push({ id: "clarifications", state: input.clarificationsUnsaved ? "review" : input.clarifications?.trim() ? "checked" : "review",
         text: input.clarificationsUnsaved
             ? input.clarifications?.trim() ? "Unsaved clarifications are being reviewed. Save price notes explicitly; this wording is not confirmed for the proposal." : "Clarifications are blank in your unsaved edit. Save or cancel price notes to confirm the proposal wording."

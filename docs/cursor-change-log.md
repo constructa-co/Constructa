@@ -1866,3 +1866,13 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Actualcloud baseline00bd44eb/49306263046 shard4/job151711424322: two new domestic12/Shoreline-shaped55 provenance assertions FAIL, prior20paneltestsPASS. Normalcorrection retains both REDcases and adds explicit0vsnull roundtrip+positivehours/currentcost preservation coverage. Independentreview/finalcloud pending.
 
 - Independent Claude18attacks ACCEPTWITHNOTES; addressed two Medium wording points normally: positivehours may be partial, and laterbuild-ups do not refreshsavedstagehours without destructive stage-regeneration review/rebinding. Manualoverride remainsavailable; no regeneration performed. Shorter Confirmnumber placeholder, no extra sourcebehaviourchange.
+## 14 December 2026 — D190 two review notes
+- Quote sense-check labels the current estimate values, explicitly including possible unconfirmed Advanced edits; no successful-save claim for money/build-up hours. Confirmed clarification/programme wording remains scoped to those separate facts. No engine, action, save or price change.
+- Closed-applications hero uses ordinary text instead of loading the legacy poster/video containing an application invitation. Original media files are preserved; no collection flag, settings, date promise or replacement video claim.
+- Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.
+
+- Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
+
+## 15 December 2026 — D196 held programme input refresh
+
+Normally merged current main31f22a38 into held373; retained both changelog entries and both product histories. Only changelog required resolution; no programme-warning logic changed. Fresh cloud checks and changed-lines independent review pending. Draft held; no release authority.

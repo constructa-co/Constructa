@@ -1876,3 +1876,7 @@ Actual7bfff659 cloud49615865154 shard2/job152797701531: two shuffledmapping and 
 IndependentClaude16attacks ACCEPTWITHNOTES; retain Mediumlatermanual/programme/drawingunrankedinserts→whole-arrayfallback. Guarantee only new imports while completeordinals survive. Added actualserializedExcel+futureproposal12/55refs/qty/fractionalrounding-total tests; no productcodechange. Existingsectiongrouping/snapshotsunchanged.
 
 TargetedClaudeD1/D2 testnotes: outputfixture nowdistinctquantities1..12/55 at realistic103.17rate withpositiveeachline, explicitref/qty pairing and lastproposalroundedresidual assertion. Replaces tiny3poutputfixtureonly; original failing-first assertions unchanged, no product/financialengine change.
+
+## 16 December 2026 — D198 mixed ranked client rows
+
+Testfirst12/55 verifiedrankedprefix plus manual/programme/drawing-style unrankedtail. Explicitly replaces D197 null/missing mixed fallback intent; duplicate/invalidexplicitrank fallback and originalvalidordering assertions preserved. Existingcolumn/no inventedordinals/newrace/schema. Supersedes383 orderingcandidate, do notmergeboth. Baseline expectedRED.

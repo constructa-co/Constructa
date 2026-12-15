@@ -20,7 +20,7 @@ describe("saved client bill row order", () => {
     });
 });
 
-it.each([[null,1],[0,0],[0,undefined],[0,-1],[0,1.5],[0,Number.NaN],[0,2147483648]])("retains entire loaded order when ordinal evidence is incomplete or ambiguous %j", (first,second) => {
+it.each([[0,0],[0,-1],[0,1.5],[0,Number.NaN],[0,2147483648]])("retains entire loaded order when explicit ordinal evidence is ambiguous %j", (first,second) => {
     const rows=[{id:"b",sort_order:first},{id:"a",sort_order:second}];
     expect(toEstimate({is_client_boq:true,estimate_lines:rows}).estimate_lines.map(l=>l.id)).toEqual(["b","a"]);
     expect(proposalEstimateFromRow({is_client_boq:true,estimate_lines:rows}).estimate_lines.map(l=>l.id)).toEqual(["b","a"]);
@@ -60,4 +60,39 @@ it.each([12,55])("%i-row reloaded client bill keeps ordered references and penny
     expect(priced.map(row=>[row[0],row[2]])).toEqual(original.map(row=>[row.client_ref,row.quantity]));
     expect(priced.every(row=>Number(row[5])>0)).toBe(true);
     expect(roundMoney(rows.filter(row=>typeof row[5]==="number").reduce((sum,row)=>sum+Number(row[5]),0))).toBe(exported.contractSum);
+});
+
+// D198 explicitly supersedes D197 mixed-null whole-array fallback, not invalid-rank fallback.
+it.each([12,55])("%i ranked rows retain their verified prefix after later unranked inserts", async count => {
+    const ranked = Array.from({length:count},(_,i)=>({id:`ranked-${i}`,sort_order:i,client_ref:`R-${count-i}`,description:`Work ${i}`,trade_section:"Measured",quantity:i+1,unit:"m",unit_rate:103.17,line_total:Math.round((i+1)*103.17*100)/100,line_type:"general"}));
+    const tail = [
+        {id:"manual",sort_order:null,client_ref:"MAN",description:"Manual addition",trade_section:"Measured",quantity:2,unit:"nr",unit_rate:123,line_total:246,line_type:"general"},
+        {id:"programme",client_ref:"PROG",description:"Programme addition",trade_section:"Measured",quantity:1,unit:"sum",unit_rate:312,line_total:312,line_type:"general"},
+        {id:"drawing",sort_order:undefined,client_ref:"DRAW",description:"Drawing addition",trade_section:"Measured",quantity:4,unit:"m",unit_rate:54,line_total:216,line_type:"general"},
+    ];
+    const loaded = [tail[1],...ranked.slice().reverse(),tail[0],tail[2]];
+    const expected = [...ranked,tail[1],tail[0],tail[2]];
+    const raw = {id:"e",project_id:"p",version_name:"Sample",is_active:true,is_client_boq:true,overhead_pct:10,profit_pct:15,risk_pct:0,prelims_pct:0,discount_pct:0,discount_reason:"",total_cost:0,estimate_lines:loaded};
+    const estimate=toEstimate(raw);
+    expect(estimate.estimate_lines.map(l=>[l.id,l.client_ref,l.quantity,l.line_total])).toEqual(expected.map(l=>[l.id,l.client_ref,l.quantity,l.line_total]));
+    expect(proposalEstimateFromRow(raw).estimate_lines.map(l=>l.id)).toEqual(expected.map(l=>l.id));
+    const {buildClientBoQWorkbook,serializeClientBoQWorkbook,buildClientSafeBoQLines}=await import("./client-boq-export");
+    const XLSX=await import("xlsx");
+    const {minimalInput}=await import("./__fixtures__/proposal");
+    const {buildProposalPublicationSnapshot}=await import("./proposal-publication");
+    const {roundMoney}=await import("./financial");
+    const proposal=buildProposalPublicationSnapshot({...minimalInput(),estimate:proposalEstimateFromRow(raw)});
+    expect(proposal.commercial.fee_items.map(l=>[l.client_ref,l.quantity])).toEqual(expected.map(l=>[l.client_ref,l.quantity]));
+    const exported=buildClientSafeBoQLines(estimate,estimate.estimate_lines);
+    const wb=XLSX.read(serializeClientBoQWorkbook(buildClientBoQWorkbook(estimate)),{type:"array"});
+    const cells=XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[wb.SheetNames[0]],{header:1});
+    const refs=new Set(expected.map(l=>l.client_ref));
+    expect(cells.filter(r=>refs.has(String(r[0]))).map(r=>[r[0],r[2]])).toEqual(expected.map(l=>[l.client_ref,l.quantity]));
+    expect(roundMoney(proposal.commercial.fee_items.reduce((sum,l)=>sum+l.amount_ex_vat,0))).toBe(exported.contractSum);
+    expect(roundMoney(exported.exportLines.reduce((sum,l)=>sum+l.line_total,0))).toBe(exported.contractSum);
+    expect(loaded[0].id).toBe("programme");
+});
+it("keeps an entirely unranked client legacy array in loaded order",()=>{
+    const lines=[{id:"b",sort_order:null},{id:"a"},{id:"c",sort_order:undefined}];
+    expect(toEstimate({is_client_boq:true,estimate_lines:lines}).estimate_lines.map(l=>l.id)).toEqual(["b","a","c"]);
 });

@@ -5,7 +5,8 @@ for (const count of [6, 16]) for (const width of [375, 1440]) {
         test.skip(info.project.name !== "desktop", "Separate mouse viewports with one native Space activation; not full touch/keyboard evidence.");
         await page.setViewportSize({ width, height: 900 });
         const blocked: string[] = [];
-        await context.route("**/*", route => { const url = new URL(route.request().url()); if (url.hostname !== "127.0.0.1" || route.request().method() !== "GET") { blocked.push(route.request().method()); return route.abort(); } return route.continue(); });
+        const refusedNavigation: string[] = [];
+        await context.route("**/*", route => { const url = new URL(route.request().url()); if (url.hostname === "127.0.0.1" && url.pathname.startsWith("/dashboard/")) { refusedNavigation.push(url.pathname); return route.abort(); } if (url.hostname !== "127.0.0.1" || route.request().method() !== "GET") { blocked.push(route.request().method()); return route.abort(); } return route.continue(); });
         await page.goto(`/admin-e2e-import-fixture/programme-cost-steps?count=${count}`);
         const panel = page.locator("[data-programme-costs]");
         await expect(panel.locator("[data-programme-costs-change]")).toBeVisible();
@@ -14,6 +15,15 @@ for (const count of [6, 16]) for (const width of [375, 1440]) {
         const height = await panel.evaluate(node => node.getBoundingClientRect().height);
         await writeFile(info.outputPath(`cost-steps-${count}-${width}.json`), JSON.stringify({ count, width, money, lines, height }));
         await page.screenshot({ path: info.outputPath(`cost-steps-${count}-${width}-initial.png`), fullPage: true });
+        const mobileHire = panel.locator("[data-off-hire-mobile-card]");
+        const desktopHire = panel.locator("[data-off-hire-desktop]");
+        if (width === 375) { await expect(mobileHire).toBeVisible(); await expect(desktopHire).not.toBeVisible(); }
+        else { await expect(mobileHire).not.toBeVisible(); await expect(desktopHire).toBeVisible(); }
+        for (const key of ["on", "off", "charged"]) {
+            const date = await panel.locator(`[data-off-hire-${key}]`).getAttribute(`data-off-hire-${key}`);
+            expect(date).toMatch(/^2027-/);
+            await expect(panel.locator(`[data-off-hire-card-${key}]`)).toHaveAttribute(`data-off-hire-card-${key}`, date!);
+        }
         await expect(panel.locator("[data-programme-cost-step]")).toHaveCount(3);
         for (const id of ["labour", "attendance", "hire"]) await expect(panel.locator(`[data-programme-cost-step="${id}"]`)).not.toHaveAttribute("open", "");
         const guidance = panel.locator("#programme-costs-double-charge-guidance");
@@ -41,6 +51,8 @@ for (const count of [6, 16]) for (const width of [375, 1440]) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
         await expect(panel.getByRole("button", { name: "Apply programme costs to the estimate", exact: true })).toBeDisabled();
         expect(blocked).toEqual([]);
+        expect(refusedNavigation.every(path => path.startsWith("/dashboard/"))).toBe(true);
+        await writeFile(info.outputPath(`cost-steps-network-${count}-${width}.json`), JSON.stringify({ unexpected: blocked, refusedLocalNavigation: refusedNavigation }));
         await page.screenshot({ path: info.outputPath(`cost-steps-${count}-${width}-retained.png`), fullPage: true });
     });
 }

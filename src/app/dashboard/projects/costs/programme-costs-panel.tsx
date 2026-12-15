@@ -516,9 +516,6 @@ export default function ProgrammeCostsPanel({
                                         </div>
                                     </div>
                                 ))}
-                                {crewIssues.length > 0 && (
-                                    <ul className={`text-sm ${s.errorText} list-disc pl-5`} data-programme-crew-issues>{crewIssues.map((issue) => <li key={issue}>{issue}</li>)}</ul>
-                                )}
                                 {draft.crews.length >= MAX_PROGRAMME_CREWS ? (
                                     <p className={`text-sm ${s.muted}`} data-programme-crew-limit>You can plan up to {MAX_PROGRAMME_CREWS} crews. Remove a crew to add another.</p>
                                 ) : (
@@ -530,6 +527,10 @@ export default function ProgrammeCostsPanel({
 
                                 </div>
                             </details>
+
+                            {crewIssues.length > 0 && (
+                                <ul className={`text-sm ${s.errorText} list-disc pl-5`} data-programme-crew-issues>{crewIssues.map((issue) => <li key={issue}>{issue}</li>)}</ul>
+                            )}
 
                             {crewCheck && <CrewCheckView check={crewCheck} stages={stages} s={s} scheduleHref={scheduleHref} />}
 

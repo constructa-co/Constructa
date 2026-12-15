@@ -1866,3 +1866,8 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.
 
 - Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
+
+
+### 15 December 2026 — D194 UI/UX row 22: advisory checklist groups
+- Group the existing results into Needs a look, Not checked and Checked current values, with counts. Every result stays visible once, in its original relative order within its group. Remove the repeated per-line state prefix, not any advisory text. Empty groups show zero and do not imply approval.
+- No checker, price, date, reference input, live clarification, save or document change. Three SSR regressions failed first on 5c829288; the immutable cloud baseline retains before-images. Full checks and independent review are tracked in draft #377.

@@ -559,6 +559,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
     );
 
     const preparing = proposalStage === "prepare";
+    const draftFormId = `proposal-draft-form-${project.id}`;
     const showingDocument = !preparing && documentView.open && documentView.projectId === project.id && !locked && previewDocument !== null;
     const signatureLine = (label: string, key: string) => (
         <div key={key} className="break-inside-avoid space-y-1" data-signature-field>
@@ -614,7 +615,14 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
                 isDark={isDark}
                 classes={{ header: ui.header, eyebrow: ui.eyebrow, title: ui.title, project: ui.project, guide: ui.guide }}
             >
-                {!locked && <SaveStatus status={status} label={REVIEW_STATUS_LABEL[status]} isDark={isDark} />}
+                {!locked && <div className="flex flex-wrap items-center gap-3">
+                    <SaveStatus status={status} label={REVIEW_STATUS_LABEL[status]} isDark={isDark} />
+                    {preparing && <button type="submit" form={draftFormId} disabled={saving || state.send.status === "publishing"} className={s.secondaryButton} data-save-draft>
+                        {saving
+                            ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Saving…</>
+                            : saveFailed ? "Try again" : status === "saved" ? "Saved" : "Save draft"}
+                    </button>}
+                </div>}
             </ProposalWorkspaceHeading>
 
             {locked && <p role="status" className={`${s.noticeBox} text-sm`} data-review-locked>{lockReason}</p>}
@@ -726,7 +734,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
             )}
 
             <div id="proposal-preparation" role="region" aria-label="Proposal preparation" hidden={!preparing} className="space-y-5">
-            <form noValidate onSubmit={(e) => { e.preventDefault(); handleSave(); }} className="space-y-5">
+            <form id={draftFormId} noValidate onSubmit={(e) => { e.preventDefault(); handleSave(); }} className="space-y-5">
                 <fieldset disabled={locked} className="space-y-5 min-w-0">
                     <legend className="sr-only">The proposal, in the order your client reads it</legend>
 
@@ -1243,15 +1251,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
                     </section>
                 </fieldset>
 
-                {!locked && (
-                    <div className="flex flex-col sm:flex-row sm:justify-end gap-2">
-                        <button type="submit" disabled={saving || state.send.status === "publishing"} className={s.secondaryButton} data-save-draft>
-                            {saving
-                                ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Saving…</>
-                                : saveFailed ? "Try again" : status === "saved" ? "Saved" : "Save draft"}
-                        </button>
-                    </div>
-                )}
+
             </form>
 
             {/* Client response: chosen while preparing, before the preview */}

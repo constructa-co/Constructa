@@ -124,10 +124,10 @@ describe("a proposal priced from the client's own bill keeps the client's item r
         expect(doc.presentationVersion).toBe(9);
         expect(priceItems(doc)).toEqual([
             { title: "Groundworks", items: [
-                { reference: "1.1", description: "Excavate and cart away", quantity: "125 m3", amount: "£12,650.00" },
-                { reference: "1.2", description: "Hardcore bed 150mm", quantity: "80 m2", amount: "£2,530.00" },
+                { reference: "1.1", description: "Excavate and cart away", quantity: "125 m3", amount: "£12,650.00", rate: "All-in rate £101.20 per m3" },
+                { reference: "1.2", description: "Hardcore bed 150mm", quantity: "80 m2", amount: "£2,530.00", rate: "All-in rate £31.625 per m2" },
             ] },
-            { title: "Provisional sums", items: [{ reference: "1.3", description: "Contingency", quantity: "", amount: "£5,000.00" }] },
+            { title: "Provisional sums", items: [{ reference: "1.3", description: "Contingency", quantity: "", amount: "£5,000.00", rate: "All-in rate £5,000.00 per item" }] },
         ]);
     });
 

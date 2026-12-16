@@ -49,7 +49,10 @@ it.each([12,55])("%i-row reloaded client bill keeps ordered references and penny
     expect(items.every(row=>row.amount_ex_vat>0)).toBe(true);
     const marked = original.map(row=>roundMoney(row.line_total*1.265));
     const residual = roundMoney(exported.contractSum-marked.reduce((sum,value)=>sum+value,0));
-    expect(items.at(-1)?.amount_ex_vat).toBe(roundMoney(marked.at(-1)!+residual));
+    // #374 selects the highest binary stable id, not the last displayed ordinal.
+    const target = original.findIndex(row => row.id === "line-9");
+    expect(target).toBe(9);
+    expect(items.map(row=>row.amount_ex_vat)).toEqual(marked.map((amount,index)=>roundMoney(amount+(index===target?residual:0))));
     expect(exported.exportLines.filter(row=>row.client_ref).map(row=>row.client_ref)).toEqual(original.map(row=>row.client_ref));
     expect(roundMoney(items.reduce((sum,row)=>sum+row.amount_ex_vat,0))).toBe(exported.contractSum);
     expect(roundMoney(exported.exportLines.reduce((sum,row)=>sum+row.line_total,0))).toBe(exported.contractSum);
@@ -58,6 +61,7 @@ it.each([12,55])("%i-row reloaded client bill keeps ordered references and penny
     const priced = rows.filter(row=>typeof row[0]==="string" && row[0].startsWith("Z-"));
     expect(priced.map(row=>row[0])).toEqual(original.map(row=>row.client_ref));
     expect(priced.map(row=>[row[0],row[2]])).toEqual(original.map(row=>[row.client_ref,row.quantity]));
+    expect(priced.map(row=>Number(row[5]))).toEqual(items.map(row=>row.amount_ex_vat));
     expect(priced.every(row=>Number(row[5])>0)).toBe(true);
     expect(roundMoney(rows.filter(row=>typeof row[5]==="number").reduce((sum,row)=>sum+Number(row[5]),0))).toBe(exported.contractSum);
 });

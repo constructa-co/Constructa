@@ -345,7 +345,7 @@ describe("publishProposalAction", () => {
 
         expect(db.selects.filter((select) => select.table === "estimates").map((select) => select.columns)).toEqual(["*, estimate_lines(*)"]);
         const snapshot = publishedSnapshot(db);
-        expect(snapshot.document_presentation_version).toBe(7);
+        expect(snapshot.document_presentation_version).toBe(8);
         expect(snapshot.commercial.contract_sum_ex_vat).toBe(7552.05);
         expect(snapshot.commercial.fee_items.map((item) => [item.client_ref, item.description])).toEqual([
             ["3.1", "Strip out bathroom and dispose"],

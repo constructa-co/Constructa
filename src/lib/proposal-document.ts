@@ -388,7 +388,9 @@ const COUNTED_UNITS: Record<string, string> = { item: "items", day: "days", week
 function quantityLabel(quantity: number, unit: string, presentation: number): string {
     const single = quantity === 1 && ["item", "sum", ""].includes(unit.trim().toLowerCase());
     if (single || !(quantity > 0)) return "";
-    const count = Number(quantity.toFixed(3));
+    // New publications preserve the saved numeric quantity; issued layouts stay frozen.
+    if (presentation >= 8 && !Number.isFinite(quantity)) return "";
+    const count = presentation >= 8 ? quantity : Number(quantity.toFixed(3));
     const plural = presentation >= 5 && count !== 1 ? COUNTED_UNITS[unit.trim().toLowerCase()] : undefined;
     return `${count} ${plural ?? unit}`.trim();
 }

@@ -68,6 +68,7 @@
         font-weight: 500;
         color: #f1f5f9;
         pointer-events: none;
+        overflow: hidden;
     }
     .nameSlot:not(:focus-within) .nameInput { color: transparent; }
     .nameSlot:focus-within .namePreview { display: none; }

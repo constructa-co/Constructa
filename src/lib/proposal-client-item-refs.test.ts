@@ -80,7 +80,7 @@ function pdfStrings(doc: ProposalDocument): string {
 describe("a proposal priced from the client's own bill keeps the client's item references", () => {
     it("publishes each line's client reference, trimmed, without changing a single figure", () => {
         const snapshot = buildProposalPublicationSnapshot(clientBill());
-        expect(snapshot.document_presentation_version).toBe(8);
+        expect(snapshot.document_presentation_version).toBe(9);
         expect(snapshot.commercial.fee_items.map((item) => [item.client_ref, item.description, item.amount_ex_vat, item.line_type])).toEqual([
             ["1.1", "Excavate and cart away", 12_650, undefined],
             ["1.2", "Hardcore bed 150mm", 2_530, undefined],
@@ -121,7 +121,7 @@ describe("a proposal priced from the client's own bill keeps the client's item r
 
     it("shows the reference before each line's description, provisional sums included, from presentation 7", () => {
         const doc = buildProposalDocument(buildProposalPublicationSnapshot(clientBill()));
-        expect(doc.presentationVersion).toBe(8);
+        expect(doc.presentationVersion).toBe(9);
         expect(priceItems(doc)).toEqual([
             { title: "Groundworks", items: [
                 { reference: "1.1", description: "Excavate and cart away", quantity: "125 m3", amount: "£12,650.00" },

@@ -241,6 +241,7 @@ function Block({ block, sectionId }: { block: DocBlock; sectionId: DocSectionId 
                                                 {item.description}
                                             </span>
                                             {item.quantity && <span className="block text-sm text-stone-500">{item.quantity}</span>}
+                                            {item.rate && <span className="block break-words text-sm text-stone-500">{item.rate}</span>}
                                         </span>
                                         <span className="whitespace-nowrap text-base tabular-nums text-stone-900">{item.amount}</span>
                                     </li>

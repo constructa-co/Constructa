@@ -150,8 +150,10 @@ describe("a proposal priced from the client's own bill keeps the client's item r
         const lineText = [...html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)]
             .map((match) => match[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&"))
             .filter((line) => /^1\.\d/.test(line));
-        expect(lineText.map((line) => line.slice(0, line.indexOf("£") < 0 ? undefined : line.indexOf("£")))).toEqual([
-            "1.1 Excavate and cart away125 m3", "1.2 Hardcore bed 150mm80 m2", "1.3 Contingency",
+        expect(lineText).toEqual([
+            "1.1 Excavate and cart away125 m3All-in rate £101.20 per m3£12,650.00",
+            "1.2 Hardcore bed 150mm80 m2All-in rate £31.625 per m2£2,530.00",
+            "1.3 ContingencyAll-in rate £5,000.00 per item£5,000.00",
         ]);
 
         const older = renderToStaticMarkup(createElement(ProposalDocumentView, {

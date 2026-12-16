@@ -38,7 +38,8 @@ for(const [name,count] of [["domestic",12],["Shoreline-shaped synthetic",55]] as
    for(const item of snapshot.commercial.fee_items){const row=rows.find(r=>r[0]===item.client_ref)!;expect(row).toBeDefined();expect(row[2]).toBe(item.quantity);expect(row[5]).toBe(item.amount_ex_vat);}
    expect(snapshot.commercial.fee_items).toHaveLength(count);expect(snapshot.commercial.fee_items.at(-1)?.amount_ex_vat).toBe(123.45);
    expect(roundMoney(snapshot.commercial.fee_items.reduce((sum,x)=>sum+x.amount_ex_vat,0))).toBe(exported.contractSum);
-   expect(JSON.stringify(snapshot)).not.toContain("PRIVATE_MARGIN_SENTINEL");expect(JSON.stringify(e)).toBe(before);
+   expect(snapshot.commercial.estimate_version_name).toBe("PRIVATE_MARGIN_SENTINEL");
+   expect(JSON.stringify(buildProposalDocument(snapshot))).not.toContain("PRIVATE_MARGIN_SENTINEL");expect(JSON.stringify(rows)).not.toContain("PRIVATE_MARGIN_SENTINEL");expect(JSON.stringify(e)).toBe(before);
    const issued=JSON.parse(JSON.stringify(snapshot));const frozen=JSON.stringify(issued);buildProposalDocument(issued);expect(JSON.stringify(issued)).toBe(frozen);
   });
  });

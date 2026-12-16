@@ -1,0 +1,2 @@
+## D211 — specific safe rounding refusal guidance (test-first child of393)
+Actual review SSR, existing send consumer and guarded375/1440 fixture require allowlisted gap/sign guidance on synthetic12/55-line refusals; unrelated exceptions remain generic and publish is not called. Baseline app unchanged apart from test-only guarded query/fixtures. Actual RED pending; no hosted save/publish, broader privacy or issued-document claim.

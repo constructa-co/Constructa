@@ -921,3 +921,126 @@ for(const count of [6,16]){
         expect(store.published()).toEqual(original.map((p,i)=>i?p:{...p,pct_complete:35}));
     });
 }
+
+// D198: real component state/effects/serial write queue with existing in-memory action mocks.
+function removalStages(count:number): PlannerPhase[] {
+    return Array.from({length:count},(_,i)=>({name:`Undo stage ${i+1}`,calculatedDays:5,manualDays:5,manhours:40,startOffset:i*7,...(i?{dependsOn:[i-1]}:{})}));
+}
+function removeSecond(view:ReturnType<typeof open>){
+    const remove=view.nodes().find(n=>n.type==="button"&&n.props["aria-label"]==="Remove stage 2: Undo stage 2");
+    expect(remove).toBeDefined();(remove!.props.onClick as ()=>void)();view.flush();
+}
+function undoHandler(view:ReturnType<typeof open>){
+    const undo=view.nodes().find(n=>n.type==="button"&&n.props["aria-label"]==="Undo removal of Undo stage 2");
+    expect(undo).toBeDefined();return undo!.props.onClick as ()=>void;
+}
+for(const count of [6,16]){
+    it(`${count} stages: Undo restores exact prior names, durations, offsets and dependency indices`,()=>{
+        const original=removalStages(count);const view=open(original);removeSecond(view);
+        expect(view.names()).not.toContain("Undo stage 2");undoHandler(view)();view.flush();
+        expect(view.names()).toEqual(original.map(p=>p.name));
+        // A normal autosave later carries the restored exact array; no copied removal logic.
+        expect(view.nodes().some(n=>n.props["aria-label"]==="Undo removal of Undo stage 2")).toBe(false);
+    });
+    it(`${count} stages: ordinary autosave does not expire Undo and restoration uses existing write queue`,async()=>{
+        const original=removalStages(count);const view=open(original);removeSecond(view);
+        await vi.advanceTimersByTimeAsync(500);await settle(view);
+        expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toHaveLength(count-1);
+        undoHandler(view)();view.flush();await vi.advanceTimersByTimeAsync(500);await settle(view);
+        expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+    });
+}
+it.each(["name","date","calendar","viewer","project","manual save","regenerate"])("refuses captured Undo after intervening %s",kind=>{
+    const view=open(removalStages(6));removeSecond(view);const stale=undoHandler(view);
+    if(kind==="name")view.change(nameInput("Undo stage 1"),"Newer edit");
+    if(kind==="date")view.change(n=>n.type==="input"&&n.props.type==="date","2026-11-02");
+    if(kind==="calendar")view.week(6);
+    if(kind==="viewer")view.revise({plannerDraftViewerScope:"another-viewer"});
+    if(kind==="project")view.revise({projectId:"another-project"});
+    if(kind==="manual save")view.save();
+    if(kind==="regenerate")view.regenerate();
+    stale();view.flush();expect(view.names()).not.toContain("Undo stage 2");
+});
+
+it.each([6,16])("%i stages: Undo overwrites an already-autosaved removal draft so fresh reopening cannot resurrect the removal",async count=>{
+    const original=removalStages(count);
+    let stored:Record<string,unknown>|null=null;
+    lifecycle.draftWrite.mockImplementation(async(_id,phases,start)=>{stored={phases,start_date:start,saved_at:"2026-10-19T08:00:00.000Z"};return {success:true};});
+    const view=open(original);removeSecond(view);await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(stored).not.toBeNull();
+    undoHandler(view)();view.flush();await vi.advanceTimersByTimeAsync(500);await settle(view);
+    view.unmount();lifecycle.slots=[];lifecycle.cursor=0;lifecycle.pending=[];lifecycle.dirty=false;
+    const reopened=open(original,null,true,"2026-10-19",undefined,{programme_planner_draft:stored});
+    expect(reopened.names()).toEqual(original.map(p=>p.name));
+});
+it("a refused restored-draft write must not claim Undo was saved",async()=>{
+    const view=open(removalStages(6));removeSecond(view);await vi.advanceTimersByTimeAsync(500);await settle(view);
+    lifecycle.draftWrite.mockResolvedValueOnce({success:false,error:"Restoration refused"});
+    undoHandler(view)();view.flush();await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(view.saveStatus()?.["data-programme-save-state"]).toBe("error");
+    expect(view.names()).toContain("Undo stage 2");
+});
+it("Undo then navigation before debounce flushes the restored planning draft",async()=>{
+    const original=removalStages(6);const view=open(original);removeSecond(view);
+    await vi.advanceTimersByTimeAsync(500);await settle(view);
+    undoHandler(view)();view.flush();view.unmount();
+    for(let i=0;i<24;i++)await Promise.resolve();
+    expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+});
+it("an older in-flight removal write cannot consume the later Undo restoration",async()=>{
+    const original=removalStages(6);let finish:(value:{success:true})=>void=()=>{throw Error("write not started");};
+    lifecycle.draftWrite.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+    const view=open(original);removeSecond(view);await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(lifecycle.draftWrite).toHaveBeenCalledTimes(1);
+    undoHandler(view)();view.flush();await vi.advanceTimersByTimeAsync(500);await settle(view);
+    finish({success:true});await settle(view);await settle(view);
+    expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+});
+
+it("an older confirmed restoration cannot erase a newer Undo token for the same phase array",async()=>{
+    const original=removalStages(6);let finish:(v:{success:true})=>void=()=>{throw Error("restore not started");};
+    lifecycle.draftWrite.mockResolvedValueOnce({success:true}).mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+    const view=open(original);removeSecond(view);await vi.advanceTimersByTimeAsync(500);await settle(view);
+    undoHandler(view)();view.flush();await vi.advanceTimersByTimeAsync(500);await settle(view);
+    expect(lifecycle.draftWrite).toHaveBeenCalledTimes(2);
+    removeSecond(view);await vi.advanceTimersByTimeAsync(500);await settle(view);
+    undoHandler(view)();view.flush();
+    finish({success:true});await settle(view);await settle(view);
+    // The queued second removal has now saved; the newer Undo debounce has not fired yet.
+    expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toHaveLength(5);
+    await vi.advanceTimersByTimeAsync(500);await settle(view);await settle(view);
+    expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+});
+
+it.each([6,16])("%i stages: cancellation creates no Undo; confirmed removal still restores exactly", async count => {
+    const original = removalStages(count); const view = open(original);
+    vi.mocked(window.confirm).mockReturnValueOnce(false);
+    removeSecond(view);
+    expect(view.names()).toEqual(original.map(p => p.name));
+    expect(view.nodes().some(n => n.props["aria-label"] === "Undo removal of Undo stage 2")).toBe(false);
+    await vi.advanceTimersByTimeAsync(500); await settle(view);
+    expect(lifecycle.draftWrite).not.toHaveBeenCalled();
+    removeSecond(view);
+    expect(window.confirm).toHaveBeenLastCalledWith(expect.stringContaining("Remove stage 2: Undo stage 2?"));
+    undoHandler(view)(); view.flush();
+    await vi.advanceTimersByTimeAsync(500); await settle(view);
+    expect(lifecycle.draftWrite.mock.calls.at(-1)?.[1]).toEqual(original);
+});
+
+it.each([6,16])("%i stages: Undo plus pending tracking retains restored planning and the guarded clear", async count => {
+    const original = removalStages(count); const store = trackingDraftStore(original); const view = open(original);
+    const tracked = original.map((phase, index) => index ? phase : { ...phase, pct_complete: 35 });
+    // All three editor changes happen before debounce: tracking, confirmed removal, then Undo.
+    changeTrackingSnapshot(view, tracked); removeSecond(view); undoHandler(view)(); view.flush();
+    await vi.advanceTimersByTimeAsync(500); await settle(view); await settle(view);
+    expect(lifecycle.trackingWrite).toHaveBeenCalledTimes(1);
+    expect(lifecycle.draftWrite).toHaveBeenCalledTimes(1);
+    expect(lifecycle.draftClear).toHaveBeenCalledTimes(1);
+    expect(store.stored()).toBeNull();
+    expect(store.published()).toEqual(tracked);
+    expect(view.saveStatus()?.["data-programme-save-state"]).toBe("saved");
+    view.unmount(); lifecycle.slots=[]; lifecycle.cursor=0; lifecycle.pending=[]; lifecycle.dirty=false;
+    const reopened = open(store.published(), null, true, "2026-10-19", undefined, { programme_planner_draft: store.stored() });
+    expect(reopened.names()).toEqual(original.map(phase => phase.name));
+    expect(reopened.startDateInput()).toBe("2026-10-19");
+});

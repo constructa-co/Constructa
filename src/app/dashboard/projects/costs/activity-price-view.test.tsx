@@ -163,3 +163,17 @@ it.each([12, 55])("passes real grouped context and distinct ordinals for %i unch
     expect(JSON.stringify(current.state)).toBe(before);
     expect(current.dispatch).not.toHaveBeenCalled(); expect(current.update).not.toHaveBeenCalled(); expect(current.other).not.toHaveBeenCalled();
 });
+
+it("uses the visible heading instead of repeating section metadata, preserving quantity/rate text", () => {
+    const renderedRow = () => {
+        const row = priceRows()[0];
+        return (row.type as (props: Record<string, unknown>) => unknown)(row.props);
+    };
+    const sectionSpans = () => nodes(renderedRow()).filter(n => n.type === "span" && n.props.children === "Decoration");
+    expect(sectionSpans()).toHaveLength(1);
+    toggleGroups();
+    expect(sectionSpans()).toHaveLength(0);
+    expect(text(renderedRow())).toContain("10 m2 × £20.00");
+    toggleGroups();
+    expect(sectionSpans()).toHaveLength(1);
+});

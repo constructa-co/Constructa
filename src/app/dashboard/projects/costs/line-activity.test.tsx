@@ -125,3 +125,9 @@ describe("grouped activity context without editor remount", () => {
         expect(replay.save).toHaveBeenCalledOnce();
     });
 });
+
+it("keeps the ungrouped accessible name identical to its visible activity text", () => {
+    const closed = view(false, { grouped: false, lineLabel: "Line 1: Repeated work" });
+    expect(closed.props["aria-label"]).toBeUndefined();
+    expect(renderToStaticMarkup(closed)).toContain("Activity: General · Change");
+});

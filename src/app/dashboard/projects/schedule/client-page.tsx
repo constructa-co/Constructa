@@ -730,10 +730,12 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         const days = input.validity.badInput ? NaN : input.value === "" ? null : input.valueAsNumber;
         if (days !== null && (!Number.isInteger(days) || days < 1)) {
             setDurationError({ phase: phases[idx], message: "Whole days ≥1" });
+            input.scrollIntoView?.({ behavior: "instant", block: "center", inline: "nearest" });
             return;
         }
         if (days !== null && days > MAX_WORKING_DAYS) {
             setDurationError({ phase: phases[idx], message: `Max ${MAX_WORKING_DAYS} days` });
+            input.scrollIntoView?.({ behavior: "instant", block: "center", inline: "nearest" });
             return;
         }
         setDurationError(null);
@@ -891,6 +893,10 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             }
         });
     };
+
+    const phonePhaseSummaries = displayPlan ? plannerPhonePhaseSummaries({
+        phases, displayPlan, reviewStages, finalWeekMarkerSet, toneOf,
+    }) : [];
 
     // ── Render ────────────────────────────────────────────────────────────
     if (!workingPattern) return <p role="alert">Check this job&apos;s saved working days before editing its programme.</p>;
@@ -1069,21 +1075,11 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 </div>
             )}
 
-            {phases.length > 0 && displayPlan && (
-                <PlannerPhonePhaseList
-                    phases={phases}
-                    displayPlan={displayPlan}
-                    reviewStages={reviewStages}
-                    finalWeekMarkerSet={finalWeekMarkerSet}
-                    toneOf={toneOf}
-                />
-            )}
-
             {/* ── Gantt ── */}
             {phases.length > 0 && (
                 // Desktop (lg+): a long programme scrolls inside the card under a fixed header, and the
                 // stage columns stay in view while the timeline scrolls sideways. Below lg, stages edit
-                // here without the chart; dates sit in the phone phase list from the same displayPlan.
+                // here without the chart; each editor contains its canonical phone summary.
                 <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl lg:overflow-x-auto lg:max-h-[75vh]">
                     <div data-planner-editing-table-scroll className={`overflow-x-auto lg:overflow-x-visible ${phoneEditor.editorScroll}`}>
                     {/* Column headers */}
@@ -1168,6 +1164,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                                 {reviewStages.includes(idx) && <span data-planner-review-flag className="text-amber-400 font-semibold">Check days</span>}
                                             </div>
                                         </div>
+
+                                        {phonePhaseSummaries[idx]}
 
                                         {/* Calc days (working): only a length worked out from the stage's own labour hours is a calculation */}
                                         <div data-planner-calculated={idx} className={`w-14 flex items-center justify-center border-r border-slate-700/30 text-xs text-slate-400 ${phoneEditor.calculatedField}`}
@@ -1398,8 +1396,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     );
 }
 
-// ─── Phone phase list (canonical dates from displayPlan; chart is lg+ only) ───
-function PlannerPhonePhaseList({
+// ─── Per-editor phone summaries (same canonical dates; chart is lg+ only) ───
+function plannerPhonePhaseSummaries({
     phases,
     displayPlan,
     reviewStages,
@@ -1420,49 +1418,41 @@ function PlannerPhonePhaseList({
     }));
     const spanStart = Math.min(...stageTimes.map(t => t.start));
     const spanMs = Math.max(...stageTimes.map(t => t.end)) - spanStart;
-    return (
-        <ol
-            data-planner-phone-phase-list
-            className="lg:hidden space-y-2 rounded-xl border border-slate-700/50 bg-slate-800/50 p-3"
-            aria-label="Programme stages by date"
-        >
-            {phases.map((phase, idx) => {
-                const stage = displayPlan.stages[idx];
-                if (!stage) return null;
-                const tone = toneOf(phase, idx);
-                const start = new Date(stage.start_date + "T00:00:00");
-                const end = new Date(stage.end_date + "T00:00:00");
-                const pattern = displayPlan.basis === "job_working_days" ? displayPlan.working_pattern : undefined;
-                const time = stageTimes[idx];
-                const left = spanMs > 0 ? ((time.start - spanStart) / spanMs) * 100 : 0;
-                const width = spanMs > 0 ? Math.min(Math.max(((time.end - time.start) / spanMs) * 100, 2), 100 - left) : 100;
-                return (
-                    <li key={idx} data-planner-phone-phase={idx} className="min-w-0 rounded-lg border border-slate-700/40 bg-slate-900/60 px-3 py-2.5">
-                        <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-2 min-w-0">
-                                <span className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${tone.dot}`} aria-hidden="true" />
-                                <span className="text-sm font-semibold text-slate-100 break-words">{phase.name}</span>
-                                {finalWeekMarkerSet.has(idx) && <span className="text-yellow-500 text-xs" aria-hidden="true">★</span>}
-                                {reviewStages.includes(idx) && (
-                                    <span data-planner-review-flag className="text-amber-400 text-xs font-semibold">Check days</span>
-                                )}
-                            </div>
-                            <span className="text-xs text-slate-300 shrink-0 text-right" data-planner-phone-phase-duration>
-                                {formatWorkingDuration(stage.working_days, pattern)}
-                            </span>
-                        </div>
-                        <p className="mt-1 text-xs text-slate-400 pl-4" data-planner-phone-phase-dates>
-                            {fmtDate(start)} – {fmtDate(end)}
-                            {phase.manhours > 0 && <span> · {Math.round(phase.manhours)}h</span>}
-                        </p>
-                        <div className="relative mt-2 ml-4 h-1.5 rounded-full bg-slate-700/50" aria-hidden="true" data-planner-phone-phase-span>
-                            <div className={`absolute inset-y-0 rounded-full ${tone.dot}`} style={{ left: `${left}%`, width: `${width}%` }} />
-                        </div>
-                    </li>
-                );
-            })}
-        </ol>
-    );
+    return phases.map((phase, idx) => {
+        const stage = displayPlan.stages[idx];
+        if (!stage) return null;
+        const tone = toneOf(phase, idx);
+        const start = new Date(stage.start_date + "T00:00:00");
+        const end = new Date(stage.end_date + "T00:00:00");
+        const pattern = displayPlan.basis === "job_working_days" ? displayPlan.working_pattern : undefined;
+        const time = stageTimes[idx];
+        const left = spanMs > 0 ? ((time.start - spanStart) / spanMs) * 100 : 0;
+        const width = spanMs > 0 ? Math.min(Math.max(((time.end - time.start) / spanMs) * 100, 2), 100 - left) : 100;
+        return (
+            <div key={idx} data-planner-phone-phase={idx} className="col-span-2 lg:hidden min-w-0 rounded-lg border border-slate-700/40 bg-slate-900/60 px-3 py-2.5">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2 min-w-0">
+                        <span className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${tone.dot}`} aria-hidden="true" />
+                        <span className="text-sm font-semibold text-slate-100 break-words">{phase.name}</span>
+                        {finalWeekMarkerSet.has(idx) && <span className="text-yellow-500 text-xs" aria-hidden="true">★</span>}
+                        {reviewStages.includes(idx) && (
+                            <span data-planner-review-flag className="text-amber-400 text-xs font-semibold">Check days</span>
+                        )}
+                    </div>
+                    <span className="text-xs text-slate-300 shrink-0 text-right" data-planner-phone-phase-duration>
+                        {formatWorkingDuration(stage.working_days, pattern)}
+                    </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-400 pl-4" data-planner-phone-phase-dates>
+                    {fmtDate(start)} – {fmtDate(end)}
+                    {phase.manhours > 0 && <span> · {Math.round(phase.manhours)}h</span>}
+                </p>
+                <div className="relative mt-2 ml-4 h-1.5 rounded-full bg-slate-700/50" aria-hidden="true" data-planner-phone-phase-span>
+                    <div className={`absolute inset-y-0 rounded-full ${tone.dot}`} style={{ left: `${left}%`, width: `${width}%` }} />
+                </div>
+            </div>
+        );
+    });
 }
 
 // ─── Live Tracking Panel ──────────────────────────────────────────────────────

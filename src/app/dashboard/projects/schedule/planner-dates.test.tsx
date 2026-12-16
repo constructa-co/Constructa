@@ -152,7 +152,7 @@ describe("five-day detailed planner date presentation", () => {
         const html = renderToStaticMarkup(<ClientSchedulePage project={{ id: "partial", name: "Example", start_date: "2026-10-16",
             programme_phases: [phase("Works", 0, 2), phase("Needs duration", 0, 0)],
             programme_working_pattern: { version: 1, weekdays: [1, 2, 3, 4, 5, 6] } }} projectId="partial" estimate={null} plannerDraftViewerScope="viewer-test" />);
-        expect(html).not.toContain("data-planner-phone-phase-list");
+        expect(html).not.toContain("data-planner-phone-phase=");
         expect(html).not.toContain("23 Oct –");
         expect(html).toContain('value="Needs duration"');
     });

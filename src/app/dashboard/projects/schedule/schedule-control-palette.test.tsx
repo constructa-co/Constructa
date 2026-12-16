@@ -147,7 +147,7 @@ describe("detailed planner ordinary controls use the programme sage/ink", () => 
         const panel = tree.find(n => n.type === "div" && classes(n).includes("lg:left-0") && classes(n).includes("lg:z-30"))!;
         expect(classes(panel)).toEqual(expect.arrayContaining(["shrink-0", "lg:sticky", "lg:bg-slate-900"]));
         const html = setup().html();
-        expect(html).toMatch(/data-planner-phone-phase-list[^>]*class="[^"]*lg:hidden/);
+        expect(html).toMatch(/data-planner-phone-phase="0"[^>]*class="[^"]*lg:hidden/);
         for (const cls of [...classes(card), ...classes(header), ...classes(panel)]) {
             if (/sticky|max-h|top-0|left-0|z-30|z-40/.test(cls)) expect(cls.startsWith("lg:"), cls).toBe(true);
         }

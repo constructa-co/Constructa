@@ -7,7 +7,7 @@ export function proposalRoundingMessage(issue: unknown): string | null {
 }
 export class ProposalRoundingError extends Error {
     constructor(readonly code: ProposalRoundingIssue) {
-        super(proposalRoundingMessage(code) ?? "The proposal could not be built.");
+        super(code === "gap" ? "Contract sum tie-out gap exceeds the rounding tolerance. Review the estimate before sending." : proposalRoundingMessage(code) ?? "The proposal could not be built.");
     }
 }
 export function proposalRoundingIssue(error: unknown): ProposalRoundingIssue | null {

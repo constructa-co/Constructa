@@ -211,6 +211,22 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     });
     const proposalPhasesRef = useRef<Phase[]>([]);
     const proposalStartRef = useRef<string>("");
+    // Knowledge belongs to this opened planner/queue, not to a global draft revision.
+    const knownPlannerDraft = useRef<{ context: string; record: { context: string; basisPhases: unknown[]; basisStart: string; phases: unknown[]; start: string } | null } | null>(null);
+    useEffect(() => {
+        const context = JSON.stringify([projectId, project.id, plannerDraftStorageScope]);
+        if (!knownPlannerDraft.current) {
+            const draft = parseProgrammePlannerDraft(project.programme_planner_draft)
+                ?? readLocalPlannerDraft(project.id, plannerDraftStorageScope);
+            knownPlannerDraft.current = { context, record: draft ? {
+                context,
+                basisPhases: savedPlannerPhases((project.programme_phases ?? project.timeline_phases) as unknown), basisStart: project.start_date ?? "",
+                phases: savedPlannerPhases(draft.phases), start: draft.start_date,
+            } : null };
+        } else {
+            knownPlannerDraft.current.context = context;
+        }
+    }, [projectId, project.id, plannerDraftStorageScope, project.programme_planner_draft, project.programme_phases, project.timeline_phases, project.start_date]);
     const [persistProgrammeWrite] = useState(() => createLatestWriteQueue(
         (input: ProgrammeWrite) => serializeProgrammeWrite(async (): Promise<{ input: ProgrammeWrite; result: ProgrammeWriteResult }> => {
             if (input.kind === "manual") {
@@ -229,11 +245,16 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 clearLocalPlannerDraft(project.id, plannerDraftStorageScope);
                 proposalPhasesRef.current = input.phases;
                 proposalStartRef.current = input.startDate;
+                if (knownPlannerDraft.current) knownPlannerDraft.current.record = null;
                 return { input, result: { success: true as const, ...(saved?.warning ? { warning: saved.warning } : {}) } };
             }
             const published = proposalPhasesRef.current;
             const publishedStart = proposalStartRef.current;
             const publishedStartForWrite = publishedStart || undefined;
+            const draftContext = JSON.stringify([projectId, project.id, plannerDraftStorageScope]);
+            if (knownPlannerDraft.current?.record && (knownPlannerDraft.current.context !== draftContext
+                || knownPlannerDraft.current.record.context !== draftContext
+                || programmePlanningChanged(knownPlannerDraft.current.record.basisPhases, published, knownPlannerDraft.current.record.basisStart, publishedStart))) knownPlannerDraft.current.record = null;
             const planningDelta = programmePlanningChanged(
                 published, input.phases, publishedStart, input.startDate,
             );
@@ -243,6 +264,10 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             const draftPlanning = phasesWithoutTrackingFields(input.phases);
 
             async function savePlannerDraft() {
+                const remember = () => { if (knownPlannerDraft.current) knownPlannerDraft.current.record = {
+                    context: draftContext, basisPhases: published, basisStart: publishedStart,
+                    phases: draftPlanning, start: input.startDate,
+                }; };
                 const draftResult = await autosaveProgrammePlannerDraftAction(
                     project.id, draftPlanning as Phase[], input.startDate,
                     ...(input.workingPattern === undefined ? [] : [input.workingPattern]),
@@ -251,10 +276,12 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     const stored = writeLocalPlannerDraft(
                         project.id, draftPlanning, input.startDate, plannerDraftStorageScope,
                     );
+                    if (stored) remember();
                     return stored
                         ? { success: true as const }
                         : { success: false as const, error: "Planner draft could not be stored in this browser session." };
                 }
+                if (draftResult.success) remember();
                 return draftResult;
             }
 
@@ -283,16 +310,23 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 if (planningDelta) {
                     return { input, result: await savePlannerDraft() };
                 }
+                // A known older plan must first become equal to the restored baseline;
+                // the existing guarded clear deliberately refuses a different draft.
+                if (knownPlannerDraft.current?.record && programmePlanningChanged(knownPlannerDraft.current.record.phases, published, knownPlannerDraft.current.record.start, publishedStart)) {
+                    const restored = await savePlannerDraft();
+                    if (!restored.success) return { input, result: restored };
+                }
                 clearLocalPlannerDraft(project.id, plannerDraftStorageScope);
                 const cleared = await clearProgrammePlannerDraftAction(
                     project.id, phasesForPublished, publishedStart,
                 );
+                if (cleared.success && knownPlannerDraft.current) knownPlannerDraft.current.record = null;
                 return { input, result: cleared.success ? trackResult : cleared };
             }
 
-            if (!planningDelta) {
-                return { input, result: { success: true as const } };
-            }
+            // This queue receives actual edits, never an unchanged opening. A manual
+            // reversion still has to overwrite an earlier autosaved planner draft,
+            // even when the current planning now equals the published programme.
             return { input, result: await savePlannerDraft() };
         }),
     ));
@@ -812,6 +846,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         attemptedSave = true;
                         // This existing action resolves only after its guarded write; refusals throw.
                         const outcome = await saveProgrammePhasesAction(projectId, resequenced, expectedWorkingPattern, toInputDate(programmeStart));
+                        if (knownPlannerDraft.current) knownPlannerDraft.current.record = null;
                         refreshWarning = outcome?.warning;
                         return true;
                     });

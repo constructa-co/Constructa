@@ -1191,7 +1191,7 @@ function PriceLineRow({
 
     return (
         <>
-        <tr data-price-line={line.id} tabIndex={-1} data-price-find-match={finderMatch || undefined} data-price-find-current={finderCurrent || undefined}>
+        <tr className={!op && editable && !showDetails ? ui.priceClosedRow : undefined} data-price-line={line.id} tabIndex={-1} data-price-find-match={finderMatch || undefined} data-price-find-current={finderCurrent || undefined}>
                 <td className={ui.priceLineDescription}>
                     <p className={`text-base font-semibold break-words ${line.description?.trim() ? s.body : s.muted}`}>{name}</p>
                     <p className={`text-sm ${s.muted} flex flex-wrap items-center gap-x-2 gap-y-1`}>

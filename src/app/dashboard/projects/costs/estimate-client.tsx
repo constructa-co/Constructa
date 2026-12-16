@@ -910,7 +910,7 @@ export default function EstimateClient({
                                     </tr>
                                 </thead>
                                 <tbody>
-                                {priceActivityRows(lines).flatMap(({ line, heading, subtotal }) => [
+                                {priceActivityRows(lines).flatMap(({ line, heading, subtotal }, lineIndex) => [
                                     ...(showActivityGroups && heading ? [<tr key={`activity-heading-${line.id}`} className={ui.priceActivityHeading} data-activity-heading={heading.section}>
                                         <td colSpan={showLineDetails ? 6 : 3}><strong>{heading.section}</strong>{heading.continued && <span> (continued)</span>}</td>
                                     </tr>] : []),
@@ -923,6 +923,7 @@ export default function EstimateClient({
                                         s={s}
                                         isDark={isDark}
                                         showDetails={showLineDetails}
+                                        activityGrouped={showActivityGroups}
                                         onEdit={() => openEdit(line)}
                                         onDelete={() => openDelete(line)}
                                         onChange={(patch) => store.dispatch({ type: "op/change", key: line.id, patch })}
@@ -941,6 +942,7 @@ export default function EstimateClient({
                                         finderMatch={foundSet.has(line.id)} finderCurrent={foundIndex >= 0 && priceFind.activeId === line.id}
                                         activityControl={estimate && isSimpleEditable(line, estimate) && line.trade_section !== "Preliminaries" && !state.ops[line.id] ? <LineActivity
                                             lineId={line.id} estimateId={estimate.id} section={line.trade_section ?? null}
+                                            grouped={showActivityGroups} lineLabel={`Line ${lineIndex + 1}: ${line.description}`}
                                             choices={[...new Set(lines.map(item => item.trade_section).filter(section => section && section !== "Preliminaries"))]}
                                             styles={s} blocked={hasOpenEstimateWork(state) || Object.keys(resourceSaveStates).length > 0 || paymentWork || scopeNotesWork || experienceWork || fullScopeWork || openingWork || Object.keys(activityWork).some(id => id !== line.id)}
                                             onBegin={() => beginActivity(line.id)} onWork={status => activityWorkChanged(line.id, status)} onSaved={activitySaved} /> : null}
@@ -1132,7 +1134,7 @@ function missingDetailCells() {
 }
 
 function PriceLineRow({
-    line, editable, isClientBoQ, op, s, isDark, showDetails, onEdit, onDelete, onChange, onUseArea, onCancel, onSave, onFullForm, onInlineForm, fullAmountForm = false, onConfirmDelete, nextLine, nextBlocked = false, onSaveNext, focusDescription = false, activityControl, priceBlocked = false, finderMatch = false, finderCurrent = false,
+    line, editable, isClientBoQ, op, s, isDark, showDetails, activityGrouped = false, onEdit, onDelete, onChange, onUseArea, onCancel, onSave, onFullForm, onInlineForm, fullAmountForm = false, onConfirmDelete, nextLine, nextBlocked = false, onSaveNext, focusDescription = false, activityControl, priceBlocked = false, finderMatch = false, finderCurrent = false,
 }: {
     line: EstimateLine;
     editable: boolean;
@@ -1141,6 +1143,7 @@ function PriceLineRow({
     s: WorkspaceStyles;
     isDark: boolean;
     showDetails: boolean;
+    activityGrouped?: boolean;
     onEdit: () => void;
     onDelete: () => void;
     onChange: (patch: Partial<PriceLineDraft>) => void;
@@ -1195,7 +1198,7 @@ function PriceLineRow({
                 <td className={ui.priceLineDescription}>
                     <p className={`text-base font-semibold break-words ${line.description?.trim() ? s.body : s.muted}`}>{name}</p>
                     <p className={`text-sm ${s.muted} flex flex-wrap items-center gap-x-2 gap-y-1`}>
-                        {section ? <span>{section}</span> : null}
+                        {section && !activityGrouped ? <span>{section}</span> : null}
                         {isAmount ? <OnePriceTypeBadge /> : null}
                         {!isAmount && !showDetails ? (
                             <span>{`${Number(line.quantity)} ${line.unit} × ${formatGBP(Number(line.unit_rate) || 0)}`}</span>

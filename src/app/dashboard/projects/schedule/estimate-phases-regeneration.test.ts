@@ -102,3 +102,12 @@ describe("getEstimatePhasesAction uses the same suggestions as the planner", () 
         expect(phases[0]).toMatchObject({ name: "Drawing items", calculatedDays: 5, manhours: 0, startOffset: 0 });
     });
 });
+
+// Actual authenticated-action boundary, backed only by the existing in-memory fake.
+it.each([12, 55])("%i-row regeneration preserves a review stage for negative labour instead of silently cancelling it", async count => {
+    const rows = Array.from({ length: count }, () => ({ trade_section: "Measured works", quantity: 1, estimate_line_components: [{ total_manhours: 4 }] }));
+    rows[0].estimate_line_components[0].total_manhours = -4;
+    setup(rows);
+    const [phase] = await getEstimatePhasesAction(PROJECT_ID);
+    expect(phase).toMatchObject({ calculatedDays: 0, manhours: 0, needsReview: true });
+});

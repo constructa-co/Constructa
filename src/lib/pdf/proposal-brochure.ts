@@ -300,9 +300,10 @@ export function renderProposalBrochure(document: ProposalDocument, images: Image
     // the line to their own bill; the row is measured with it.
     const priceRowText = (item: { description: string; reference?: string }) =>
         item.reference ? `${item.reference}  ${item.description}` : item.description;
-    const priceRowHeight = (item: { description: string; quantity: string; reference?: string }) =>
+    const priceRowHeight = (item: { description: string; quantity: string; reference?: string; rate?: string }) =>
         wrap(priceRowText(item), PAGE.contentWidth - 42, STYLES.body).length * STYLES.body.lineHeight
-        + (item.quantity ? STYLES.small.lineHeight : 0) + 5;
+        + (item.quantity ? STYLES.small.lineHeight : 0)
+        + (item.rate ? wrap(item.rate, PAGE.contentWidth - 42, STYLES.small).length * STYLES.small.lineHeight : 0) + 5;
 
     const paymentRowHeight = (row: { stage: string; when: string | null }) =>
         wrap(row.stage, PAGE.contentWidth - 62, STYLES.strong).length * STYLES.strong.lineHeight
@@ -543,7 +544,8 @@ export function renderProposalBrochure(document: ProposalDocument, images: Image
                 const descriptionLines = wrap(priceRowText(item), PAGE.contentWidth - 42, STYLES.body);
                 let cursor = top + 2.5;
                 cursor += drawBlockLines(descriptionLines, PAGE.left, cursor, { ...STYLES.body, color: INK });
-                if (item.quantity) drawBlockLines([pdfText(item.quantity)], PAGE.left, cursor, STYLES.small);
+                if (item.quantity) cursor += drawBlockLines([pdfText(item.quantity)], PAGE.left, cursor, STYLES.small);
+                if (item.rate) drawBlockLines(wrap(item.rate, PAGE.contentWidth - 42, STYLES.small), PAGE.left, cursor, STYLES.small);
                 drawBlockLines([item.amount], PAGE.right, top + 2.5, { ...STYLES.body, color: INK }, "right");
                 y += height;
                 ruleAt(y);

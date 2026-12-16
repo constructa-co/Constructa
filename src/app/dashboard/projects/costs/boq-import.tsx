@@ -3,6 +3,7 @@
 import { useRef, useState, useCallback, useMemo, useEffect, useId } from "react";
 import { Upload, FileSpreadsheet, FileText, Loader2, AlertTriangle, X, CheckCircle, ChevronDown, ChevronRight, ClipboardList } from "lucide-react";
 import { parseBoQFromPdfAction, createBoQEstimateAction, type ParsedClientBoQ } from "./boq-import-action";
+import { isBoQImportRateBasis } from "@/lib/boq-import-price-basis";
 import { parseEstimateBatchCsv } from "@/lib/estimate-batch-csv";
 import {
     BOQ_ROW_REASON_LABEL,
@@ -83,13 +84,15 @@ interface Props {
     projectId: string;
     onImported: (estimateId: string, filename: string) => void;
     onClose: () => void;
+    /** Optional in-memory adapter for the isolated fixture; production uses the existing server action. */
+    createEstimate?: typeof createBoQEstimateAction;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 type State = "idle" | "parsing" | "preview" | "importing" | "done" | "error";
 
-export default function BoQImport({ projectId, onImported, onClose }: Props) {
+export default function BoQImport({ projectId, onImported, onClose, createEstimate = createBoQEstimateAction }: Props) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [state, setState] = useState<State>("idle");
@@ -129,7 +132,7 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
             }
             if (e.key !== "Tab") return;
             const focusable = Array.from(
-                dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]):not([type="hidden"]), [href], [tabindex]:not([tabindex="-1"])'),
+                dialog.querySelectorAll<HTMLElement>('button:not([disabled]), select:not([disabled]), input:not([disabled]):not([type="hidden"]), [href], [tabindex]:not([tabindex="-1"])'),
             ).filter((el) => el.offsetParent !== null);
             if (focusable.length === 0) { e.preventDefault(); dialog.focus(); return; }
             const first = focusable[0];
@@ -229,11 +232,11 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
     }
 
     async function handleImport() {
-        if (!boq) return;
+        if (!boq || !isBoQImportRateBasis(boq.rate_basis)) return;
         if (extraction && (blockers.length || (needsAck && !acknowledged))) return;
         setState("importing");
         try {
-            const result = await createBoQEstimateAction(projectId, boq);
+            const result = await createEstimate(projectId, boq);
             if (!result || !result.success || !result.estimateId) {
                 setError(result?.error || "Failed to create estimate.");
                 setState("error");
@@ -271,7 +274,7 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
     const warnedLines = boq?.lines.filter((l) => l.parse_warnings?.length) ?? [];
     const mismatchedTotals = boq?.lines.filter((l) => l.total_mismatch).length ?? 0;
     const linesBlank = boq?.lines.filter((l) => l.quantity == null && l.description?.trim() && !l.parse_warnings?.length).length ?? 0;
-    const importDisabled = warnedLines.length > 0 || (extraction !== null && (blockers.length > 0 || (needsAck && !acknowledged)));
+    const importDisabled = !isBoQImportRateBasis(boq?.rate_basis) || warnedLines.length > 0 || (extraction !== null && (blockers.length > 0 || (needsAck && !acknowledged)));
     const listedRows = extraction && rowList ? extraction.rows.filter((r) => r.kind === rowList) : [];
 
     return (
@@ -360,6 +363,23 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
                     {/* Preview */}
                     {state === "preview" && boq && (
                         <>
+                            <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 space-y-2" data-boq-rate-basis>
+                                <label htmlFor={`${titleId}-rate-basis`} className="block text-sm font-medium text-slate-100">Imported rate basis</label>
+                                <select id={`${titleId}-rate-basis`} aria-label="Imported rate basis" aria-describedby={`${titleId}-rate-basis-help`}
+                                    value={boq.rate_basis ?? ""} onChange={e => { const value = e.target.value; if (value === "" || isBoQImportRateBasis(value)) setBoq(current => current ? { ...current, rate_basis: value || undefined } : null); }}
+                                    className="min-h-11 w-full min-w-0 rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-100">
+                                    <option value="">Choose a basis before importing</option>
+                                    <option value="cost">Cost rates — add overhead and profit</option>
+                                    <option value="sell">Sell rates — already include overhead and profit</option>
+                                </select>
+                                <p id={`${titleId}-rate-basis-help`} className="text-sm text-slate-300">
+                                    {boq.rate_basis === "sell" ? "Import adds 0% overhead and 0% profit; previewed line prices are not marked up again."
+                                        : boq.rate_basis === "cost" ? "Import keeps the existing 10% overhead then 15% profit settings for cost rates. PC and provisional sums remain at face value."
+                                            : "Rates may already include overhead and profit. Choose explicitly to avoid adding them twice; no basis is assumed."}
+                                </p>
+                                <p className="text-sm text-slate-300">One basis applies to this import. Prepare a copy with one consistent basis; mixed cost/sell rows are not supported together. This choice sets the estimate percentages; it does not identify resource costs or lock future edits. These percentages also apply to later lines; review them before adding cost-priced work. File or tab changes clear this choice.</p>
+                            </div>
+
                             {pdfNotice && (
                                 <p className="text-amber-300 text-xs flex items-start gap-1.5" data-boq-pdf-page-limit>
                                     <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
@@ -637,6 +657,7 @@ export default function BoQImport({ projectId, onImported, onClose }: Props) {
                     <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-t border-slate-700 flex-shrink-0">
                         {state === "preview" ? (
                             <>
+                                {!isBoQImportRateBasis(boq?.rate_basis) && <p className="w-full text-sm text-amber-300" role="status">Choose an imported rate basis above before importing. A new file or tab selection clears the choice.</p>}
                                 <button
                                     type="button"
                                     onClick={() => { setState("idle"); setBoq(null); setError(null); setWorkbook(null); setIncludeSheets(null); setAcknowledged(false); setRowList(null); setPdfNotice(null); }}

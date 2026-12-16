@@ -143,3 +143,15 @@ describe("activity add acknowledgement gates", () => {
         submit(elements)({ preventDefault: vi.fn() }); expect(replay.add).not.toHaveBeenCalled();
     });
 });
+
+
+it.each([12, 55])("gives the already-grouped Advanced activity controls distinct line context for %i rows", count => {
+    const original = replay.estimates[0].estimate_lines[0];
+    replay.estimates[0].estimate_lines = Array.from({ length: count }, (_, index) => ({ ...original, id: `line-${index + 1}`, description: index < 2 ? "Repeated work" : `Work ${index + 1}` }));
+    const before = JSON.stringify(replay.estimates);
+    const controls = nodes(view()).filter(element => element.props.activity);
+    expect(controls).toHaveLength(count);
+    expect(controls.map(element => (element.props.activity as { lineLabel?: string }).lineLabel)).toEqual(replay.estimates[0].estimate_lines.map((row, index) => `Line ${index + 1}: ${row.description}`));
+    expect(JSON.stringify(replay.estimates)).toBe(before);
+    expect(replay.add).not.toHaveBeenCalled(); expect(replay.other).not.toHaveBeenCalled();
+});

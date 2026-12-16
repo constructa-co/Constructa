@@ -24,7 +24,7 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         await total.screenshot({ path: info.outputPath(`styled-estimate-${scenario}-${width}.png`) });
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         await page.goto(`/admin-e2e-import-fixture/styled-captures?scenario=${scenario}&screen=programme`);
-        const programme = page.locator(width === 375 ? "[data-planner-phone-phase-list]" : "[data-planner-editing-table-scroll]");
+        const programme = page.locator("[data-planner-editing-table-scroll]");
         await expect(programme).toBeVisible();
         const count = scenario === "domestic" ? 6 : 16;
         await expect(programme.locator(width === 375 ? "[data-planner-phone-phase]" : "[data-planner-duration]")).toHaveCount(count);

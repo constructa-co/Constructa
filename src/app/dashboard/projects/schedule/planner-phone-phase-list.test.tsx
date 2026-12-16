@@ -93,3 +93,21 @@ describe("programme editor control names", () => {
         }
     });
 });
+
+for(const count of [6,16])it(`${count} stages: each editable row owns its corresponding phone summary`,()=>{
+    const stages=Array.from({length:count},(_,i)=>({...phase(`Card stage ${i+1}`,i*7),manhours:40,...(i?{dependsOn:[i-1]}:{})}));
+    const html=render(stages,"2027-01-04");
+    const rows=[...html.matchAll(/<div class="flex border-b[^\"]*" style="height:88px">/g)];
+    expect(rows).toHaveLength(count);
+    for(let i=0;i<count;i++){
+        const row=html.slice(rows[i].index,rows[i+1]?.index??html.length);
+        expect(row).toContain(`data-planner-phone-phase="${i}"`);
+        expect(row).toContain("data-planner-phone-phase-dates");
+        expect(row).toContain("data-planner-phone-phase-duration");
+        expect(row).toContain("data-planner-phone-phase-span");
+        expect(row).toContain(`value="Card stage ${i+1}"`);
+        expect(row).toContain(`aria-label="Working days for stage ${i+1}: Card stage ${i+1}"`);
+        expect(row).toContain(`aria-label="Starts after for stage ${i+1}: Card stage ${i+1}"`);
+        expect(row).toContain("40h");
+    }
+});

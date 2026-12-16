@@ -45,7 +45,7 @@ for (const width of [375,1440]) for (const scenario of ["domestic","commercial"]
    for(const m of metrics){expect(m.text.x).toBeGreaterThanOrEqual(m.box.x-1);expect(m.text.right).toBeLessThanOrEqual(m.box.right+1);expect(m.text.y).toBeGreaterThanOrEqual(m.box.y-1);expect(m.text.bottom).toBeLessThanOrEqual(m.box.bottom+1);expect(m.rowHeight).toBe(88);}
    await inputs.first().focus();await expect(previews.first()).not.toBeVisible();await expect(inputs.first()).toHaveValue(names[0]);await inputs.first().press('Tab');await expect(previews.first()).toBeVisible();
    writeFileSync(info.outputPath(`closed-stage-${scenario}-${width}-metrics.json`),JSON.stringify(metrics));
-  }else{await expect(page.locator('[data-planner-phone-phase-list]')).toBeVisible();for(const preview of await previews.all())await expect(preview).not.toBeVisible();}
+  }else{const cards=page.locator('[data-planner-phone-phase]');await expect(cards).toHaveCount(count);for(let i=0;i<count;i++){await expect(cards.nth(i)).toBeVisible();await expect(cards.nth(i)).toContainText(names[i]);await expect(cards.nth(i).locator('[data-planner-phone-phase-dates]')).toBeVisible();}for(const preview of await previews.all())await expect(preview).not.toBeVisible();}
   expect(await snapshot()).toEqual(before);expect(unexpected).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  });
 }

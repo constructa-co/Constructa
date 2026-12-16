@@ -27,7 +27,7 @@ export default function LineActivity({ lineId, estimateId, section, choices, sty
     const name = draft?.trim() ?? "";
     const prefix = `line-activity-${lineId}`;
     if (draft === null) return <button type="button" data-line-activity={lineId} disabled={blocked}
-        aria-label={lineLabel ? `Change activity for ${lineLabel}. Current activity: ${section || "General"}` : undefined}
+        aria-label={grouped && lineLabel ? `Change activity for ${lineLabel}. Current activity: ${section || "General"}` : undefined}
         className={`${styles.quietButton} mt-1 text-sm`} onClick={() => {
             if (blocked || !onBegin()) return;
             sessionRef.current++; setSession(sessionRef.current);

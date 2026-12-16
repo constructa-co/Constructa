@@ -923,6 +923,7 @@ export default function EstimateClient({
                                         s={s}
                                         isDark={isDark}
                                         showDetails={showLineDetails}
+                                        activityGrouped={showActivityGroups}
                                         onEdit={() => openEdit(line)}
                                         onDelete={() => openDelete(line)}
                                         onChange={(patch) => store.dispatch({ type: "op/change", key: line.id, patch })}
@@ -1133,7 +1134,7 @@ function missingDetailCells() {
 }
 
 function PriceLineRow({
-    line, editable, isClientBoQ, op, s, isDark, showDetails, onEdit, onDelete, onChange, onUseArea, onCancel, onSave, onFullForm, onInlineForm, fullAmountForm = false, onConfirmDelete, nextLine, nextBlocked = false, onSaveNext, focusDescription = false, activityControl, priceBlocked = false, finderMatch = false, finderCurrent = false,
+    line, editable, isClientBoQ, op, s, isDark, showDetails, activityGrouped = false, onEdit, onDelete, onChange, onUseArea, onCancel, onSave, onFullForm, onInlineForm, fullAmountForm = false, onConfirmDelete, nextLine, nextBlocked = false, onSaveNext, focusDescription = false, activityControl, priceBlocked = false, finderMatch = false, finderCurrent = false,
 }: {
     line: EstimateLine;
     editable: boolean;
@@ -1142,6 +1143,7 @@ function PriceLineRow({
     s: WorkspaceStyles;
     isDark: boolean;
     showDetails: boolean;
+    activityGrouped?: boolean;
     onEdit: () => void;
     onDelete: () => void;
     onChange: (patch: Partial<PriceLineDraft>) => void;
@@ -1196,7 +1198,7 @@ function PriceLineRow({
                 <td className={ui.priceLineDescription}>
                     <p className={`text-base font-semibold break-words ${line.description?.trim() ? s.body : s.muted}`}>{name}</p>
                     <p className={`text-sm ${s.muted} flex flex-wrap items-center gap-x-2 gap-y-1`}>
-                        {section ? <span>{section}</span> : null}
+                        {section && !activityGrouped ? <span>{section}</span> : null}
                         {isAmount ? <OnePriceTypeBadge /> : null}
                         {!isAmount && !showDetails ? (
                             <span>{`${Number(line.quantity)} ${line.unit} × ${formatGBP(Number(line.unit_rate) || 0)}`}</span>

@@ -1,3 +1,4 @@
+import { clientDisplayRate } from "./client-display-rate";
 /**
  * The proposal document.
  *
@@ -38,7 +39,7 @@ export interface DocPriceGroup {
     /** Null when the price is one unnamed group. */
     title: string | null;
     /** `reference` is the client's own item reference, present only on a priced client bill. */
-    items: Array<{ description: string; quantity: string; amount: string; reference?: string }>;
+    items: Array<{ description: string; quantity: string; amount: string; reference?: string; rate?: string }>;
 }
 
 export type DocBlock =
@@ -388,7 +389,9 @@ const COUNTED_UNITS: Record<string, string> = { item: "items", day: "days", week
 function quantityLabel(quantity: number, unit: string, presentation: number): string {
     const single = quantity === 1 && ["item", "sum", ""].includes(unit.trim().toLowerCase());
     if (single || !(quantity > 0)) return "";
-    const count = Number(quantity.toFixed(3));
+    // New publications preserve the saved numeric quantity; issued layouts stay frozen.
+    if (presentation >= 8 && !Number.isFinite(quantity)) return "";
+    const count = presentation >= 8 ? quantity : Number(quantity.toFixed(3));
     const plural = presentation >= 5 && count !== 1 ? COUNTED_UNITS[unit.trim().toLowerCase()] : undefined;
     return `${count} ${plural ?? unit}`.trim();
 }
@@ -504,6 +507,16 @@ const FACE_VALUE_GROUP_TITLES: Record<FaceValueLineType, string> = {
     provisional_sum: "Provisional sums",
 };
 
+const CLIENT_RATE_FORMAT = new Intl.NumberFormat("en-GB", {
+    style: "currency", currency: "GBP", minimumFractionDigits: 2, maximumFractionDigits: 8,
+});
+
+function publicRateLabel(quantity: number, amount: number, unit: string): string {
+    const { unit_rate } = clientDisplayRate(quantity, amount);
+    return unit_rate === null ? "Line total applies"
+        : `All-in rate ${CLIENT_RATE_FORMAT.format(unit_rate)} per ${unit.trim() || "item"}`;
+}
+
 function priceGroups(snapshot: ProposalPublicationSnapshot): DocPriceGroup[] {
     const commercial = snapshot.commercial;
     const presentation = documentPresentationVersion(snapshot);
@@ -513,6 +526,8 @@ function priceGroups(snapshot: ProposalPublicationSnapshot): DocPriceGroup[] {
         presentation >= CLIENT_REFERENCE_PRESENTATION_VERSION && typeof item.client_ref === "string" && item.client_ref.trim()
             ? { reference: item.client_ref.trim() }
             : {};
+    const rate = (item: ProposalPublicationSnapshot["commercial"]["fee_items"][number]) =>
+        presentation >= 9 ? { rate: publicRateLabel(item.quantity, item.amount_ex_vat, item.unit) } : {};
     const sameSection = (title: string | null, section: string) =>
         regroup ? title?.trim().toLowerCase() === section.trim().toLowerCase() : title === section;
 
@@ -531,6 +546,7 @@ function priceGroups(snapshot: ProposalPublicationSnapshot): DocPriceGroup[] {
                 quantity: quantityLabel(item.quantity, item.unit, presentation),
                 amount: formatGbp(item.amount_ex_vat),
                 ...reference(item),
+                ...rate(item),
             });
             continue;
         }
@@ -544,6 +560,7 @@ function priceGroups(snapshot: ProposalPublicationSnapshot): DocPriceGroup[] {
             quantity: quantityLabel(item.quantity, item.unit, presentation),
             amount: formatGbp(item.amount_ex_vat),
             ...reference(item),
+            ...rate(item),
         });
     }
     // The lone named group is titled the same whether or not allowances are
@@ -576,6 +593,10 @@ function priceSection(snapshot: ProposalPublicationSnapshot): DocSection | null 
         note: vatNote(commercial),
     }];
 
+    if (presentation >= 9) blocks.push({
+        type: "paragraphs",
+        paragraphs: ["Rates are before VAT and calculated from each line total. Rates use up to eight decimal places; where a rate cannot reproduce the line total, the line total applies."],
+    });
     // From presentation 6, typed prime-cost / provisional sums are drawn in
     // their own blocks; the statement tells the client they are allowances
     // carried at face value, not marked-up prices.

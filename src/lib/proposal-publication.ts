@@ -156,12 +156,14 @@ export interface ProposalPhoto {
  * PDF layout generation. Omitted on snapshots issued before headline price deduplication.
  * Version 6 separates prime-cost / provisional sum lines into their own face-value blocks;
  * version 7 shows the client's own item reference on each line of a priced client bill;
+ * version 8 preserves saved numeric quantity precision instead of rounding to three decimals;
+ * version 9 adds client rates derived only from public quantity and line amount;
  * earlier versions keep the layout they were issued with.
  */
-export type ProposalDocumentPresentationVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type ProposalDocumentPresentationVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 /** Written on every new snapshot. Issued snapshots keep the version they were sent with. */
-export const CURRENT_DOCUMENT_PRESENTATION_VERSION: ProposalDocumentPresentationVersion = 7;
+export const CURRENT_DOCUMENT_PRESENTATION_VERSION: ProposalDocumentPresentationVersion = 9;
 
 export interface ProposalPublicationSnapshot {
     schema_version: 1;

@@ -10,6 +10,8 @@ import { computeContractSum, isPricedPreliminariesLine, roundMoney, toNumber } f
 import { isFaceValueLineType } from "@/lib/estimate-line-type";
 import { vatFor } from "@/lib/proposal-review";
 import { orderedEstimateSections } from "@/lib/estimate-batch-sections";
+import { clientDisplayRate as clientBoQDisplayRate } from "./client-display-rate";
+export { clientBoQDisplayRate };
 import type { Estimate, EstimateLine } from "@/app/dashboard/projects/costs/types";
 
 /** The one job setting the export needs: how VAT is charged on this job. */
@@ -67,26 +69,6 @@ const REVERSE_CHARGE_NOTE =
 
 function formatGBP(n: number): string {
     return n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-/**
- * All-in rate for the client sheet: up to 8dp when roundMoney(Qty × Rate) equals line Total;
- * otherwise Rate is blank and Total is authoritative (lump sum / no representable rate).
- */
-export function clientBoQDisplayRate(
-    quantity: number,
-    lineTotal: number,
-): { unit_rate: number | null; total_authoritative: boolean } {
-    if (quantity <= 0) {
-        return { unit_rate: null, total_authoritative: true };
-    }
-    for (let dp = 8; dp >= 2; dp--) {
-        const candidate = Number((lineTotal / quantity).toFixed(dp));
-        if (roundMoney(quantity * candidate) === lineTotal) {
-            return { unit_rate: candidate, total_authoritative: false };
-        }
-    }
-    return { unit_rate: null, total_authoritative: true };
 }
 
 /**

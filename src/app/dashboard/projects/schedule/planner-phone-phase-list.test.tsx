@@ -97,7 +97,7 @@ describe("programme editor control names", () => {
 for(const count of [6,16])it(`${count} stages: each editable row owns its corresponding phone summary`,()=>{
     const stages=Array.from({length:count},(_,i)=>({...phase(`Card stage ${i+1}`,i*7),manhours:40,...(i?{dependsOn:[i-1]}:{})}));
     const html=render(stages,"2027-01-04");
-    const rows=[...html.matchAll(/<div class="flex border-b[^\"]*" style="height:88px">/g)];
+    const rows=[...html.matchAll(/<div class="flex border-b[^"]*" style="height:88px">/g)];
     expect(rows).toHaveLength(count);
     for(let i=0;i<count;i++){
         const row=html.slice(rows[i].index,rows[i+1]?.index??html.length);

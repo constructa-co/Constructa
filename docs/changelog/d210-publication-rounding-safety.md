@@ -1,0 +1,2 @@
+## D210 — publication/standard Excel rounding safety (test-first)
+Synthetic12/55-row baseline checks new publication refuses sign-reversing and excessive residuals already refused by standard client Excel. Valid real serialized workbook/publication penny, quantity, PC-face and privacy/issued-snapshot immutability controls retained. Application unchanged; actual cloud RED pending. No schema, issued-document mutation or original benchmark upload.

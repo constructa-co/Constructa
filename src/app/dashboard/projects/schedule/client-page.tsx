@@ -1143,12 +1143,15 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                             <span className="lg:hidden mb-1 text-xs text-slate-300" aria-hidden="true">Phase / trade</span>
                                             <div className="flex items-center gap-1.5">
                                                 <div className={`w-2 h-2 rounded-full shrink-0 ${tone.dot}${isFinalWeek ? " ring-1 ring-offset-1 ring-offset-slate-900 ring-yellow-400" : ""}`} />
-                                                <input
-                                                    aria-label={`Stage ${idx + 1} name`}
-                                                    className="flex-1 min-w-0 h-11 font-medium text-base text-slate-100 bg-transparent border-b border-transparent hover:border-slate-600 focus:border-slate-500 outline-none truncate"
-                                                    value={phase.name}
-                                                    onChange={(e) => updatePhaseName(idx, e.target.value)}
-                                                />
+                                                <div className={`flex-1 min-w-0 ${phoneEditor.nameSlot}`} data-planner-name-slot>
+                                                    <input
+                                                        aria-label={`Stage ${idx + 1} name`}
+                                                        className={`w-full min-w-0 h-11 font-medium text-base text-slate-100 bg-transparent border-b border-transparent hover:border-slate-600 focus:border-slate-500 outline-none truncate ${phoneEditor.nameInput}`}
+                                                        value={phase.name}
+                                                        onChange={(e) => updatePhaseName(idx, e.target.value)}
+                                                    />
+                                                    <span className={phoneEditor.namePreview} data-planner-closed-name aria-hidden="true">{phase.name}</span>
+                                                </div>
                                                 <button type="button" onClick={() => deletePhase(idx)}
                                                     aria-label={`Remove stage ${idx + 1}: ${phase.name || "Unnamed stage"}`}
                                                     className="shrink-0 w-11 h-11 inline-flex items-center justify-center rounded text-slate-400 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 transition-colors text-lg leading-none" title="Remove phase">

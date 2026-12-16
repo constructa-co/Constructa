@@ -413,11 +413,25 @@ function buildFeeItems(
     if (sourceItems.length > 0) {
         const itemTotal = roundMoney(sourceItems.reduce((sum, line) => sum + line.amount_ex_vat, 0));
         const residual = roundMoney(contractSum - itemTotal);
+        // Match standard client Excel's safety boundary before allocating a
+        // penny: unexplained gaps and sign reversals must not be published.
+        if (residual !== 0) {
+            const markedUpCount = sourceItems.filter((line) => !line.line_type).length || 1;
+            const maxRounding = roundMoney(Math.min(1, markedUpCount * 0.02));
+            if (Math.abs(residual) > maxRounding) {
+                throw new Error(`Contract sum tie-out gap of £${residual.toFixed(2)} exceeds the rounding tolerance (£${maxRounding.toFixed(2)}). Review the estimate before sending.`);
+            }
+        }
         // Use the same stable saved-line target as client Excel, regardless of
         // database/browser load order. Face-value allowances are never changed.
         const residualIndex = clientRoundingTargetIndex(sourceItems);
         if (residualIndex >= 0) {
-            sourceItems[residualIndex].amount_ex_vat = roundMoney(sourceItems[residualIndex].amount_ex_vat + residual);
+            const target = sourceItems[residualIndex];
+            const adjusted = roundMoney(target.amount_ex_vat + residual);
+            if ((target.amount_ex_vat > 0 && adjusted < 0) || (target.amount_ex_vat < 0 && adjusted > 0)) {
+                throw new Error("Rounding would reverse a priced item's sign. Review the estimate before sending.");
+            }
+            target.amount_ex_vat = adjusted;
         } else if (residual !== 0) {
             sourceItems.push({
                 id: `price-adjustment-${estimate.id}`,

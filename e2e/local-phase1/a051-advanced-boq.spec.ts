@@ -97,7 +97,7 @@ test("actual Advanced client-BoQ workspace preserves exact references, descripti
     // own gates — nothing is hidden by fixture markup, nothing to bypass. The
     // ordinary-estimate resources toggle and line-type control are equally absent.
     await expect(page.locator("[data-line-activity], [data-line-activity-editor]")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Activity:/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Change activity for Line \d+:/ })).toHaveCount(0);
     await expect(page.locator("[data-resource-disclosure]")).toHaveCount(0);
 
     // Boundary held: no action write, no price write, the persisted BoQ store is

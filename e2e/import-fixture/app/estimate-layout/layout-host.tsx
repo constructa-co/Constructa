@@ -24,14 +24,14 @@ declare global {
 const REFUSE_ERROR = "Import fixture: price saves are outside this offline capture.";
 const ADVANCED_REFUSE = "Import fixture: advanced estimating data is outside this offline capture.";
 
-export default function EstimateLayoutHost({ scenario, activityContext = false }: { scenario: EstimateLayoutScenario; activityContext?: boolean }) {
+export default function EstimateLayoutHost({ scenario, largeMoney = false, activityContext = false }: { scenario: EstimateLayoutScenario; largeMoney?: boolean; activityContext?: boolean }) {
     const built = useMemo(() => {
-        const fixture = buildEstimateLayoutFixture(scenario);
+        const fixture = buildEstimateLayoutFixture(scenario, { largeMoney });
         if (activityContext) for (const estimate of fixture.estimates) {
             estimate.estimate_lines.slice(0, 2).forEach(line => { line.description = "Repeated synthetic work"; });
         }
         return fixture;
-    }, [scenario, activityContext]);
+    }, [scenario, largeMoney, activityContext]);
     const callsRef = useRef<string[]>([]);
 
     const server = useMemo((): EstimatingServer => ({

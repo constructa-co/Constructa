@@ -4,10 +4,10 @@ import type { EstimateLayoutScenario } from "./fixture-data";
 
 export const dynamic = "force-dynamic";
 
-export default async function EstimateLayoutFixturePage(props: { searchParams: Promise<{ scenario?: string; activity?: string }> }) {
+export default async function EstimateLayoutFixturePage(props: { searchParams: Promise<{ scenario?: string; money?: string; activity?: string }> }) {
     if (process.env.CONSTRUCTA_IMPORT_FIXTURE !== "1") notFound();
     const params = await props.searchParams;
     const scenario = params.scenario;
     if (scenario !== "domestic" && scenario !== "commercial") notFound();
-    return <EstimateLayoutHost scenario={scenario as EstimateLayoutScenario} activityContext={params.activity === "1"} />;
+    return <EstimateLayoutHost scenario={scenario as EstimateLayoutScenario} largeMoney={params.money === "large"} activityContext={params.activity === "1"} />;
 }

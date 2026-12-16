@@ -1,3 +1,4 @@
+import { proposalRoundingIssue, proposalRoundingMessage, type ProposalRoundingIssue } from "./proposal-rounding-error";
 /**
  * Review and Send.
  *
@@ -500,16 +501,16 @@ export const PREVIEW_PUBLICATION_ID = PREVIEW_PROPOSAL_PUBLICATION_ID;
  * same function that builds a real publication. Null only when the project
  * has no name or no estimate to price from.
  */
-export function buildPreviewSnapshot(
+export function buildPreviewResult(
     context: ReviewContext,
     draft: ProposalDraft,
     responseKind: ProposalResponseKind,
     now: string,
-): ProposalPublicationSnapshot | null {
-    if (!context.estimate) return null;
+): { snapshot: ProposalPublicationSnapshot | null; roundingIssue: ProposalRoundingIssue | null } {
+    if (!context.estimate) return { snapshot: null, roundingIssue: null };
     const validity = Number(draft.validityDays);
     try {
-        return buildProposalPublicationSnapshot({
+        return { snapshot: buildProposalPublicationSnapshot({
             publicationId: PREVIEW_PUBLICATION_ID,
             versionNumber: context.nextVersion,
             sentAt: now,
@@ -522,10 +523,17 @@ export function buildPreviewSnapshot(
             responseKind,
             ...vatFor(context.project),
             ...(context.caseStudyLibrary ? { caseStudyLibrary: { userId: context.caseStudyLibrary.userId, rows: context.caseStudyLibrary.rows } } : {}),
-        }, { allowIncomplete: true });
-    } catch {
-        return null;
+        }, { allowIncomplete: true }), roundingIssue: null };
+    } catch (error) {
+        return { snapshot: null, roundingIssue: proposalRoundingIssue(error) };
     }
+}
+
+/** Backward-compatible snapshot-only API for existing consumers. */
+export function buildPreviewSnapshot(
+    context: ReviewContext, draft: ProposalDraft, responseKind: ProposalResponseKind, now: string,
+): ProposalPublicationSnapshot | null {
+    return buildPreviewResult(context, draft, responseKind, now).snapshot;
 }
 
 /** VAT as the publication states it. Used by the preview and by the real publish. */
@@ -947,13 +955,15 @@ export async function sendProposal(
     // Worked out before anything is asked of the server, so failing here is
     // plainly "not sent" and never "we could not tell".
     let reviewedContent: string | null = null;
+    let roundingFailure: string | null = null;
     try {
         reviewedContent = await deps.reviewedContent();
-    } catch {
+    } catch (error) {
         reviewedContent = null;
+        roundingFailure = proposalRoundingMessage(proposalRoundingIssue(error));
     }
     if (!reviewedContent) {
-        store.dispatch({ type: "send/failed", error: PUBLISH_ERROR });
+        store.dispatch({ type: "send/failed", error: roundingFailure ?? PUBLISH_ERROR });
         return "failed";
     }
 

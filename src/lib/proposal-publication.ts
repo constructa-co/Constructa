@@ -1,3 +1,4 @@
+import { ProposalRoundingError } from "./proposal-rounding-error";
 import { clientRoundingTargetIndex } from "./client-rounding-target";
 import { computeContractSum, isPricedPreliminariesLine, roundMoney, toNumber } from "@/lib/financial";
 import { isFaceValueLineType, type FaceValueLineType } from "@/lib/estimate-line-type";
@@ -419,7 +420,7 @@ function buildFeeItems(
             const markedUpCount = sourceItems.filter((line) => !line.line_type).length || 1;
             const maxRounding = roundMoney(Math.min(1, markedUpCount * 0.02));
             if (Math.abs(residual) > maxRounding) {
-                throw new Error(`Contract sum tie-out gap of £${residual.toFixed(2)} exceeds the rounding tolerance (£${maxRounding.toFixed(2)}). Review the estimate before sending.`);
+                throw new ProposalRoundingError("gap");
             }
         }
         // Use the same stable saved-line target as client Excel, regardless of
@@ -429,7 +430,7 @@ function buildFeeItems(
             const target = sourceItems[residualIndex];
             const adjusted = roundMoney(target.amount_ex_vat + residual);
             if ((target.amount_ex_vat > 0 && adjusted < 0) || (target.amount_ex_vat < 0 && adjusted > 0)) {
-                throw new Error("Rounding would reverse a priced item's sign. Review the estimate before sending.");
+                throw new ProposalRoundingError("sign");
             }
             target.amount_ex_vat = adjusted;
         } else if (residual !== 0) {

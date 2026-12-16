@@ -146,3 +146,20 @@ describe("optional activity breakdown in the actual price table", () => {
     });
 });
 
+
+
+it.each([12, 55])("passes real grouped context and distinct ordinals for %i unchanged saved lines", count => {
+    const lines = Array.from({ length: count }, (_, index) => ({ ...line(`line-${index + 1}`), description: index < 2 ? "Repeated work" : `Work ${index + 1}`, trade_section: index < 2 || index === 3 ? "General" : "Kitchen" }));
+    current.state!.estimates[0].estimate_lines = lines;
+    const before = JSON.stringify(current.state), keys = priceRows().map(row => row.key);
+    toggleGroups();
+    expect(nodes(view()).filter(n => n.props["data-activity-heading"]).map(n => n.props["data-activity-heading"])).toEqual(["General", "Kitchen", "General", "Kitchen"]);
+    const activities = priceRows().map(row => row.props.activityControl as Element);
+    expect(activities.map(item => item.props.grouped)).toEqual(Array(count).fill(true));
+    expect(activities.map(item => item.props.lineLabel)).toEqual(lines.map((row, index) => `Line ${index + 1}: ${row.description}`));
+    toggleGroups();
+    expect(priceRows().map(row => row.key)).toEqual(keys);
+    expect(priceRows().map(row => (row.props.activityControl as Element).props.grouped)).toEqual(Array(count).fill(false));
+    expect(JSON.stringify(current.state)).toBe(before);
+    expect(current.dispatch).not.toHaveBeenCalled(); expect(current.update).not.toHaveBeenCalled(); expect(current.other).not.toHaveBeenCalled();
+});

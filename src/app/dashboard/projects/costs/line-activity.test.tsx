@@ -24,10 +24,10 @@ function nodes(value: unknown): Element[] {
     const element = value as Element;
     return [element, ...nodes(element.props.children)];
 }
-function view(blocked = false) {
+function view(blocked = false, context: { grouped?: boolean; lineLabel?: string } = {}) {
     replay.cursor = 0;
     return LineActivity({ lineId: "line", estimateId: "estimate", section: "General", choices: ["General", "Kitchen", "__proto__"], styles: workspaceStyles(false),
-        blocked, onBegin: replay.begin, onWork: replay.work, onSaved: replay.saved, save: replay.save });
+        blocked, onBegin: replay.begin, onWork: replay.work, onSaved: replay.saved, save: replay.save, ...context });
 }
 function button(text: string, blocked = false) { return nodes(view(blocked)).find(n => n.type === "button" && n.props.children === text)!; }
 function click(text: string) { return (button(text).props.onClick as () => Promise<void> | void)(); }
@@ -102,5 +102,26 @@ describe("explicit saved-line activity editor", () => {
         expect(renderToStaticMarkup(view())).toContain("Nothing is truncated");
         type("<script>not code</script>"); expect(renderToStaticMarkup(view())).not.toContain("<script>");
         expect(replay.save).not.toHaveBeenCalled();
+    });
+});
+
+
+describe("grouped activity context without editor remount", () => {
+    it("compacts only the grouped closed control", () => {
+        expect(renderToStaticMarkup(view(false, { grouped: true, lineLabel: "Line 1: Repeated work" }))).toContain(">Change activity</button>");
+    });
+    it("names the actual line and current activity independently of duplicate descriptions", () => {
+        expect(view(false, { grouped: true, lineLabel: "Line 2: Repeated work" }).props["aria-label"])
+            .toBe("Change activity for Line 2: Repeated work. Current activity: General");
+    });
+    it("keeps the ungrouped label and a dirty/refused editor through display toggles", async () => {
+        expect(renderToStaticMarkup(view())).toContain("Activity: General · Change");
+        start(); type("Kitchen");
+        for (const grouped of [true, false, true]) expect(nodes(view(false, { grouped, lineLabel: "Line 1: Repeated work" })).find(n => n.type === "input")!.props.value).toBe("Kitchen");
+        replay.save.mockResolvedValueOnce({ ok: false, error: "Read unavailable" });
+        await click("Save activity");
+        expect(renderToStaticMarkup(view(false, { grouped: true }))).toContain("Read unavailable");
+        expect(nodes(view(false, { grouped: false })).find(n => n.type === "input")!.props.value).toBe("Kitchen");
+        expect(replay.save).toHaveBeenCalledOnce();
     });
 });

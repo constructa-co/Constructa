@@ -1860,12 +1860,6 @@ Added an unused pure single-stage duration API with explicit per-bill-unit/whole
 Normally merged current main into the held crew-duration draft. Kept both changelog histories; pure calculator and its tests are unchanged. Fresh cloud checks pending. Vercel Preview remains failing its Supabase target configuration guard; no settings or release changes.
 
 
-## 14 December 2026 — D190 programme input mapping
-- Design first in docs/design/programme-cost-input-mapping.md: existing gang/supervision/hire/capacity owners, rate-only quantities/prices cannot establish productive labour hours or supplier terms.
-- Existing programme-cost stage input now warns when no positive stored labour hours exist; missing versus measuredzero is explicitly unknown, blank override computationalzero can doublecharge bundledlabour, manualconfirmedoverride preserved. Placeholder asks for confirmedoperatives; no engine/price/date/save/schema/default/signature change.
-- Actualcloud baseline00bd44eb/49306263046 shard4/job151711424322: two new domestic12/Shoreline-shaped55 provenance assertions FAIL, prior20paneltestsPASS. Normalcorrection retains both REDcases and adds explicit0vsnull roundtrip+positivehours/currentcost preservation coverage. Independentreview/finalcloud pending.
-
-- Independent Claude18attacks ACCEPTWITHNOTES; addressed two Medium wording points normally: positivehours may be partial, and laterbuild-ups do not refreshsavedstagehours without destructive stage-regeneration review/rebinding. Manualoverride remainsavailable; no regeneration performed. Shorter Confirmnumber placeholder, no extra sourcebehaviourchange.
 ## 14 December 2026 — D190 two review notes
 - Quote sense-check labels the current estimate values, explicitly including possible unconfirmed Advanced edits; no successful-save claim for money/build-up hours. Confirmed clarification/programme wording remains scoped to those separate facts. No engine, action, save or price change.
 - Closed-applications hero uses ordinary text instead of loading the legacy poster/video containing an application invitation. Original media files are preserved; no collection flag, settings, date promise or replacement video claim.
@@ -1873,6 +1867,9 @@ Normally merged current main into the held crew-duration draft. Kept both change
 
 - Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
 
-## 15 December 2026 — D196 held programme input refresh
-
-Normally merged current main31f22a38 into held373; retained both changelog entries and both product histories. Only changelog required resolution; no programme-warning logic changed. Fresh cloud checks and changed-lines independent review pending. Draft held; no release authority.
+## 16 December 2026 — D200 grouped activity context baseline
+- Test-first only: real simple/Advanced consumers must compact closed activity labels when a visible group heading supplies context, while retaining distinct line ordinal/description/current-activity accessible names. Ungrouped simple wording and dirty/refused editor state remain controls.
+- Existing fail-closed estimate-layout fixture optionally supplies static read-only Advanced data and duplicate synthetic descriptions; all existing default refusal behavior remains. Eight manual-price 12/55-line,375/1440 cases capture BEFORE images/metrics before the compact-label target. No save/hosted/client-BoQ or full-journey acceptance claim; application source unchanged pending actual cloud RED.
+- Actual baseline cloud failures: two closed-label/name component targets, two simple parent grouped-context targets and two Advanced ordinal-context targets. Minimal repair compacts only grouped closed buttons and passes actual line/description/current-section accessible context; no editor state, callback, action, pricing or grouping changes. Seven new unit and eight browser regressions unchanged. Local candidate pending independent review and immutable BEFORE inspection.
+- Independent review found three obsolete Advanced browser text expectations; updated exact compact text plus full current-activity accessible names. Ungrouped simple accessible name now remains identical to visible wording. Suppressed only the repeated saved-row section span when a visible grouped heading exists; quantity/rate/type/badges remain. Two focused tests precede this follow-up; no claim of separate cloud RED for those refinements.
+- Targeted review corrected the legacy fixture's initial paving accessible ordinal to Line 2 (excavation precedes it in Groundworks); after sole-line regroup it remains Line 1. Product and all new regressions unchanged.

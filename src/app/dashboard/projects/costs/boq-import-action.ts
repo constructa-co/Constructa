@@ -172,7 +172,7 @@ export async function createBoQEstimateAction(
     if (estErr || !estimate) return { success: false, error: estErr?.message || "Failed to create estimate" };
 
     // Insert every previewed line; none is filtered out here (descriptions were checked above).
-    const linesToInsert = boq.lines.map((l) => {
+    const linesToInsert = boq.lines.map((l, index) => {
         const unit = (l.unit || "item").trim() || "item";
         const quantity = l.quantity ?? 1;
         // Never trust a posted total that disagrees with qty × rate: the row
@@ -182,6 +182,7 @@ export async function createBoQEstimateAction(
             : quantity * (l.unit_rate || 0);
         return {
             estimate_id: estimate.id,
+            sort_order: index,
             trade_section: l.section || "General",
             client_ref: l.client_ref || null,
             description: l.description,

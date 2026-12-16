@@ -55,7 +55,7 @@ export async function addMeasurementsToEstimateAction(
   // Get active estimate for project
   const { data: estimates } = await supabase
     .from("estimates")
-    .select("id")
+    .select("id, is_client_boq")
     .eq("project_id", projectId)
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
@@ -84,7 +84,7 @@ export async function addMeasurementsToEstimateAction(
     description:   item.label,
     quantity:      item.value,
     unit:          item.unit,
-    sort_order:    baseOrder + i,
+    sort_order:    estimates[0].is_client_boq === true ? null : baseOrder + i,
   }));
 
   const { error, data: inserted } = await supabase

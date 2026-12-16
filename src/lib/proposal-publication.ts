@@ -1,3 +1,4 @@
+import { orderedClientRows } from "./client-row-order";
 import { clientRoundingTargetIndex } from "./client-rounding-target";
 import { computeContractSum, isPricedPreliminariesLine, roundMoney, toNumber } from "@/lib/financial";
 import { isFaceValueLineType, type FaceValueLineType } from "@/lib/estimate-line-type";
@@ -339,7 +340,8 @@ const PUBLISHED_LINE_FIELDS = ["id", "trade_section", "description", "quantity",
  * database does not have is simply absent, never an error.
  */
 export function proposalEstimateFromRow(row: Record<string, unknown>): ProposalPublicationEstimateInput {
-    const lines = Array.isArray(row.estimate_lines) ? row.estimate_lines : [];
+    const loaded = Array.isArray(row.estimate_lines) ? row.estimate_lines : [];
+    const lines = row.is_client_boq === true ? orderedClientRows(loaded) : loaded;
     return {
         ...row,
         estimate_lines: lines.map((line) => {

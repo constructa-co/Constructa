@@ -60,7 +60,7 @@ async function openAdvanced(page: Page) {
     await expect(group(page, "Paving")).toHaveCount(0);
     await expect(group(page, "Groundworks").locator("[data-line-activity]")).toHaveCount(2);
     await expect(change(page, "line-paving")).toHaveText("Change activity");
-    await expect(change(page, "line-paving")).toHaveAccessibleName("Change activity for Line 1: Lay block paving. Current activity: Groundworks");
+    await expect(change(page, "line-paving")).toHaveAccessibleName("Change activity for Line 2: Lay block paving. Current activity: Groundworks");
     // Built-up and Preliminaries lines are not assigned by this control.
     await expect(change(page, "line-kerbs")).toHaveCount(0);
     await expect(change(page, "line-welfare")).toHaveCount(0);

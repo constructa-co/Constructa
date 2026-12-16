@@ -1866,3 +1866,7 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.
 
 - Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
+
+## 16 December 2026 — D201 phone saved-price density baseline
+- Test-first only: existing guarded real EstimateClient12/55-line cases at375/1440 capture closed-row geometry before asserting price/actions share a row. Static large-money variant changes the builder before totals are computed; default fixture unchanged.
+- Visible Change/Remove labels, actual aria/focus,44px hitboxes, text-range non-overlap, edit/Cancel, remove/Keep it, detail view, line IDs/money and zero saves/requests remain assertions. Application source unchanged pending actual cloud RED. No touch, persistence, whole-table or Rev04 acceptance claim.

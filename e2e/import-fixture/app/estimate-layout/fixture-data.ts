@@ -91,13 +91,17 @@ export type EstimateLayoutFixture = {
     };
 };
 
-export function buildEstimateLayoutFixture(scenario: EstimateLayoutScenario): EstimateLayoutFixture {
+export function buildEstimateLayoutFixture(scenario: EstimateLayoutScenario, options: { largeMoney?: boolean } = {}): EstimateLayoutFixture {
     const rep = representativeInput();
     const canonicalScope = requireCanonicalScope(rep.project.scope_text);
     const briefScopeLead = canonicalScope.split("\n")[0] ?? canonicalScope;
     const projectId = `fixture-project-${scenario}`;
     const estimateId = `fixture-estimate-${scenario}`;
     const lines = syntheticLines(scenario);
+    if (options.largeMoney) {
+        lines[0].unit_rate = 12_345_678.9;
+        lines[0].line_total = roundMoney(lines[0].quantity * lines[0].unit_rate);
+    }
     const directTotal = roundMoney(lines.reduce((sum, line) => sum + line.line_total, 0));
     const estimate: Estimate = {
         id: estimateId,

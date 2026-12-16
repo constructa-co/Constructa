@@ -910,7 +910,7 @@ export default function EstimateClient({
                                     </tr>
                                 </thead>
                                 <tbody>
-                                {priceActivityRows(lines).flatMap(({ line, heading, subtotal }) => [
+                                {priceActivityRows(lines).flatMap(({ line, heading, subtotal }, lineIndex) => [
                                     ...(showActivityGroups && heading ? [<tr key={`activity-heading-${line.id}`} className={ui.priceActivityHeading} data-activity-heading={heading.section}>
                                         <td colSpan={showLineDetails ? 6 : 3}><strong>{heading.section}</strong>{heading.continued && <span> (continued)</span>}</td>
                                     </tr>] : []),
@@ -941,6 +941,7 @@ export default function EstimateClient({
                                         finderMatch={foundSet.has(line.id)} finderCurrent={foundIndex >= 0 && priceFind.activeId === line.id}
                                         activityControl={estimate && isSimpleEditable(line, estimate) && line.trade_section !== "Preliminaries" && !state.ops[line.id] ? <LineActivity
                                             lineId={line.id} estimateId={estimate.id} section={line.trade_section ?? null}
+                                            grouped={showActivityGroups} lineLabel={`Line ${lineIndex + 1}: ${line.description}`}
                                             choices={[...new Set(lines.map(item => item.trade_section).filter(section => section && section !== "Preliminaries"))]}
                                             styles={s} blocked={hasOpenEstimateWork(state) || Object.keys(resourceSaveStates).length > 0 || paymentWork || scopeNotesWork || experienceWork || fullScopeWork || openingWork || Object.keys(activityWork).some(id => id !== line.id)}
                                             onBegin={() => beginActivity(line.id)} onWork={status => activityWorkChanged(line.id, status)} onSaved={activitySaved} /> : null}

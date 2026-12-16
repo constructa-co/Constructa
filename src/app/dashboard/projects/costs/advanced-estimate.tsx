@@ -113,14 +113,15 @@ type AddLineReceipt = { key: string; token: object; estimateId: string; section:
 type DeleteLineReceipt = { line: EstimateLine; context: string; phase: "saving" | "confirmed" | "unconfirmed"; message: string };
 type ActivityReview = { line: EstimateLine; context: string; projectId: string; orgId: string; raw: string; phase: "editing" | "saving" | "uncertain"; message: string };
 const activityStyles = workspaceStyles(true);
-function AdvancedLineActivity({ lineId, section, choices, blocked, helpText, review, onBegin, onChange, onSave, onCancel }: {
-    lineId: string; section: string | null; choices: string[]; blocked: boolean; helpText: string;
+function AdvancedLineActivity({ lineId, lineLabel, section, choices, blocked, helpText, review, onBegin, onChange, onSave, onCancel }: {
+    lineId: string; lineLabel: string; section: string | null; choices: string[]; blocked: boolean; helpText: string;
     review?: ActivityReview; onBegin: () => boolean; onChange: (raw: string) => void;
     onSave: () => Promise<void>; onCancel: () => void;
 }) {
     if (!review) return <button type="button" data-line-activity={lineId} disabled={blocked}
+        aria-label={`Change activity for ${lineLabel}. Current activity: ${section || "General"}`}
         className={`${activityStyles.quietButton} mt-1 text-sm`} onClick={() => { if (!blocked) onBegin(); }}>
-        Activity: {section || "General"} · Change
+        Change activity
     </button>;
     const prefix = `line-activity-${lineId}`;
     const name = review.raw.trim();
@@ -1981,7 +1982,7 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                                 )}
 
                                 {/* Line items */}
-                                {sectionLines.map((line) => (
+                                {sectionLines.map((line, lineIndex) => (
                                     <div key={line.id}>
                                         <div className="flex items-stretch">
                                             {/* Mode toggle button — hidden for client BoQ lines */}
@@ -2061,7 +2062,7 @@ export default function AdvancedEstimate({ estimates, setEstimates, activeTab, s
                                                     onLineTypeCancel={cancelLineTypeDraft}
                                                     activityOpen={activityInView && activityReview?.line.id === line.id}
                                                     activity={activityReview?.line.id === line.id || (!currentEstimate.is_client_boq && line.pricing_mode === "simple" && section !== "Preliminaries") ? {
-                                                        lineId: line.id, section: line.trade_section ?? null,
+                                                        lineId: line.id, lineLabel: `Line ${lineIndex + 1}: ${line.description}`, section: line.trade_section ?? null,
                                                         choices: [...new Set(lines.map(row => row.trade_section || "General"))].filter(name => name !== "Preliminaries" && name.trim().length > 0 && name.length <= 100),
                                                         review: activityInView && activityReview?.line.id === line.id ? activityReview : undefined,
                                                         blocked: !(activityInView && activityReview?.line.id === line.id) && (!!activityReview || Object.keys(resourceSaveStates ?? {}).length > 0),

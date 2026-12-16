@@ -12,9 +12,10 @@ interface Props {
     onSaved: (result: Extract<ActivitySaveResult, { ok: true }>, expected: string | null) => boolean;
     save?: typeof savePriceLineActivityAction;
     helpText?: string;
+    grouped?: boolean; lineLabel?: string;
 }
 
-export default function LineActivity({ lineId, estimateId, section, choices, styles, blocked, onBegin, onWork, onSaved, save = savePriceLineActivityAction, helpText }: Props) {
+export default function LineActivity({ lineId, estimateId, section, choices, styles, blocked, onBegin, onWork, onSaved, save = savePriceLineActivityAction, helpText, grouped = false, lineLabel }: Props) {
     const [draft, setDraft] = useState<string | null>(null);
     const [status, setStatus] = useState<"editing" | "saving" | "uncertain" | "confirmed">("confirmed");
     const [message, setMessage] = useState("");
@@ -26,11 +27,12 @@ export default function LineActivity({ lineId, estimateId, section, choices, sty
     const name = draft?.trim() ?? "";
     const prefix = `line-activity-${lineId}`;
     if (draft === null) return <button type="button" data-line-activity={lineId} disabled={blocked}
+        aria-label={grouped && lineLabel ? `Change activity for ${lineLabel}. Current activity: ${section || "General"}` : undefined}
         className={`${styles.quietButton} mt-1 text-sm`} onClick={() => {
             if (blocked || !onBegin()) return;
             sessionRef.current++; setSession(sessionRef.current);
             phase.current = "editing"; draftRef.current = section ?? ""; setDraft(section ?? ""); setStatus("editing"); setMessage("");
-        }}>Activity: {section || "General"} · Change</button>;
+        }}>{grouped ? "Change activity" : <>Activity: {section || "General"} · Change</>}</button>;
     return <div className={`${styles.inset} mt-3 min-w-0 p-3`} data-line-activity-editor={lineId}>
         <label htmlFor={prefix} className={`block text-sm font-semibold ${styles.body}`}>Work activity for this line</label>
         <input id={prefix} list={`${prefix}-choices`} type="text" value={draft} disabled={status !== "editing" || blocked}

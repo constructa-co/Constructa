@@ -23,3 +23,29 @@ for(const width of [375,1024,1440]) for(const scenario of ["domestic","commercia
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);expect(writes).toEqual([]);
  });
 }
+
+for (const width of [375,1440]) for (const scenario of ["domestic","commercial"]) {
+ test(`closed stage identification ${scenario} ${width}`,async({page},info)=>{
+  test.skip(info.project.name!=="desktop","Synthetic viewport/focus checks; not a complete touch or persistence journey.");
+  await page.setViewportSize({width,height:900}); await page.emulateMedia({reducedMotion:"reduce"});
+  const unexpected:string[]=[];
+  await page.route("**/*",async route=>{const r=route.request();if(!["GET","HEAD"].includes(r.method())){unexpected.push(r.method());await route.abort();}else if(new URL(r.url()).hostname!=="127.0.0.1"){unexpected.push(r.url());await route.abort();}else await route.continue();});
+  await page.goto(`/admin-e2e-import-fixture/planner-names?scenario=${scenario}`);
+  const count=scenario==="commercial"?16:6;
+  const names=Array.from({length:count},(_,i)=>`Shared long activity prefix - distinct stage ${i+1}`);
+  const inputs=page.getByRole('textbox',{name:/^Stage \d+ name$/}); await expect(inputs).toHaveCount(count);
+  const snapshot=async()=>({values:await page.locator('input').evaluateAll(ns=>ns.map(n=>({type:(n as HTMLInputElement).type,value:(n as HTMLInputElement).value}))),dates:await page.locator('time').allTextContents(),dependencies:await page.locator('select').evaluateAll(ns=>ns.map(n=>(n as HTMLSelectElement).value))});
+  const before=await snapshot();await inputs.first().scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath(`closed-stage-${scenario}-${width}.png`)});
+  writeFileSync(info.outputPath(`closed-stage-${scenario}-${width}.json`),JSON.stringify({width,scenario,before,unexpected}));
+  const previews=page.locator('[data-planner-closed-name]');
+  if(width>=1024){
+   await expect(previews).toHaveCount(count);await expect(previews).toHaveText(names);
+   const metrics=await previews.evaluateAll(ns=>ns.map(n=>{const range=document.createRange();range.selectNodeContents(n);const r=n.getBoundingClientRect(),t=range.getBoundingClientRect();return {name:n.textContent,box:{x:r.x,y:r.y,right:r.right,bottom:r.bottom,height:r.height},text:{x:t.x,y:t.y,right:t.right,bottom:t.bottom},rowHeight:n.closest('[data-planner-name-slot]')?.parentElement?.parentElement?.getBoundingClientRect().height};}));
+   for(const m of metrics){expect(m.text.x).toBeGreaterThanOrEqual(m.box.x-1);expect(m.text.right).toBeLessThanOrEqual(m.box.right+1);expect(m.text.y).toBeGreaterThanOrEqual(m.box.y-1);expect(m.text.bottom).toBeLessThanOrEqual(m.box.bottom+1);expect(m.rowHeight).toBe(88);}
+   await inputs.first().focus();await expect(previews.first()).not.toBeVisible();await expect(inputs.first()).toHaveValue(names[0]);await inputs.first().press('Tab');await expect(previews.first()).toBeVisible();
+   writeFileSync(info.outputPath(`closed-stage-${scenario}-${width}-metrics.json`),JSON.stringify(metrics));
+  }else{await expect(page.locator('[data-planner-phone-phase-list]')).toBeVisible();for(const preview of await previews.all())await expect(preview).not.toBeVisible();}
+  expect(await snapshot()).toEqual(before);expect(unexpected).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ });
+}

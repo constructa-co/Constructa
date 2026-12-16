@@ -1866,3 +1866,6 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.
 
 - Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
+
+## D209 — desktop closed stage-name identification (test-first)
+- Existing shared-prefix 6/16-stage guarded fixture now checks visible desktop closed-name text bounds and unchanged input/date/dependency arrays, focus/blur and phone context at 375/1440. Baseline app unchanged; source/browser RED pending. No hosted save or whole-journey claim.

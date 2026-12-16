@@ -22,6 +22,8 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         const dates = await page.locator("[data-planner-phone-phase-dates]").allTextContents();
         const values = await table.locator("input, select").evaluateAll(elements => elements.map(element => (element as HTMLInputElement).value));
         const first = names.first();
+        if (width === 375) await page.locator("[data-planner-phone-phase]").first().scrollIntoViewIfNeeded();
+        await page.screenshot({ path: info.outputPath(`phone-fields-${scenario}-${width}-viewport.png`) });
         await first.scrollIntoViewIfNeeded();
         const metrics = await table.evaluate(root => {
             const bounds = root.getBoundingClientRect();
@@ -38,10 +40,18 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
                 const fill = element.getBoundingClientRect();
                 return { top: wrapper.top, height: wrapper.height, fillHeight: fill.height };
             });
-            return { clientWidth: root.clientWidth, scrollWidth: root.scrollWidth, left: bounds.left, right: bounds.right, fields, rows, bars };
+            const associations = [...root.querySelectorAll("input:not([type])")].map((element, index) => {
+                const row = element.closest('div[style*="height"]')!;
+                const summary = row.querySelector("[data-planner-phone-phase]");
+                return { index, name: (element as HTMLInputElement).value,
+                    summaryIndex: summary?.getAttribute("data-planner-phone-phase") ?? null,
+                    dates: summary?.querySelector("[data-planner-phone-phase-dates]")?.textContent ?? null,
+                    duration: summary?.querySelector("[data-planner-phone-phase-duration]")?.textContent ?? null,
+                    span: !!summary?.querySelector("[data-planner-phone-phase-span]") };
+            });
+            return { associations, clientWidth: root.clientWidth, scrollWidth: root.scrollWidth, left: bounds.left, right: bounds.right, fields, rows, bars };
         });
         writeFileSync(info.outputPath(`phone-fields-${scenario}-${width}.json`), JSON.stringify({ width, scenario, dates, values, metrics }, null, 2));
-        await page.screenshot({ path: info.outputPath(`phone-fields-${scenario}-${width}-viewport.png`) });
         await table.screenshot({ path: info.outputPath(`phone-fields-${scenario}-${width}-editor.png`) });
         if (width === 375) {
             expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
@@ -74,5 +84,12 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         expect(await page.locator("[data-planner-phone-phase-dates]").allTextContents()).toEqual(dates);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         expect(blocked).toEqual([]);
+        if (width === 375) {
+            expect(metrics.associations.map(row => row.summaryIndex)).toEqual(Array.from({ length: count }, (_, i) => String(i)));
+            expect(metrics.associations.map(row => row.dates)).toEqual(dates);
+            for (const row of metrics.associations) {
+                expect(row.duration).toContain("5 working days");expect(row.dates).toContain("40h");expect(row.span).toBe(true);
+            }
+        }
     });
 }

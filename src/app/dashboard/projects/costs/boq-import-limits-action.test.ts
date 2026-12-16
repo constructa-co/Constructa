@@ -108,7 +108,7 @@ describe("D139 — createBoQEstimateAction activation boundaries", () => {
     it("rejects when totalLines does not match lines.length and does not touch Supabase", () => {
         mocks.requireEditableProjectAccess.mockResolvedValue({ supabase: { from: vi.fn() } });
         return createBoQEstimateAction(PROJECT_ID, {
-            filename: "mismatch.xlsx",
+            rate_basis: "cost", filename: "mismatch.xlsx",
             sections: ["General"],
             totalLines: 3,
             lines: [line(), line({ client_ref: "2", description: "Second" })],
@@ -126,7 +126,7 @@ describe("D139 — createBoQEstimateAction activation boundaries", () => {
         mocks.requireEditableProjectAccess.mockResolvedValue({ supabase: { from: db.from } });
 
         const result = await createBoQEstimateAction(PROJECT_ID, {
-            filename: "fail.xlsx",
+            rate_basis: "cost", filename: "fail.xlsx",
             sections: ["General"],
             totalLines: 2,
             lines: [line(), line({ client_ref: "2", description: "Row 2" })],
@@ -144,7 +144,7 @@ describe("D139 — createBoQEstimateAction activation boundaries", () => {
         mocks.requireEditableProjectAccess.mockResolvedValue({ supabase: { from: db.from } });
 
         const result = await createBoQEstimateAction(PROJECT_ID, {
-            filename: "partial.xlsx",
+            rate_basis: "cost", filename: "partial.xlsx",
             sections: ["General"],
             totalLines: 2,
             lines: [line(), line({ client_ref: "2", description: "Row 2" })],

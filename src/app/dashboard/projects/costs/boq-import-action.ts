@@ -8,6 +8,7 @@ import { requireLaunchCapability } from "@/lib/launch-profile";
 import { batchSectionHeadings } from "@/lib/estimate-batch-sections";
 import { normalizeClientBoQLines } from "@/lib/client-boq-normalize";
 import { reconcileBoQLineTotal, type BoQTotalMismatch } from "@/lib/boq-number";
+import { boqImportMarkups, isBoQImportRateBasis, type BoQImportRateBasis } from "@/lib/boq-import-price-basis";
 import { faceValueLineTypeForClientBoQRow } from "@/lib/estimate-line-type";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -27,6 +28,8 @@ export interface ClientBoQLine {
 }
 
 export interface ParsedClientBoQ {
+    /** Contractor-selected import-time basis; unknown is refused before creation. */
+    rate_basis?: BoQImportRateBasis;
     filename: string;
     sections: string[];
     lines: ClientBoQLine[];
@@ -147,6 +150,9 @@ export async function createBoQEstimateAction(
     } catch (err) {
         return { success: false, error: err instanceof Error ? err.message : "Invalid BoQ payload" };
     }
+    if (!isBoQImportRateBasis(boq.rate_basis)) {
+        return { success: false, error: "Choose whether the imported rates are costs or already include overhead and profit. Nothing was imported." };
+    }
     const { supabase } = await requireEditableProjectAccess(projectId);
 
     // Create the estimate flagged as client BoQ
@@ -155,10 +161,7 @@ export async function createBoQEstimateAction(
         .insert({
             project_id: projectId,
             version_name: `Client BoQ — ${boq.filename}`,
-            overhead_pct: 10,
-            profit_pct: 15,
-            risk_pct: 0,
-            prelims_pct: 0,   // prelims usually explicit in client BoQ
+            ...boqImportMarkups(boq.rate_basis), // existing cost defaults, or explicitly selected sell rates
             is_active: false,
             is_client_boq: true,
             client_boq_filename: boq.filename,

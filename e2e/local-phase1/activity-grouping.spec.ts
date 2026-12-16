@@ -59,7 +59,8 @@ async function openAdvanced(page: Page) {
     await expect(groupTotal(page, "Preliminaries")).toHaveText("£200.00");
     await expect(group(page, "Paving")).toHaveCount(0);
     await expect(group(page, "Groundworks").locator("[data-line-activity]")).toHaveCount(2);
-    await expect(change(page, "line-paving")).toHaveText("Activity: Groundworks · Change");
+    await expect(change(page, "line-paving")).toHaveText("Change activity");
+    await expect(change(page, "line-paving")).toHaveAccessibleName("Change activity for Line 2: Lay block paving. Current activity: Groundworks");
     // Built-up and Preliminaries lines are not assigned by this control.
     await expect(change(page, "line-kerbs")).toHaveCount(0);
     await expect(change(page, "line-welfare")).toHaveCount(0);
@@ -103,7 +104,8 @@ test("cancel, a refused save and a deliberate acknowledged retry regroup only th
     // Only after the acknowledgement does the line move to its new group.
     await draft.save.click();
     await expect(draft.editor).toHaveCount(0);
-    await expect(group(page, "Paving").locator("[data-line-activity='line-paving']")).toHaveText("Activity: Paving · Change");
+    await expect(group(page, "Paving").locator("[data-line-activity='line-paving']")).toHaveText("Change activity");
+    await expect(group(page, "Paving").locator("[data-line-activity='line-paving']")).toHaveAccessibleName("Change activity for Line 1: Lay block paving. Current activity: Paving");
     await expect(groupTotal(page, "Paving")).toHaveText("£500.00");
     await expect(groupTotal(page, "Groundworks")).toHaveText("£240.00");
     await expect(group(page, "Groundworks").locator("[data-line-activity]")).toHaveCount(1);
@@ -177,7 +179,8 @@ test("exact punctuation and whitespace literal is retained while editing and sav
     expect((await snapshot(page)).actionCalls).toEqual([]);
     await save.click();
     await expect(draft).toHaveCount(0);
-    await expect(group(page, LITERAL_TRIMMED).locator(`[data-line-activity='${LINE}']`)).toHaveText(`Activity: ${LITERAL_TRIMMED} · Change`);
+    await expect(group(page, LITERAL_TRIMMED).locator(`[data-line-activity='${LINE}']`)).toHaveText("Change activity");
+    await expect(group(page, LITERAL_TRIMMED).locator(`[data-line-activity='${LINE}']`)).toHaveAccessibleName(`Change activity for Line 1: Lay block paving. Current activity: ${LITERAL_TRIMMED}`);
     await expect(groupTotal(page, LITERAL_TRIMMED)).toHaveText("£500.00");
     await expect(groupTotal(page, SAVED_SECTION)).toHaveText("£240.00");
     await expect(groupTotal(page, "External Works")).toHaveText("£300.00");

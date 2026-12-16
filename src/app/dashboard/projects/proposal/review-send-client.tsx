@@ -559,6 +559,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
     );
 
     const preparing = proposalStage === "prepare";
+    const draftFormId = `proposal-draft-form-${project.id}`;
     const showingDocument = !preparing && documentView.open && documentView.projectId === project.id && !locked && previewDocument !== null;
     const signatureLine = (label: string, key: string) => (
         <div key={key} className="break-inside-avoid space-y-1" data-signature-field>
@@ -597,7 +598,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
     );
 
     return (
-        <div className={`${ui.workspace} space-y-5`} data-dark={isDark ? "true" : undefined} onClickCapture={(event) => {
+        <div className={`${ui.workspace} ${!locked && preparing ? ui.withDraftSaveBar : ""} space-y-5`} data-dark={isDark ? "true" : undefined} onClickCapture={(event) => {
             // Existing in-page fixes still reveal their mounted preparation fields.
             const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
             const hash = anchor?.getAttribute("href");
@@ -613,9 +614,16 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
                 locked={locked}
                 isDark={isDark}
                 classes={{ header: ui.header, eyebrow: ui.eyebrow, title: ui.title, project: ui.project, guide: ui.guide }}
-            >
-                {!locked && <SaveStatus status={status} label={REVIEW_STATUS_LABEL[status]} isDark={isDark} />}
-            </ProposalWorkspaceHeading>
+            />
+            {!locked && <div className={preparing ? ui.draftSaveBar : "flex flex-wrap items-center gap-3"}
+                data-proposal-draft-save-bar={preparing ? true : undefined} role="group" aria-label="Draft save status and action">
+                <SaveStatus status={status} label={REVIEW_STATUS_LABEL[status]} isDark={isDark} />
+                {preparing && <button type="submit" form={draftFormId} disabled={saving || state.send.status === "publishing"} className={s.secondaryButton} data-save-draft>
+                    {saving
+                        ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Saving…</>
+                        : saveFailed ? "Try again" : status === "saved" ? "Saved" : "Save draft"}
+                </button>}
+            </div>}
 
             {locked && <p role="status" className={`${s.noticeBox} text-sm`} data-review-locked>{lockReason}</p>}
 
@@ -726,7 +734,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
             )}
 
             <div id="proposal-preparation" role="region" aria-label="Proposal preparation" hidden={!preparing} className="space-y-5">
-            <form noValidate onSubmit={(e) => { e.preventDefault(); handleSave(); }} className="space-y-5">
+            <form id={draftFormId} noValidate onSubmit={(e) => { e.preventDefault(); handleSave(); }} className="space-y-5">
                 <fieldset disabled={locked} className="space-y-5 min-w-0">
                     <legend className="sr-only">The proposal, in the order your client reads it</legend>
 
@@ -1243,15 +1251,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
                     </section>
                 </fieldset>
 
-                {!locked && (
-                    <div className="flex flex-col sm:flex-row sm:justify-end gap-2">
-                        <button type="submit" disabled={saving || state.send.status === "publishing"} className={s.secondaryButton} data-save-draft>
-                            {saving
-                                ? <><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Saving…</>
-                                : saveFailed ? "Try again" : status === "saved" ? "Saved" : "Save draft"}
-                        </button>
-                    </div>
-                )}
+
             </form>
 
             {/* Client response: chosen while preparing, before the preview */}
@@ -1507,7 +1507,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
                             : <><Send className="w-5 h-5" aria-hidden="true" /> {state.send.status === "failed" ? "Try sending again" : `Send version ${context.nextVersion}`}</>}
                     </button>
 
-                    <div ref={resultRef} className="scroll-mt-20 scroll-mb-4">
+                    <div ref={resultRef} data-proposal-send-outcome className="scroll-mt-20 scroll-mb-4">
                         {state.send.status === "failed" && (
                             <div role="alert" className={`${s.errorBox} flex items-start gap-3 text-sm`} data-send-result="failed">
                                 <AlertTriangle className="w-5 h-5 flex-shrink-0" aria-hidden="true" />

@@ -3,8 +3,11 @@ import { notFound } from "next/navigation";
 import { representativeInput } from "@/lib/__fixtures__/proposal";
 import type { ReviewContext } from "@/lib/proposal-review";
 import ReviewHost from "./review-host";
+import DashboardShell from "@/components/dashboard-shell";
+import DashboardRouteShell from "@/components/dashboard-route-shell";
+import ProjectNavBar from "@/components/project-navbar";
 export const dynamic = "force-dynamic";
-export default async function ProposalOptionalFixture(props: { searchParams: Promise<{ scenario?: string }> }) {
+export default async function ProposalOptionalFixture(props: { searchParams: Promise<{ scenario?: string; shell?: string }> }) {
     if (process.env.CONSTRUCTA_IMPORT_FIXTURE !== "1") notFound();
     const commercial = (await props.searchParams).scenario === "commercial";
     const base = representativeInput();
@@ -28,6 +31,12 @@ export default async function ProposalOptionalFixture(props: { searchParams: Pro
         },
         nextVersion: 1,
     };
+    if ((await props.searchParams).shell === "dashboard") return <DashboardShell user={{ email: "sample@example.test" }} projects={[]}>
+        <DashboardRouteShell header={<ProjectNavBar projectId={context.project.id} projectName={context.project.name || "Sample"} activeTab="proposal" />}>
+            <p>TEST DATA — real dashboard scroll shell, synthetic proposal, all operations refuse.</p>
+            <ReviewHost context={context} />
+        </DashboardRouteShell>
+    </DashboardShell>;
     return <main className="max-w-7xl mx-auto p-3 sm:p-8">
         <p>TEST DATA — synthetic proposal. No account, save, email or publication tested.</p>
         <ReviewHost context={context} />

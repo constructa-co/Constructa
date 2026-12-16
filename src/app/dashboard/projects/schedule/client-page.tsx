@@ -391,6 +391,13 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         state: "idle", kind: "auto", operation: null, context: saveContext,
     }));
     useEffect(() => { saveContextRef.current = saveContext; }, [saveContext]);
+    // A delayed confirmation must not act for an unmounted/different project or viewer.
+    const removalScope = JSON.stringify([projectId, project.id, plannerDraftViewerScope]);
+    const removalScopeRef = useRef<string | null>(removalScope);
+    useEffect(() => {
+        removalScopeRef.current = removalScope;
+        return () => { removalScopeRef.current = null; };
+    }, [removalScope]);
 
     const saveProgramme = async (kind: ProgrammeWrite["kind"], snapshot: Phase[], startDate: string) => {
         if (!workingPattern) return;
@@ -719,17 +726,27 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         });
     };
 
-    const deletePhase = (idx: number) =>
-        setPhases((prev) =>
-            prev
-                .filter((_, i) => i !== idx)
-                .map((p) => ({
-                    ...p,
-                    dependsOn: (p.dependsOn || [])
-                        .filter((d) => d !== idx)
-                        .map((d) => (d > idx ? d - 1 : d)),
-                }))
-        );
+    const deletePhase = (idx: number) => {
+        const phase = phases[idx];
+        const current = () => removalScopeRef.current === removalScope && project.id === projectId &&
+            saveContextRef.current === saveContext && !isPending && !manualSaveRequest.current && !regenerationRequest.current;
+        if (!Number.isInteger(idx) || !phase || !current() || typeof window === "undefined" || typeof window.confirm !== "function") return;
+        const snapshot = JSON.stringify(phases);
+        const remaining = phases.filter((_, i) => i !== idx).map((p) => ({
+            ...p,
+            dependsOn: (p.dependsOn || []).filter((d) => d !== idx).map((d) => d > idx ? d - 1 : d),
+        }));
+        const trackingWarning = programmeTrackingAssociationError(proposalPhasesRef.current, remaining)
+            ? "\n\nLive tracking cannot be matched after this removal. Saving the programme may be refused; review live tracking before removing this stage."
+            : "";
+        const name = phase.name.trim() || "Unnamed stage";
+        if (!window.confirm(`Remove stage ${idx + 1}: ${name}?\n\nThis changes your editing draft, which auto-saves. Existing live tracking can save separately. Starts-after links to this stage are removed; other stage dates are kept.${trackingWarning}`)) return;
+        if (!current()) return;
+        setPhases((prev) => {
+            // Defensive guard for a queued/reused handler; native confirm itself blocks page JavaScript.
+            return JSON.stringify(prev) === snapshot ? remaining : prev;
+        });
+    };
 
     const addPhase = () => {
         const maxEnd = phases.reduce(
@@ -989,7 +1006,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 <p role="alert" data-planner-review-notice className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
                     {reviewStages.length === 1 ? "1 stage has" : `${reviewStages.length} stages have`} no working days
                     ({reviewStages.map(index => phases[index].name || `Stage ${index + 1}`).join(", ")}). The estimate
-                    gave no labour quantity to work from. Set the days, or remove the stage, before the dated programme
+                    did not provide a usable labour quantity or hours for these stages. Check the estimate inputs and set the days, or remove the stage, before the dated programme
                     can include {reviewStages.length === 1 ? "it" : "them"}.
                 </p>
             )}

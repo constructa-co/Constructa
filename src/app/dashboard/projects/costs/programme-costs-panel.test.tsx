@@ -328,3 +328,55 @@ describe("programme costs review panel", () => {
         expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Apply programme costs to the estimate<\/button>/);
     });
 });
+
+
+describe("programme input provenance", () => {
+    it.each([["domestic",12],["Shoreline-shaped synthetic",55]] as const)("warns about unknown rate-only labour basis for %s", (_name, count) => {
+        const programme = { ...PROGRAMME, programme_phases: PROGRAMME.programme_phases.map(stage => ({ ...stage, manhours: 0 })) };
+        const lines = Array.from({ length: count }, (_, i) => ({...LABOUR,id:String(i)}));
+        const before = JSON.stringify({programme,lines});
+        const html = render(lines, {programme, initialInputs: NAMED_INPUTS});
+        expect(html).toContain("No positive labour hours are stored for this stage");
+        expect(html).toContain("A rate-only BoQ does not establish labour hours");
+        expect(html).toContain("a full minimum gang on top of bundled labour");
+        expect(html).toContain("Enter confirmed operatives");
+        expect(html).not.toContain('placeholder="0.00"');
+        expect(JSON.stringify({programme,lines})).toBe(before);
+    });
+});
+
+
+describe("programme mapping keeps manual inputs", () => {
+    it("retains explicit confirmed zero separately from a blank derived override", () => {
+        const stages = programmeStagesForCosts(PROGRAMME);
+        if (!stages.ok) throw new Error(stages.reason);
+        const manual = { ...NAMED_INPUTS, stages: NAMED_INPUTS.stages.map(stage => ({ ...stage, costedOperatives: 0 })) };
+        const parsed = inputsFromDraft(draftFromInputs(manual), stages.stages);
+        expect(parsed.ok).toBe(true);
+        if (parsed.ok) expect(parsed.inputs.stages.map(stage => stage.costedOperatives)).toEqual([0,0]);
+        const derived = inputsFromDraft(draftFromInputs({ ...NAMED_INPUTS, stages: NAMED_INPUTS.stages.map(stage => ({ ...stage, costedOperatives: null })) }), stages.stages);
+        if (!derived.ok) throw new Error(derived.errors.join());
+        expect(derived.inputs.stages.map(stage => stage.costedOperatives)).toEqual([null,null]);
+    });
+    it("keeps positive-hour derivation and existing cost totals unchanged", () => {
+        const before = computeProgrammeCosts(PROGRAMME, NAMED_INPUTS);
+        const html = render([LABOUR], {initialInputs:NAMED_INPUTS});
+        expect(html).not.toContain("No positive labour hours are stored for this stage");
+        expect(computeProgrammeCosts(PROGRAMME, NAMED_INPUTS)).toEqual(before);
+    });
+});
+
+it("keeps merged labour provenance and refresh warnings outside the closed labour section", () => {
+    const programme = { ...PROGRAMME, programme_phases: PROGRAMME.programme_phases.map((stage, index) => ({ ...stage, manhours: index === 0 ? 0 : stage.manhours })) };
+    const html = render([LABOUR], { programme, initialInputs: NAMED_INPUTS });
+    const fold = html.indexOf('data-programme-cost-step="labour"');
+    expect(fold).toBeGreaterThan(0);
+    for (const warning of ["No positive labour hours are stored for this stage", "Positive stage hours may cover only built-up lines", "Newly built-up hours are not automatically copied to a saved programme"]) {
+        expect(html.indexOf(warning)).toBeGreaterThan(0);
+        expect(html.indexOf(warning)).toBeLessThan(fold);
+    }
+    expect(html).toContain("Groundworks");
+    expect(html).toContain('aria-describedby="programme-costs-double-charge-guidance"');
+    expect(html).toContain('placeholder="Confirm number"');
+    expect(html).not.toMatch(/<details[^>]*open[^>]*data-programme-cost-step="labour"/);
+});

@@ -434,14 +434,23 @@ export default function ProgrammeCostsPanel({
                                 Check whether your measured work prices or existing Preliminaries already pay for this labour or hire. Adding it again can charge the same labour or hire twice. Blank or zero recorded hours alone do not prove that no labour is included in your prices.
                             </p>
 
+                            <p className={`text-sm ${s.muted}`}>
+                                Operatives already costed is what your priced labour pays for on each shift worked. Leave it blank to derive from the stage's stored labour hours. Imported BoQ rates alone do not establish hours, paid gang size, supervision or supplier hire terms. Planned crews check capacity and are never priced.
+                            </p>
+                            <p className={`text-sm ${s.muted}`}>
+                                Positive stage hours may cover only built-up lines; labour bundled in other rates can still be uncounted. Newly built-up hours are not automatically copied to a saved programme. Programme’s Regenerate from estimate replaces existing stages; review that replacement and reselect affected shifts and hire anchors before relying on the new hours.
+                            </p>
+                            {stages.filter(stage => !(stage.manhours > 0)).map(stage => (
+                                <p key={stage.index} className={`${s.noticeBox} p-3 text-sm`} data-programme-labour-basis-warning>
+                                    <strong>{stage.name}: </strong>No positive labour hours are stored for this stage. A rate-only BoQ does not establish labour hours; the stored programme cannot distinguish missing hours from measured zero. A blank override is calculated as zero operatives already costed and can add a full minimum gang on top of bundled labour. Enter confirmed operatives already costed (including 0 only when confirmed), or review the priced labour basis. A manual override is your assumption, not recovered labour provenance.
+                                </p>
+                            ))}
+
                             <details className="rounded-xl border border-slate-500/30 p-3" data-programme-cost-step="labour">
                                 <summary className={`min-h-11 cursor-pointer py-2 text-base font-semibold ${s.heading}`}>1. Labour and planned crews</summary>
                                 <div className="mt-3 space-y-6">
                             <fieldset className="space-y-3">
                                 <legend className={`text-base font-semibold ${s.heading}`}>Stages and shifts</legend>
-                                <p className={`text-sm ${s.muted}`}>
-                                    Operatives already costed is what your priced labour pays for on each shift worked. Leave it blank to use your priced labour hours.
-                                </p>
                                 {stages.map((stage, index) => {
                                     const draftStage = stageDrafts[index];
                                     const shiftCount = (draftStage.day ? 1 : 0) + (draftStage.night ? 1 : 0);
@@ -464,7 +473,7 @@ export default function ProgrammeCostsPanel({
                                             </div>
                                             <label className={`text-sm ${s.body}`}>
                                                 Operatives already costed
-                                                <input inputMode="decimal" autoComplete="off" value={draftStage.costed} aria-describedby="programme-costs-double-charge-guidance" placeholder={derived.toFixed(2)}
+                                                <input inputMode="decimal" autoComplete="off" value={draftStage.costed} aria-describedby="programme-costs-double-charge-guidance" placeholder={stage.manhours > 0 ? derived.toFixed(2) : "Confirm number"}
                                                     onChange={(e) => setStage(index, { costed: e.target.value })} className={field} />
                                             </label>
                                             {SHIFT_KEYS.some((shift) => draftStage[shift]) && (

@@ -144,6 +144,7 @@ type EstimateSectionRollup = {
     totalManhours: number;
     linesWithWork: number;
     zeroQuantityLines: number;
+    unusableInputs: boolean;
 };
 
 /**
@@ -157,26 +158,44 @@ export function estimateSectionsFromWork(
     const hoursPerDay = jobProductiveMinutesPerDay(workingPattern) / 60;
     const sections = new Map<string, EstimateSectionRollup>();
     for (const line of estimate?.estimate_lines ?? []) {
-        const hours = (line.estimate_line_components ?? []).reduce((sum, component) => sum + (component.total_manhours || 0), 0);
+        // A credit or corrupt numeric value is not negative productive work.
+        // Missing hours retain the legacy placeholder policy; explicit bad values
+        // invalidate this section instead of cancelling known labour or becoming 0.
+        const usable = (value: unknown): value is number => typeof value === "number"
+            && Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
+        let hours = 0;
+        let unusableInputs = false;
+        for (const component of line.estimate_line_components ?? []) {
+            const value = component.total_manhours ?? 0;
+            if (!usable(value) || !usable(hours + value)) unusableInputs = true;
+            else hours += value;
+        }
         const section = line.trade_section || SIMPLE_LINE_SECTION;
-        const entry = sections.get(section) ?? { totalManhours: 0, linesWithWork: 0, zeroQuantityLines: 0 };
+        const entry = sections.get(section) ?? { totalManhours: 0, linesWithWork: 0, zeroQuantityLines: 0, unusableInputs: false };
         const quantity = line.quantity ?? 1;
+        const work = hours * quantity;
+        if (!usable(quantity) || !usable(work) || !usable(entry.totalManhours + work)) unusableInputs = true;
+        entry.unusableInputs ||= unusableInputs;
         if (quantity === 0) {
             entry.zeroQuantityLines += 1;
         } else {
             entry.linesWithWork += 1;
-            entry.totalManhours += hours * quantity;
+            if (!unusableInputs) entry.totalManhours += work;
         }
         sections.set(section, entry);
     }
     return [...sections.entries()]
-        .filter(([, rollup]) => rollup.totalManhours > 0 || rollup.linesWithWork > 0 || rollup.zeroQuantityLines > 0)
+        .filter(([, rollup]) => rollup.unusableInputs || rollup.totalManhours > 0 || rollup.linesWithWork > 0 || rollup.zeroQuantityLines > 0)
         .map(([name, rollup]) => {
             const stageName = suggestedStageName(name);
+            const calculatedDays = Math.ceil(rollup.totalManhours / hoursPerDay);
+            if (rollup.unusableInputs || (rollup.totalManhours > 0 && (!Number.isSafeInteger(calculatedDays) || calculatedDays < 1))) {
+                return { name: stageName, calculatedDays: 0, manualDays: null, manhours: 0, needsReview: true };
+            }
             if (rollup.totalManhours > 0) {
                 return {
                     name: stageName,
-                    calculatedDays: Math.max(Math.ceil(rollup.totalManhours / hoursPerDay), 1),
+                    calculatedDays,
                     manualDays: null,
                     manhours: rollup.totalManhours,
                 };

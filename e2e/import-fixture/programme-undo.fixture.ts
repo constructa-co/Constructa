@@ -20,6 +20,11 @@ for(const scenario of ["domestic","commercial"])for(const width of [375,1440]){
   const dependencies=()=>page.locator('select').evaluateAll(nodes=>nodes.map(n=>(n as HTMLSelectElement).value));
   const before={inputs:await inputs(),dependencies:await dependencies()};
   await page.screenshot({path:info.outputPath(`undo-${scenario}-${width}-initial.png`),fullPage:true});
+  page.once('dialog',async dialog=>{expect(dialog.type()).toBe('confirm');await dialog.dismiss();});
+  await page.getByRole('button',{name:'Remove stage 2: TEST DATA Stage 2',exact:true}).click();
+  expect(await inputs()).toEqual(before.inputs);expect(await dependencies()).toEqual(before.dependencies);
+  await expect(page.getByRole('button',{name:'Undo removal of TEST DATA Stage 2',exact:true})).toHaveCount(0);
+  page.once('dialog',async dialog=>{expect(dialog.type()).toBe('confirm');expect(dialog.message()).toContain('Remove stage 2: TEST DATA Stage 2?');expect(dialog.message()).toContain('auto-saves');await dialog.accept();});
   await page.getByRole('button',{name:'Remove stage 2: TEST DATA Stage 2',exact:true}).click();
   await expect(page.getByRole('button',{name:'Remove stage 2: TEST DATA Stage 2',exact:true})).toHaveCount(0);
   await expect(page.locator('[data-programme-save-state]')).toHaveAttribute('data-programme-save-state',/error|uncertain/);

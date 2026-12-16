@@ -120,7 +120,7 @@ describe("CON-181 integration paths", () => {
         mocks.requireEditableProjectAccess.mockResolvedValue({ supabase: { from } });
         const line = { client_ref: "", section: "Groundworks", unit: "m3" };
         const result = await createBoQEstimateAction("11111111-1111-4111-8111-111111111111", {
-            filename: "totals.csv",
+            rate_basis: "cost", filename: "totals.csv",
             sections: ["Groundworks"],
             totalLines: 3,
             lines: [
@@ -145,7 +145,7 @@ describe("CON-181 integration paths", () => {
     it("blocks BoQ import server-side when parse warnings remain", async () => {
         mocks.requireLaunchCapability.mockImplementation(() => {});
         const result = await createBoQEstimateAction("project-id", {
-            filename: "warned.csv",
+            rate_basis: "cost", filename: "warned.csv",
             sections: ["General"],
             totalLines: 1,
             lines: [{ client_ref: "", section: "General", description: "Bad row", quantity: null, unit: "m2", unit_rate: 0, line_total: 0, parse_warnings: ["quantity"] }],

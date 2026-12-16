@@ -4,6 +4,7 @@
  * duplicated in the UI). Internal margins never appear in cells, names or metadata.
  */
 import * as XLSX from "xlsx";
+import { clientRoundingTargetIndex } from "./client-rounding-target";
 import type { WorkBook, WorkSheet } from "xlsx";
 import { computeContractSum, isPricedPreliminariesLine, roundMoney, toNumber } from "@/lib/financial";
 import { isFaceValueLineType } from "@/lib/estimate-line-type";
@@ -25,6 +26,9 @@ export const CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL =
 
 export const CLIENT_BOQ_RATE_PRECISION_NOTE =
     "Rates shown to up to 8 decimal places; line totals are rounded to pennies.";
+
+export const CLIENT_BOQ_ROUNDING_NOTE =
+    "Any rounding pennies are included in one priced item where available, otherwise shown separately. Allowances stay as stated.";
 
 export const CLIENT_BOQ_RATE_FOOTNOTE =
     "Note: Where Rate (£) is blank, Total (£) is the contract line amount (Qty × Rate may differ after rounding).";
@@ -98,6 +102,7 @@ export function buildClientSafeBoQLines(
     const contractSum = roundMoney(breakdown.contractSum);
 
     type Item = {
+        id: string;
         client_ref: string;
         section: string;
         description: string;
@@ -113,6 +118,7 @@ export function buildClientSafeBoQLines(
         .map((line) => {
             const faceValue = isFaceValueLineType(line.line_type);
             return {
+                id: line.id,
                 client_ref: (line.client_ref ?? "").trim(),
                 section: (line.trade_section ?? "General").trim() || "General",
                 description: (line.description ?? "Works").trim() || "Works",
@@ -128,6 +134,7 @@ export function buildClientSafeBoQLines(
     const hasExplicitPrelims = lines.some(isPricedPreliminariesLine);
     if (!hasExplicitPrelims && breakdown.prelimsTotal > 0) {
         items.push({
+            id: `preliminaries-${estimate.id}`,
             client_ref: "",
             section: "Preliminaries",
             description: "Project preliminaries",
@@ -148,15 +155,31 @@ export function buildClientSafeBoQLines(
                     `Contract sum tie-out gap of £${formatGBP(residual)} exceeds the rounding tolerance (£${formatGBP(maxRounding)}). Use internal export for review.`,
                 );
             }
-            items.push({
-                client_ref: "",
-                section: "General",
-                description: CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL,
-                quantity: 1,
-                unit: "sum",
-                amount_ex_vat: residual,
-                roundingReconciliation: true,
-            });
+            // Match publication fee items: stable saved-line identity selects
+            // the penny target, never a face-value PC/provisional allowance. This
+            // changes only client presentation, not the stored estimate.
+            const residualIndex = clientRoundingTargetIndex(items);
+            if (residualIndex >= 0) {
+                const target = items[residualIndex];
+                const adjusted = roundMoney(target.amount_ex_vat + residual);
+                if ((target.amount_ex_vat > 0 && adjusted < 0) || (target.amount_ex_vat < 0 && adjusted > 0)) {
+                    throw new ClientBoQExportError("Rounding would reverse a priced item's sign. Use internal export for review.");
+                }
+                target.amount_ex_vat = adjusted;
+            } else {
+                // No adjustable work line: retain an explicit reconciliation,
+                // rather than changing any allowance's typed face value.
+                items.push({
+                    id: `price-adjustment-${estimate.id}`,
+                    client_ref: "",
+                    section: "General",
+                    description: CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL,
+                    quantity: 1,
+                    unit: "sum",
+                    amount_ex_vat: residual,
+                    roundingReconciliation: true,
+                });
+            }
         }
     }
 
@@ -216,6 +239,7 @@ export function buildClientBoQSheetRows(estimate: Estimate, project?: BoQExportP
         [],
         ["Ref", "Description", "Qty", "Unit", "Rate (£)", "Total (£)"],
         ["", CLIENT_BOQ_RATE_PRECISION_NOTE, "", "", "", ""],
+        ["", CLIENT_BOQ_ROUNDING_NOTE, "", "", "", ""],
     ];
     if (needsBlankRateNote) {
         rows.push(["", CLIENT_BOQ_RATE_FOOTNOTE, "", "", "", ""]);
@@ -252,8 +276,8 @@ export function buildClientBoQSheetRows(estimate: Estimate, project?: BoQExportP
                 line.description,
                 line.quantity,
                 line.unit,
-                line.unit_rate != null && line.unit_rate !== 0 ? line.unit_rate : "",
-                line.line_total !== 0 ? line.line_total : "",
+                line.unit_rate != null ? line.unit_rate : "",
+                line.line_total,
             ]);
         }
         rows.push(["", `${section} — Subtotal`, "", "", "", formatGBP(roundMoney(sectionTotal))]);

@@ -57,7 +57,7 @@ const row = { client_ref: "", unit: "item" };
 
 /** £10,000 of measured work, a £5,000 provisional sum, a £2,000 PC sum and a priced attendance item. */
 const boq: ParsedClientBoQ = {
-    filename: "synthetic-client-bill.xlsx",
+    rate_basis: "cost", filename: "synthetic-client-bill.xlsx",
     sections: ["Groundworks", "Kitchen"],
     totalLines: 4,
     lines: [
@@ -91,7 +91,7 @@ describe("client BoQ import keeps worded allowances at face value through to the
 
     it("uses a bill section titled as provisional sums for rows that do not word it themselves", async () => {
         const result = await createBoQEstimateAction(PROJECT_ID, {
-            filename: "sections.xlsx",
+            rate_basis: "cost", filename: "sections.xlsx",
             sections: ["Bill 5 - Provisional Sums"],
             totalLines: 2,
             lines: [
@@ -105,7 +105,7 @@ describe("client BoQ import keeps worded allowances at face value through to the
 
     it("imports rows that only refer to an allowance as the contractor's priced work", async () => {
         const result = await createBoQEstimateAction(PROJECT_ID, {
-            filename: "references.xlsx",
+            rate_basis: "cost", filename: "references.xlsx",
             sections: ["Sanitaryware"],
             totalLines: 2,
             lines: [

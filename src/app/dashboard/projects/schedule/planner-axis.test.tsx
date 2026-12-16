@@ -494,6 +494,11 @@ describe("dependency connectors use actual displayed bar endpoints", () => {
             addEventListener: (name: string, callback: (event: { clientX: number }) => void) => listeners.set(name, callback),
             removeEventListener: (name: string) => listeners.delete(name),
         });
+        // Capture the actual initial phase-array ref before effects populate other refs.
+        const phasesRef = hooks.refs.find(ref => Array.isArray(ref.current)
+            && ref.current.length === saved.length
+            && ref.current.every((phase, i) => phase?.name === saved[i].name)) as { current: PlannerPhase[] };
+        expect(phasesRef).toBeDefined();
         for (const effect of hooks.effects) {
             const cleanup = effect();
             if (cleanup) cleanups.push(cleanup);

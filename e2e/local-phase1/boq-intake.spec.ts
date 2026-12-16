@@ -284,6 +284,7 @@ async function reviewAndChoose(page: Page, viewport: string, viewportWidth: numb
     await expect(page.locator("[data-boq-unresolved-ack]")).toContainText("I have reviewed the 2 unresolved row(s). They will not be imported.");
     await expect(importButton(page)).toBeDisabled();
     await ack(page).check();
+    await page.getByRole("combobox", { name: "Imported rate basis" }).selectOption("cost");
     await expect(importButton(page)).toBeEnabled();
 
     // Changing the tab choice clears the acknowledgement; changing it back restores the count, not the tick.
@@ -295,6 +296,7 @@ async function reviewAndChoose(page: Page, viewport: string, viewportWidth: numb
     await expect(totals(page)).toContainText("5 items to import (from 5 rows)");
     await expect(importButton(page)).toBeDisabled();
     await ack(page).check();
+    await page.getByRole("combobox", { name: "Imported rate basis" }).selectOption("cost");
     await expect(importButton(page)).toBeEnabled();
     expect(await page.locator("[data-boq-import-blockers]").count()).toBe(0);
     await page.screenshot({ path: path.join(output, `boq-intake-${viewport}-ready.png`), fullPage: true });
@@ -362,6 +364,7 @@ for (const [viewport, size] of [["desktop", { width: 1440, height: 900 }], ["pho
             await reviewAndChoose(page, viewport, size.width);
             expect((await snapshot(page)).actionCalls).toEqual([]);
 
+            await page.getByRole("combobox", { name: "Imported rate basis" }).selectOption("cost");
             await importButton(page).click();
             await expect(page.locator("[data-boq-imported-count]")).toHaveText("BoQ imported successfully — 5 of 5 lines saved");
             await page.screenshot({ path: path.join(output, `boq-intake-${viewport}-saved.png`), fullPage: true });
@@ -370,7 +373,7 @@ for (const [viewport, size] of [["desktop", { width: 1440, height: 900 }], ["pho
             expect(saved.actionCalls).toHaveLength(1);
             const call = saved.actionCalls[0];
             expect(call.projectId).toBe("3f0c9a52-7d1e-4b6a-9c4e-0d1a2b3c4d5e");
-            expect(call.boq).toEqual({ filename: FILE, sections: ["Bill 1 Groundworks", "Bill 2 Drainage"], lines: EXPECTED_LINES, totalLines: 5 });
+            expect(call.boq).toEqual({ rate_basis: "cost", filename: FILE, sections: ["Bill 1 Groundworks", "Bill 2 Drainage"], lines: EXPECTED_LINES, totalLines: 5 });
             // No build-up, summary, cover, unresolved or total row reached the save.
             expect(call.boq.lines.map((l) => l.client_ref)).toEqual(["1.1", "1.2", "1.4", "2.1", "2.2"]);
             expect(saved.store.estimates).toEqual([{ id: "mock-estimate-1", project_id: call.projectId, version_name: `Client BoQ — ${FILE}`, is_active: true }]);
@@ -413,6 +416,7 @@ for (const [viewport, size] of [["desktop1440", { width: 1440, height: 900 }], [
             await page.screenshot({ path: path.join(output, `a1-commercial-${viewport}-hidden-skipped.png`), fullPage: true });
             await assertZeroDialogHorizontalOverflow(page);
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
+            await page.getByRole("combobox", { name: "Imported rate basis" }).selectOption("cost");
             await importButton(page).click();
             await expect(page.locator("[data-boq-imported-count]")).toHaveText("BoQ imported successfully — 55 of 55 lines saved");
             const saved = await snapshot(page);
@@ -433,10 +437,12 @@ for (const [viewport, size] of [["desktop1440", { width: 1440, height: 900 }], [
             await expect(comparison).toContainText("file £158.00 differs from line sum £84.00");
             await expect(comparison).toContainText("Total rows are not imported.");
             await expect(page.locator('[data-boq-client-total-comparison="match"]')).toHaveCount(0);
+            await page.getByRole("combobox", { name: "Imported rate basis" }).selectOption("cost");
             await expect(importButton(page)).toBeEnabled();
             await comparison.scrollIntoViewIfNeeded();
             await assertZeroDialogHorizontalOverflow(page);
             await page.screenshot({ path: path.join(output, `a1-grand-total-mismatch-${viewport}.png`), fullPage: true });
+            await page.getByRole("combobox", { name: "Imported rate basis" }).selectOption("cost");
             await importButton(page).click();
             await expect(page.locator("[data-boq-imported-count]")).toHaveText("BoQ imported successfully — 12 of 12 lines saved");
             const saved = await snapshot(page);
@@ -466,9 +472,11 @@ for (const [viewport, size] of [["desktop1440", { width: 1440, height: 900 }], [
             await uploadRobustnessWorkbook(page, "domestic");
             await expect(importButton(page)).toHaveText("Import 12 items");
             await expect(page.locator('[data-boq-client-total-comparison="match"][data-boq-client-total-sheet="Domestic bill"]')).toHaveCount(1);
+            await page.getByRole("combobox", { name: "Imported rate basis" }).selectOption("cost");
             await expect(importButton(page)).toBeEnabled();
             await assertZeroDialogHorizontalOverflow(page);
             await page.screenshot({ path: path.join(output, `a1-domestic-${viewport}-ready.png`), fullPage: true });
+            await page.getByRole("combobox", { name: "Imported rate basis" }).selectOption("cost");
             await importButton(page).click();
             await expect(page.locator("[data-boq-imported-count]")).toHaveText("BoQ imported successfully — 12 of 12 lines saved");
             const saved = await snapshot(page);

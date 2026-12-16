@@ -432,7 +432,10 @@ export interface HireResult {
 
 /** The date an anchor gives on the saved programme, or null when its stage is gone, renamed or moved. */
 export function anchorDate(anchorValue: HireAnchor, stages: readonly Pick<ProgrammeCostStage, "name" | "startDate" | "endDate">[]): string | null {
-    if (anchorValue.kind === "date") return parseIsoDate(anchorValue.date) === null ? null : anchorValue.date;
+    if (anchorValue.kind === "date") {
+        const parsed = parseIsoDate(anchorValue.date);
+        return parsed === null ? null : isoFromMs(parsed);
+    }
     const stage = stages[anchorValue.stage];
     if (!stage) return null;
     if (anchorValue.stageName !== undefined && anchorValue.stageName !== stage.name) return null;
@@ -468,6 +471,8 @@ export function hireCost(
     if (!onHire) return { ok: false, error: `${label}: the on-hire date points at a stage that is no longer in the programme, or was renamed or moved. Choose the on-hire stage again.` };
     if (!offHire) return { ok: false, error: `${label}: the off-hire date points at a stage that is no longer in the programme, or was renamed or moved. Choose the off-hire stage again.` };
     if (!hire.offHireRule) return { ok: false, error: `${label}: say how the supplier stops charging (off-hire call plus notice, or collection).` };
+    // Supplier notice can extend a valid hire; it cannot repair reversed event dates.
+    if (offHire < onHire) return { ok: false, error: `${label}: the off-hire date is before the on-hire date.` };
     const billingEnd = addCalendarDays(offHire, hire.offHireDays);
     if (!billingEnd || billingEnd < onHire) return { ok: false, error: `${label}: the off-hire date is before the on-hire date.` };
     const calendarDays = calendarDaysInclusive(onHire, billingEnd);

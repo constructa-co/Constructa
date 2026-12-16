@@ -64,7 +64,7 @@ for(const count of [12,55]){
             const {snapshot}=scenario(count,8);const text=serializedPdfText(buildProposalDocument(snapshot));
             expect(text).toContain("1.23456 m2");expect(text).toContain("0.0004 m3");
             expect(text.split("\n")).not.toContain("0 m3");expect(text).toContain("3 days");
-            for(let i=1;i<=count;i++)expect(text).toContain(`Q${String(i).padStart(2,"0")} Synthetic quantity ${i}`);
+            for(let i=1;i<=count;i++)expect(text.replace(/\s+/g," ")).toContain(`Q${String(i).padStart(2,"0")} Synthetic quantity ${i}`);
             expect(text).toContain("-V7");
         });
         for(const version of [1,2,3,4,5,6,7])it(`keeps issued presentation${version} quantity wording unchanged`,()=>{

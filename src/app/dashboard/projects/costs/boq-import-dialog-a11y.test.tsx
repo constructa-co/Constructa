@@ -71,6 +71,7 @@ vi.mock("./boq-import-action", () => ({
 }));
 
 import BoQImport from "./boq-import";
+import { createBoQEstimateAction } from "./boq-import-action";
 
 type Element = ReactElement<Record<string, unknown>>;
 
@@ -130,6 +131,29 @@ beforeEach(() => {
 });
 
 describe("BoQ import dialog accessibility and Escape handling", () => {
+    it("requires an explicit rate basis and sends the selected basis without changing file prices", async () => {
+        const { tree } = renderImport();
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["Ref", "Description", "Qty", "Unit", "Rate", "Total"], ["A", "Synthetic priced work", 2, "nr", 10, 20]]), "Bill");
+        const file = new File([XLSX.write(workbook, { type: "buffer", bookType: "xlsx" })], "SYNTH-basis.xlsx");
+        await (nodes(tree).find(n => typeof n.props.onDrop === "function")!.props.onDrop as (e: unknown) => Promise<void>)({ preventDefault: vi.fn(), dataTransfer: { files: [file] } });
+        const rerender = () => { replay.cursor = 0; return BoQImport({ projectId: "11111111-1111-4111-8111-111111111111", onClose: vi.fn(), onImported: vi.fn() }); };
+        let preview: ReactNode;
+        await vi.waitFor(() => { preview = rerender(); expect(nodes(preview).some(n => n.props["aria-label"] === "Imported rate basis")).toBe(true); });
+        const importButton = (view: ReactNode) => nodes(view).find(n => n.type === "button" && String(n.props.children).includes("Import "))!;
+        expect(importButton(preview).props.disabled).toBe(true);
+        await (importButton(preview).props.onClick as () => Promise<void>)();
+        expect(createBoQEstimateAction).not.toHaveBeenCalled();
+        const select = nodes(preview).find(n => n.props["aria-label"] === "Imported rate basis")!;
+        expect(select.props.value).toBe("");
+        (select.props.onChange as (e: unknown) => void)({ target: { value: "sell" } });
+        preview = rerender();
+        expect(importButton(preview).props.disabled).toBe(false);
+        vi.mocked(createBoQEstimateAction).mockResolvedValueOnce({ success: false, error: "Synthetic refusal" });
+        await (importButton(preview).props.onClick as () => Promise<void>)();
+        expect(createBoQEstimateAction).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ rate_basis: "sell", lines: [expect.objectContaining({ client_ref: "A", quantity: 2, unit_rate: 10, line_total: 20 })] }));
+    });
+
     it("shows a visible hidden-tab skip notice and disables its import checkbox after reading a workbook", async () => {
         const { tree } = renderImport();
         const workbook = XLSX.utils.book_new();

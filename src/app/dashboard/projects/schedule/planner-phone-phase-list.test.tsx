@@ -47,10 +47,11 @@ afterEach(() => {
 });
 
 describe("CON-043 phone programme phase list", () => {
-    it("shows a bounded list only below lg and hides the Gantt track until lg", () => {
+    it("shows per-editor summaries only below lg and hides the Gantt track until lg", () => {
         const html = render();
-        expect(html).toContain('data-planner-phone-phase-list');
-        expect(html).toMatch(/data-planner-phone-phase-list[^>]*class="[^"]*lg:hidden/);
+        expect(html).not.toContain('data-planner-phone-phase-list');
+        expect(html).toContain('data-planner-phone-phase="0"');
+        expect(html).toMatch(/data-planner-phone-phase="0"[^>]*class="[^"]*lg:hidden/);
         expect(html).toMatch(/class="hidden lg:block flex-1 relative/);
         expect(html).toMatch(/hidden lg:flex flex-1/);
         expect(html).toMatch(/data-planner-editing-table-scroll[^>]*class="[^"]*overflow-x-auto/);
@@ -65,9 +66,9 @@ describe("CON-043 phone programme phase list", () => {
         expect(durations).toEqual(["5 working days (1 week)", "5 working days (1 week)", "5 working days (1 week)"]);
     });
 
-    it("omits the phone list when the displayed plan is incomplete", () => {
+    it("omits phone summaries when the displayed plan is incomplete", () => {
         const html = render([phase("Valid", 0), phase("Needs duration", 7, 0)]);
-        expect(html).not.toContain("data-planner-phone-phase-list");
+        expect(html).not.toContain("data-planner-phone-phase=");
         expect(html).toContain('value="Needs duration"');
     });
 
@@ -92,4 +93,22 @@ describe("programme editor control names", () => {
             expect(html).toContain(`aria-label="Starts after for stage ${n}: Demo"`);
         }
     });
+});
+
+for(const count of [6,16])it(`${count} stages: each editable row owns its corresponding phone summary`,()=>{
+    const stages=Array.from({length:count},(_,i)=>({...phase(`Card stage ${i+1}`,i*7),manhours:40,...(i?{dependsOn:[i-1]}:{})}));
+    const html=render(stages,"2027-01-04");
+    const rows=[...html.matchAll(/<div class="flex border-b[^"]*" style="height:88px">/g)];
+    expect(rows).toHaveLength(count);
+    for(let i=0;i<count;i++){
+        const row=html.slice(rows[i].index,rows[i+1]?.index??html.length);
+        expect(row).toContain(`data-planner-phone-phase="${i}"`);
+        expect(row).toContain("data-planner-phone-phase-dates");
+        expect(row).toContain("data-planner-phone-phase-duration");
+        expect(row).toContain("data-planner-phone-phase-span");
+        expect(row).toContain(`value="Card stage ${i+1}"`);
+        expect(row).toContain(`aria-label="Working days for stage ${i+1}: Card stage ${i+1}"`);
+        expect(row).toContain(`aria-label="Starts after for stage ${i+1}: Card stage ${i+1}"`);
+        expect(row).toContain("40h");
+    }
 });

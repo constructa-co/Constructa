@@ -121,7 +121,7 @@ describe("proposal document — separate allowance blocks (presentation 6)", () 
         ]);
         const pcGroup = block.groups.find((group) => group.title === "Prime cost sums");
         expect(pcGroup?.items).toEqual([
-            { description: "PC sum: mid-range kitchen units and appliances", quantity: "", amount: "£7,500.00" },
+            { description: "PC sum: mid-range kitchen units and appliances", quantity: "", amount: "£7,500.00", rate: "All-in rate £7,500.00 per item" },
         ]);
         const psGroup = block.groups.find((group) => group.title === "Provisional sums");
         expect(psGroup?.items[0].amount).toBe("£850.00");

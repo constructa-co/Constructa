@@ -211,6 +211,22 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     });
     const proposalPhasesRef = useRef<Phase[]>([]);
     const proposalStartRef = useRef<string>("");
+    // Knowledge belongs to this opened planner/queue, not to a global draft revision.
+    const knownPlannerDraft = useRef<{ context: string; record: { context: string; basisPhases: unknown[]; basisStart: string; phases: unknown[]; start: string } | null } | null>(null);
+    useEffect(() => {
+        const context = JSON.stringify([projectId, project.id, plannerDraftStorageScope]);
+        if (!knownPlannerDraft.current) {
+            const draft = parseProgrammePlannerDraft(project.programme_planner_draft)
+                ?? readLocalPlannerDraft(project.id, plannerDraftStorageScope);
+            knownPlannerDraft.current = { context, record: draft ? {
+                context,
+                basisPhases: savedPlannerPhases((project.programme_phases ?? project.timeline_phases) as unknown), basisStart: project.start_date ?? "",
+                phases: savedPlannerPhases(draft.phases), start: draft.start_date,
+            } : null };
+        } else {
+            knownPlannerDraft.current.context = context;
+        }
+    }, [projectId, project.id, plannerDraftStorageScope, project.programme_planner_draft, project.programme_phases, project.timeline_phases, project.start_date]);
     const [persistProgrammeWrite] = useState(() => createLatestWriteQueue(
         (input: ProgrammeWrite) => serializeProgrammeWrite(async (): Promise<{ input: ProgrammeWrite; result: ProgrammeWriteResult }> => {
             if (input.kind === "manual") {
@@ -229,11 +245,16 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 clearLocalPlannerDraft(project.id, plannerDraftStorageScope);
                 proposalPhasesRef.current = input.phases;
                 proposalStartRef.current = input.startDate;
+                if (knownPlannerDraft.current) knownPlannerDraft.current.record = null;
                 return { input, result: { success: true as const, ...(saved?.warning ? { warning: saved.warning } : {}) } };
             }
             const published = proposalPhasesRef.current;
             const publishedStart = proposalStartRef.current;
             const publishedStartForWrite = publishedStart || undefined;
+            const draftContext = JSON.stringify([projectId, project.id, plannerDraftStorageScope]);
+            if (knownPlannerDraft.current?.record && (knownPlannerDraft.current.context !== draftContext
+                || knownPlannerDraft.current.record.context !== draftContext
+                || programmePlanningChanged(knownPlannerDraft.current.record.basisPhases, published, knownPlannerDraft.current.record.basisStart, publishedStart))) knownPlannerDraft.current.record = null;
             const planningDelta = programmePlanningChanged(
                 published, input.phases, publishedStart, input.startDate,
             );
@@ -243,6 +264,10 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             const draftPlanning = phasesWithoutTrackingFields(input.phases);
 
             async function savePlannerDraft() {
+                const remember = () => { if (knownPlannerDraft.current) knownPlannerDraft.current.record = {
+                    context: draftContext, basisPhases: published, basisStart: publishedStart,
+                    phases: draftPlanning, start: input.startDate,
+                }; };
                 const draftResult = await autosaveProgrammePlannerDraftAction(
                     project.id, draftPlanning as Phase[], input.startDate,
                     ...(input.workingPattern === undefined ? [] : [input.workingPattern]),
@@ -251,10 +276,12 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     const stored = writeLocalPlannerDraft(
                         project.id, draftPlanning, input.startDate, plannerDraftStorageScope,
                     );
+                    if (stored) remember();
                     return stored
                         ? { success: true as const }
                         : { success: false as const, error: "Planner draft could not be stored in this browser session." };
                 }
+                if (draftResult.success) remember();
                 return draftResult;
             }
 
@@ -283,16 +310,23 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 if (planningDelta) {
                     return { input, result: await savePlannerDraft() };
                 }
+                // A known older plan must first become equal to the restored baseline;
+                // the existing guarded clear deliberately refuses a different draft.
+                if (knownPlannerDraft.current?.record && programmePlanningChanged(knownPlannerDraft.current.record.phases, published, knownPlannerDraft.current.record.start, publishedStart)) {
+                    const restored = await savePlannerDraft();
+                    if (!restored.success) return { input, result: restored };
+                }
                 clearLocalPlannerDraft(project.id, plannerDraftStorageScope);
                 const cleared = await clearProgrammePlannerDraftAction(
                     project.id, phasesForPublished, publishedStart,
                 );
+                if (cleared.success && knownPlannerDraft.current) knownPlannerDraft.current.record = null;
                 return { input, result: cleared.success ? trackResult : cleared };
             }
 
-            if (!planningDelta) {
-                return { input, result: { success: true as const } };
-            }
+            // This queue receives actual edits, never an unchanged opening. A manual
+            // reversion still has to overwrite an earlier autosaved planner draft,
+            // even when the current planning now equals the published programme.
             return { input, result: await savePlannerDraft() };
         }),
     ));
@@ -391,6 +425,13 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         state: "idle", kind: "auto", operation: null, context: saveContext,
     }));
     useEffect(() => { saveContextRef.current = saveContext; }, [saveContext]);
+    // A delayed confirmation must not act for an unmounted/different project or viewer.
+    const removalScope = JSON.stringify([projectId, project.id, plannerDraftViewerScope]);
+    const removalScopeRef = useRef<string | null>(removalScope);
+    useEffect(() => {
+        removalScopeRef.current = removalScope;
+        return () => { removalScopeRef.current = null; };
+    }, [removalScope]);
 
     const saveProgramme = async (kind: ProgrammeWrite["kind"], snapshot: Phase[], startDate: string) => {
         if (!workingPattern) return;
@@ -689,10 +730,12 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         const days = input.validity.badInput ? NaN : input.value === "" ? null : input.valueAsNumber;
         if (days !== null && (!Number.isInteger(days) || days < 1)) {
             setDurationError({ phase: phases[idx], message: "Whole days ≥1" });
+            input.scrollIntoView?.({ behavior: "instant", block: "center", inline: "nearest" });
             return;
         }
         if (days !== null && days > MAX_WORKING_DAYS) {
             setDurationError({ phase: phases[idx], message: `Max ${MAX_WORKING_DAYS} days` });
+            input.scrollIntoView?.({ behavior: "instant", block: "center", inline: "nearest" });
             return;
         }
         setDurationError(null);
@@ -719,17 +762,27 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         });
     };
 
-    const deletePhase = (idx: number) =>
-        setPhases((prev) =>
-            prev
-                .filter((_, i) => i !== idx)
-                .map((p) => ({
-                    ...p,
-                    dependsOn: (p.dependsOn || [])
-                        .filter((d) => d !== idx)
-                        .map((d) => (d > idx ? d - 1 : d)),
-                }))
-        );
+    const deletePhase = (idx: number) => {
+        const phase = phases[idx];
+        const current = () => removalScopeRef.current === removalScope && project.id === projectId &&
+            saveContextRef.current === saveContext && !isPending && !manualSaveRequest.current && !regenerationRequest.current;
+        if (!Number.isInteger(idx) || !phase || !current() || typeof window === "undefined" || typeof window.confirm !== "function") return;
+        const snapshot = JSON.stringify(phases);
+        const remaining = phases.filter((_, i) => i !== idx).map((p) => ({
+            ...p,
+            dependsOn: (p.dependsOn || []).filter((d) => d !== idx).map((d) => d > idx ? d - 1 : d),
+        }));
+        const trackingWarning = programmeTrackingAssociationError(proposalPhasesRef.current, remaining)
+            ? "\n\nLive tracking cannot be matched after this removal. Saving the programme may be refused; review live tracking before removing this stage."
+            : "";
+        const name = phase.name.trim() || "Unnamed stage";
+        if (!window.confirm(`Remove stage ${idx + 1}: ${name}?\n\nThis changes your editing draft, which auto-saves. Existing live tracking can save separately. Starts-after links to this stage are removed; other stage dates are kept.${trackingWarning}`)) return;
+        if (!current()) return;
+        setPhases((prev) => {
+            // Defensive guard for a queued/reused handler; native confirm itself blocks page JavaScript.
+            return JSON.stringify(prev) === snapshot ? remaining : prev;
+        });
+    };
 
     const addPhase = () => {
         const maxEnd = phases.reduce(
@@ -795,6 +848,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         attemptedSave = true;
                         // This existing action resolves only after its guarded write; refusals throw.
                         const outcome = await saveProgrammePhasesAction(projectId, resequenced, expectedWorkingPattern, toInputDate(programmeStart));
+                        if (knownPlannerDraft.current) knownPlannerDraft.current.record = null;
                         refreshWarning = outcome?.warning;
                         return true;
                     });
@@ -839,6 +893,10 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             }
         });
     };
+
+    const phonePhaseSummaries = displayPlan ? plannerPhonePhaseSummaries({
+        phases, displayPlan, reviewStages, finalWeekMarkerSet, toneOf,
+    }) : [];
 
     // ── Render ────────────────────────────────────────────────────────────
     if (!workingPattern) return <p role="alert">Check this job&apos;s saved working days before editing its programme.</p>;
@@ -989,7 +1047,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 <p role="alert" data-planner-review-notice className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
                     {reviewStages.length === 1 ? "1 stage has" : `${reviewStages.length} stages have`} no working days
                     ({reviewStages.map(index => phases[index].name || `Stage ${index + 1}`).join(", ")}). The estimate
-                    gave no labour quantity to work from. Set the days, or remove the stage, before the dated programme
+                    did not provide a usable labour quantity or hours for these stages. Check the estimate inputs and set the days, or remove the stage, before the dated programme
                     can include {reviewStages.length === 1 ? "it" : "them"}.
                 </p>
             )}
@@ -1017,21 +1075,11 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 </div>
             )}
 
-            {phases.length > 0 && displayPlan && (
-                <PlannerPhonePhaseList
-                    phases={phases}
-                    displayPlan={displayPlan}
-                    reviewStages={reviewStages}
-                    finalWeekMarkerSet={finalWeekMarkerSet}
-                    toneOf={toneOf}
-                />
-            )}
-
             {/* ── Gantt ── */}
             {phases.length > 0 && (
                 // Desktop (lg+): a long programme scrolls inside the card under a fixed header, and the
                 // stage columns stay in view while the timeline scrolls sideways. Below lg, stages edit
-                // here without the chart; dates sit in the phone phase list from the same displayPlan.
+                // here without the chart; each editor contains its canonical phone summary.
                 <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl lg:overflow-x-auto lg:max-h-[75vh]">
                     <div data-planner-editing-table-scroll className={`overflow-x-auto lg:overflow-x-visible ${phoneEditor.editorScroll}`}>
                     {/* Column headers */}
@@ -1116,6 +1164,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                                 {reviewStages.includes(idx) && <span data-planner-review-flag className="text-amber-400 font-semibold">Check days</span>}
                                             </div>
                                         </div>
+
+                                        {phonePhaseSummaries[idx]}
 
                                         {/* Calc days (working): only a length worked out from the stage's own labour hours is a calculation */}
                                         <div data-planner-calculated={idx} className={`w-14 flex items-center justify-center border-r border-slate-700/30 text-xs text-slate-400 ${phoneEditor.calculatedField}`}
@@ -1346,8 +1396,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     );
 }
 
-// ─── Phone phase list (canonical dates from displayPlan; chart is lg+ only) ───
-function PlannerPhonePhaseList({
+// ─── Per-editor phone summaries (same canonical dates; chart is lg+ only) ───
+function plannerPhonePhaseSummaries({
     phases,
     displayPlan,
     reviewStages,
@@ -1368,49 +1418,41 @@ function PlannerPhonePhaseList({
     }));
     const spanStart = Math.min(...stageTimes.map(t => t.start));
     const spanMs = Math.max(...stageTimes.map(t => t.end)) - spanStart;
-    return (
-        <ol
-            data-planner-phone-phase-list
-            className="lg:hidden space-y-2 rounded-xl border border-slate-700/50 bg-slate-800/50 p-3"
-            aria-label="Programme stages by date"
-        >
-            {phases.map((phase, idx) => {
-                const stage = displayPlan.stages[idx];
-                if (!stage) return null;
-                const tone = toneOf(phase, idx);
-                const start = new Date(stage.start_date + "T00:00:00");
-                const end = new Date(stage.end_date + "T00:00:00");
-                const pattern = displayPlan.basis === "job_working_days" ? displayPlan.working_pattern : undefined;
-                const time = stageTimes[idx];
-                const left = spanMs > 0 ? ((time.start - spanStart) / spanMs) * 100 : 0;
-                const width = spanMs > 0 ? Math.min(Math.max(((time.end - time.start) / spanMs) * 100, 2), 100 - left) : 100;
-                return (
-                    <li key={idx} data-planner-phone-phase={idx} className="min-w-0 rounded-lg border border-slate-700/40 bg-slate-900/60 px-3 py-2.5">
-                        <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-2 min-w-0">
-                                <span className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${tone.dot}`} aria-hidden="true" />
-                                <span className="text-sm font-semibold text-slate-100 break-words">{phase.name}</span>
-                                {finalWeekMarkerSet.has(idx) && <span className="text-yellow-500 text-xs" aria-hidden="true">★</span>}
-                                {reviewStages.includes(idx) && (
-                                    <span data-planner-review-flag className="text-amber-400 text-xs font-semibold">Check days</span>
-                                )}
-                            </div>
-                            <span className="text-xs text-slate-300 shrink-0 text-right" data-planner-phone-phase-duration>
-                                {formatWorkingDuration(stage.working_days, pattern)}
-                            </span>
-                        </div>
-                        <p className="mt-1 text-xs text-slate-400 pl-4" data-planner-phone-phase-dates>
-                            {fmtDate(start)} – {fmtDate(end)}
-                            {phase.manhours > 0 && <span> · {Math.round(phase.manhours)}h</span>}
-                        </p>
-                        <div className="relative mt-2 ml-4 h-1.5 rounded-full bg-slate-700/50" aria-hidden="true" data-planner-phone-phase-span>
-                            <div className={`absolute inset-y-0 rounded-full ${tone.dot}`} style={{ left: `${left}%`, width: `${width}%` }} />
-                        </div>
-                    </li>
-                );
-            })}
-        </ol>
-    );
+    return phases.map((phase, idx) => {
+        const stage = displayPlan.stages[idx];
+        if (!stage) return null;
+        const tone = toneOf(phase, idx);
+        const start = new Date(stage.start_date + "T00:00:00");
+        const end = new Date(stage.end_date + "T00:00:00");
+        const pattern = displayPlan.basis === "job_working_days" ? displayPlan.working_pattern : undefined;
+        const time = stageTimes[idx];
+        const left = spanMs > 0 ? ((time.start - spanStart) / spanMs) * 100 : 0;
+        const width = spanMs > 0 ? Math.min(Math.max(((time.end - time.start) / spanMs) * 100, 2), 100 - left) : 100;
+        return (
+            <div key={idx} data-planner-phone-phase={idx} className="col-span-2 lg:hidden min-w-0 rounded-lg border border-slate-700/40 bg-slate-900/60 px-3 py-2.5">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2 min-w-0">
+                        <span className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${tone.dot}`} aria-hidden="true" />
+                        <span className="text-sm font-semibold text-slate-100 break-words">{phase.name}</span>
+                        {finalWeekMarkerSet.has(idx) && <span className="text-yellow-500 text-xs" aria-hidden="true">★</span>}
+                        {reviewStages.includes(idx) && (
+                            <span data-planner-review-flag className="text-amber-400 text-xs font-semibold">Check days</span>
+                        )}
+                    </div>
+                    <span className="text-xs text-slate-300 shrink-0 text-right" data-planner-phone-phase-duration>
+                        {formatWorkingDuration(stage.working_days, pattern)}
+                    </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-400 pl-4" data-planner-phone-phase-dates>
+                    {fmtDate(start)} – {fmtDate(end)}
+                    {phase.manhours > 0 && <span> · {Math.round(phase.manhours)}h</span>}
+                </p>
+                <div className="relative mt-2 ml-4 h-1.5 rounded-full bg-slate-700/50" aria-hidden="true" data-planner-phone-phase-span>
+                    <div className={`absolute inset-y-0 rounded-full ${tone.dot}`} style={{ left: `${left}%`, width: `${width}%` }} />
+                </div>
+            </div>
+        );
+    });
 }
 
 // ─── Live Tracking Panel ──────────────────────────────────────────────────────

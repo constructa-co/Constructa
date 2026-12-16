@@ -165,6 +165,7 @@ export const BoQLineSchema = z.object({
 export const CreateBoQEstimateSchema = z.object({
     projectId: Uuid,
     boq: z.object({
+        rate_basis: z.enum(["cost", "sell"]).optional(),
         filename:   NonEmptyString(500),
         sections:   z.array(z.string().max(200)).max(100),
         lines:      z.array(BoQLineSchema).min(1).max(2000),

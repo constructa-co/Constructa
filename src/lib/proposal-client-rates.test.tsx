@@ -8,8 +8,10 @@ import { buildProposalPublicationSnapshot, type ProposalPublicationSnapshot } fr
 import { PAGE, renderProposalBrochure } from "./pdf/proposal-brochure";
 import { clientBoQDisplayRate } from "./client-boq-export"; // Test-only import; document must not import XLSX.
 import { roundMoney } from "./financial";
+import { jsPDF } from "jspdf";
 
-const LONG_UNIT="synthetic measurement unit with a long public label";
+const LONG_UNIT="synthetic measurement unit with long public label";
+const RATE_BASIS="Rates are before VAT and calculated from each line total.";
 const GOLDENS=["All-in rate £3.33333333 per m2","All-in rate £6,250.00 per m3","All-in rate £20.00 per m2","All-in rate -£5.00 per m2","All-in rate £100.00 per sum","All-in rate £1.42857143 per day"];
 function scenario(count:number,version=9){
     const input=minimalInput();input.versionNumber=7;
@@ -22,6 +24,7 @@ function scenario(count:number,version=9){
             unit_rate:999999.1234,estimate_line_components:[{description:"RESOURCE_COST_SENTINEL",unit_rate:888888.4321}],
         }))};
     const snapshot=buildProposalPublicationSnapshot(input);
+    expect(snapshot.commercial.fee_items.find(row=>row.client_ref==="R07")?.unit).toBe(LONG_UNIT);
     // Planned9 must compile while the dependency still stamps8.
     snapshot.document_presentation_version=version as NonNullable<ProposalPublicationSnapshot["document_presentation_version"]>;
     return {input,snapshot};
@@ -42,6 +45,7 @@ for(const count of [12,55])describe(`${count}-line public derived rates`,()=>{
     it("adds pinned all-in client rates to the actual shared document without changing public pennies or snapshots",()=>{
         const {snapshot}=scenario(count);const before=JSON.stringify(snapshot);const doc=buildProposalDocument(snapshot);const rows=priceItems(doc);
         expect(rows.slice(0,6).map(row=>row.rate)).toEqual(GOLDENS);
+        expect(JSON.stringify(doc)).toContain(RATE_BASIS);
         for(const row of rows){
             const item=snapshot.commercial.fee_items.find(item=>item.client_ref===row.reference)!;
             const parsed=row.rate?.match(/^All-in rate (-?£[\d,]+(?:\.\d+)?) per /);
@@ -57,17 +61,20 @@ for(const count of [12,55])describe(`${count}-line public derived rates`,()=>{
     });
     it("renders client rates in real proposal HTML, not internal stored rates",()=>{
         const {snapshot}=scenario(count);const html=renderToStaticMarkup(createElement(ProposalDocumentView,{doc:buildProposalDocument(snapshot)}));
-        for(const rate of GOLDENS)expect(html).toContain(rate);safePublicOutput(html);
+        for(const rate of GOLDENS)expect(html).toContain(rate);expect(html).toContain(RATE_BASIS);safePublicOutput(html);
         expect(html).toContain("0.0004 m3");expect(html).toContain("1.2345 m2");
     });
     it("writes client rates into serialized PDF text with wrapped-rate row space and sound page bounds",()=>{
         const {snapshot}=scenario(count);const doc=buildProposalDocument(snapshot);const {rendered,text}=pdfResult(doc);
-        for(const rate of GOLDENS)expect(text).toContain(rate);safePublicOutput(text);
+        for(const rate of GOLDENS)expect(text).toContain(rate);expect(text.replace(/\s+/g," ")).toContain(RATE_BASIS);safePublicOutput(text);
         for(let i=1;i<=count;i++)expect(text.replace(/\s+/g," ")).toContain(`R${String(i).padStart(2,"0")} Synthetic rate ${i}`);
         const legacy=pdfResult(buildProposalDocument({...snapshot,document_presentation_version:8})).rendered;
         const rows=rendered.layout.filter(e=>e.section==="price"&&e.kind==="row");
         const oldRows=legacy.layout.filter(e=>e.section==="price"&&e.kind==="row");
-        expect(rows[6].bottom-rows[6].top).toBeGreaterThan(oldRows[6].bottom-oldRows[6].top);
+        const measure=new jsPDF({unit:"mm",format:"a4"});measure.setFont("helvetica","normal");measure.setFontSize(9);
+        const rateLines=measure.splitTextToSize(`All-in rate £15.14285714 per ${LONG_UNIT}`,PAGE.contentWidth-42) as string[];
+        for(const line of rateLines)expect(text).toContain(line);
+        expect(rows[6].bottom-rows[6].top-(oldRows[6].bottom-oldRows[6].top)).toBeGreaterThanOrEqual(4.4*rateLines.length-0.011);
         for(const entry of rendered.layout){expect(entry.top).toBeGreaterThanOrEqual(PAGE.contentTop-4.01);expect(entry.bottom).toBeLessThanOrEqual(PAGE.contentBottom+0.01);}
     });
     for(const version of [1,2,3,4,5,6,7,8])it(`keeps issued presentation${version} free of the new rate field and text`,()=>{

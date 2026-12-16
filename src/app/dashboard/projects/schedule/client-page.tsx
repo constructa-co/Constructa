@@ -689,10 +689,12 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         const days = input.validity.badInput ? NaN : input.value === "" ? null : input.valueAsNumber;
         if (days !== null && (!Number.isInteger(days) || days < 1)) {
             setDurationError({ phase: phases[idx], message: "Whole days ≥1" });
+            input.scrollIntoView?.({ behavior: "instant", block: "center", inline: "nearest" });
             return;
         }
         if (days !== null && days > MAX_WORKING_DAYS) {
             setDurationError({ phase: phases[idx], message: `Max ${MAX_WORKING_DAYS} days` });
+            input.scrollIntoView?.({ behavior: "instant", block: "center", inline: "nearest" });
             return;
         }
         setDurationError(null);

@@ -24,8 +24,14 @@ declare global {
 const REFUSE_ERROR = "Import fixture: price saves are outside this offline capture.";
 const ADVANCED_REFUSE = "Import fixture: advanced estimating data is outside this offline capture.";
 
-export default function EstimateLayoutHost({ scenario }: { scenario: EstimateLayoutScenario }) {
-    const built = useMemo(() => buildEstimateLayoutFixture(scenario), [scenario]);
+export default function EstimateLayoutHost({ scenario, activityContext = false }: { scenario: EstimateLayoutScenario; activityContext?: boolean }) {
+    const built = useMemo(() => {
+        const fixture = buildEstimateLayoutFixture(scenario);
+        if (activityContext) for (const estimate of fixture.estimates) {
+            estimate.estimate_lines.slice(0, 2).forEach(line => { line.description = "Repeated synthetic work"; });
+        }
+        return fixture;
+    }, [scenario, activityContext]);
     const callsRef = useRef<string[]>([]);
 
     const server = useMemo((): EstimatingServer => ({
@@ -70,7 +76,9 @@ export default function EstimateLayoutHost({ scenario }: { scenario: EstimateLay
                         server={server}
                         pricingAssistantEnabled={false}
                         pricingAssistantOffReason="not_approved"
-                        loadAdvancedData={async () => ({ ok: false, error: ADVANCED_REFUSE })}
+                        loadAdvancedData={async () => activityContext
+                            ? { ok: true, data: { orgId: "synthetic-activity-org", costLibrary: [], rateBuildups: [], labourRates: [], preferredTrades: [] } }
+                            : { ok: false, error: ADVANCED_REFUSE }}
                     />
                 </div>
             </DashboardRouteShell>

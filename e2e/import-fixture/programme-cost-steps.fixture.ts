@@ -1,0 +1,101 @@
+import { test, expect } from "@playwright/test";
+import { writeFile } from "node:fs/promises";
+for (const count of [6, 16]) for (const width of [375, 1440]) {
+    test(`programme cost steps ${count} stages at ${width}px`, async ({ page, context }, info) => {
+        test.skip(info.project.name !== "desktop", "Separate mouse viewports with one native Space activation; not full touch/keyboard evidence.");
+        await page.setViewportSize({ width, height: 900 });
+        const blocked: string[] = [];
+        const refusedNavigation: string[] = [];
+        await context.route("**/*", route => { const url = new URL(route.request().url()); if (url.hostname !== "127.0.0.1" || route.request().method() !== "GET") { blocked.push(route.request().method()); return route.abort(); } if (url.pathname.startsWith("/dashboard/")) { refusedNavigation.push(url.pathname); return route.abort(); } return route.continue(); });
+        await page.goto(`/admin-e2e-import-fixture/programme-cost-steps?count=${count}`);
+        const panel = page.locator("[data-programme-costs]");
+        await expect(panel.locator("[data-programme-costs-change]")).toBeVisible();
+        const money = await panel.locator("[data-programme-costs-change]").innerText();
+        const lines = await panel.locator("[data-programme-cost-line]").allTextContents();
+        const height = await panel.evaluate(node => node.getBoundingClientRect().height);
+        await writeFile(info.outputPath(`cost-steps-${count}-${width}.json`), JSON.stringify({ count, width, money, lines, height }));
+        await page.screenshot({ path: info.outputPath(`cost-steps-${count}-${width}-initial.png`), fullPage: true });
+        const mobileHire = panel.locator("[data-off-hire-mobile-card]");
+        const desktopHire = panel.locator("[data-off-hire-desktop]");
+        if (width === 375) { await expect(mobileHire).toBeVisible(); await expect(desktopHire).not.toBeVisible(); }
+        else { await expect(mobileHire).not.toBeVisible(); await expect(desktopHire).toBeVisible(); }
+        for (const key of ["on", "off", "charged"]) {
+            const date = await panel.locator(`[data-off-hire-${key}]`).getAttribute(`data-off-hire-${key}`);
+            expect(date).toMatch(/^2027-/);
+            await expect(panel.locator(`[data-off-hire-card-${key}]`)).toHaveAttribute(`data-off-hire-card-${key}`, date!);
+        }
+        await expect(panel.locator("[data-programme-cost-step]")).toHaveCount(3);
+        for (const id of ["labour", "attendance", "hire"]) await expect(panel.locator(`[data-programme-cost-step="${id}"]`)).not.toHaveAttribute("open", "");
+        const guidance = panel.locator("#programme-costs-double-charge-guidance");
+        await expect(guidance).toBeVisible();
+        expect(await guidance.evaluate(node => node.closest("[data-programme-cost-step]") === null)).toBe(true);
+        await expect(panel.locator("[data-programme-costs-duplicates]")).toBeVisible();
+        const labour = panel.locator('[data-programme-cost-step="labour"]');
+        const summary = labour.locator("summary");
+        await summary.focus(); await summary.press("Space");
+        await expect(labour).toHaveAttribute("open", "");
+        await page.getByLabel("Crew name", { exact: true }).fill("Retained crew draft");
+        await page.getByLabel("Productive hours per shift", { exact: true }).fill("30");
+        await summary.click(); await expect(labour).not.toHaveAttribute("open", "");
+        const crewIssue = panel.locator("[data-programme-crew-issues]");
+        await expect(crewIssue).toBeVisible();
+        await expect(crewIssue).toContainText("productive hours per shift must be more than 0 and no more than 24");
+        expect(await crewIssue.evaluate(node => node.closest("[data-programme-cost-step]") === null)).toBe(true);
+        await summary.click(); await expect(page.getByLabel("Crew name", { exact: true })).toHaveValue("Retained crew draft");
+        await expect(page.getByLabel("Productive hours per shift", { exact: true })).toHaveValue("30");
+        await page.getByLabel("Productive hours per shift", { exact: true }).fill("8");
+        await expect(crewIssue).toHaveCount(0);
+        await summary.click();
+        expect(await panel.locator("[data-programme-costs-change]").innerText()).toBe(money);
+        expect(await panel.locator("[data-programme-cost-line]").allTextContents()).toEqual(lines);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await expect(panel.getByRole("button", { name: "Apply programme costs to the estimate", exact: true })).toBeDisabled();
+        expect(blocked).toEqual([]);
+        expect(refusedNavigation.every(path => path.startsWith("/dashboard/"))).toBe(true);
+        await writeFile(info.outputPath(`cost-steps-network-${count}-${width}.json`), JSON.stringify({ unexpected: blocked, refusedLocalNavigation: refusedNavigation }));
+        await page.screenshot({ path: info.outputPath(`cost-steps-${count}-${width}-retained.png`), fullPage: true });
+    });
+}
+
+for (const count of [6, 16]) {
+    test(`merged labour provenance stays visible with ${count} stages at 375px`, async ({ page, context }, info) => {
+        test.skip(info.project.name !== "desktop", "375px mouse fixture, not hosted save or full keyboard/touch proof.");
+        await page.setViewportSize({ width: 375, height: 900 });
+        const blocked: string[] = [];
+        const refusedNavigation: string[] = [];
+        await context.route("**/*", route => { const url = new URL(route.request().url()); if (url.hostname !== "127.0.0.1" || route.request().method() !== "GET") { blocked.push(route.request().method()); return route.abort(); } if (url.pathname.startsWith("/dashboard/")) { refusedNavigation.push(url.pathname); return route.abort(); } return route.continue(); });
+        await page.goto(`/admin-e2e-import-fixture/programme-cost-steps?count=${count}&basis=missing`);
+        const panel = page.locator("[data-programme-costs]");
+        const money = await panel.locator("[data-programme-costs-change]").innerText();
+        const lines = await panel.locator("[data-programme-cost-line]").allTextContents();
+        for (const id of ["labour", "attendance", "hire"]) await expect(panel.locator(`[data-programme-cost-step="${id}"]`)).not.toHaveAttribute("open", "");
+        const warning = panel.locator("[data-programme-labour-basis-warning]");
+        await expect(warning).toHaveCount(1); await expect(warning).toBeVisible();
+        await expect(warning).toContainText("Synthetic stage 1:");
+        await expect(warning).toContainText("a full minimum gang on top of bundled labour");
+        expect(await warning.evaluate(node => node.closest("[data-programme-cost-step]") === null)).toBe(true);
+        const partial = panel.getByText(/^Positive stage hours may cover only built-up lines/);
+        await expect(partial).toBeVisible();
+        await expect(partial).toContainText("Newly built-up hours are not automatically copied to a saved programme");
+        expect(await partial.evaluate(node => node.closest("[data-programme-cost-step]") === null)).toBe(true);
+        await page.screenshot({ path: info.outputPath(`cost-steps-missing-${count}-375.png`), fullPage: true });
+        const labour = panel.locator('[data-programme-cost-step="labour"]');
+        await labour.locator("summary").click();
+        const override = panel.getByPlaceholder("Confirm number", { exact: true });
+        await expect(override).toHaveCount(1);
+        await expect(override).toHaveAttribute("aria-describedby", "programme-costs-double-charge-guidance");
+        await page.getByLabel("Crew name", { exact: true }).fill("Retained combined provenance draft");
+        await labour.locator("summary").click();
+        await expect(labour).not.toHaveAttribute("open", ""); await expect(warning).toBeVisible();
+        await labour.locator("summary").click();
+        await expect(page.getByLabel("Crew name", { exact: true })).toHaveValue("Retained combined provenance draft");
+        await labour.locator("summary").click();
+        expect(await panel.locator("[data-programme-costs-change]").innerText()).toBe(money);
+        expect(await panel.locator("[data-programme-cost-line]").allTextContents()).toEqual(lines);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await expect(panel.getByRole("button", { name: "Apply programme costs to the estimate", exact: true })).toBeDisabled();
+        expect(blocked).toEqual([]);
+        expect(refusedNavigation.every(path => path.startsWith("/dashboard/"))).toBe(true);
+        await writeFile(info.outputPath(`cost-steps-missing-${count}-375.json`), JSON.stringify({ count, width: 375, money, lines, warning: await warning.innerText(), partial: await partial.innerText(), closed: await labour.getAttribute("open") === null, unexpected: blocked, refusedLocalNavigation: refusedNavigation }));
+    });
+}

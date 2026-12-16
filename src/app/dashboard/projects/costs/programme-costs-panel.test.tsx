@@ -365,3 +365,18 @@ describe("programme mapping keeps manual inputs", () => {
         expect(computeProgrammeCosts(PROGRAMME, NAMED_INPUTS)).toEqual(before);
     });
 });
+
+it("keeps merged labour provenance and refresh warnings outside the closed labour section", () => {
+    const programme = { ...PROGRAMME, programme_phases: PROGRAMME.programme_phases.map((stage, index) => ({ ...stage, manhours: index === 0 ? 0 : stage.manhours })) };
+    const html = render([LABOUR], { programme, initialInputs: NAMED_INPUTS });
+    const fold = html.indexOf('data-programme-cost-step="labour"');
+    expect(fold).toBeGreaterThan(0);
+    for (const warning of ["No positive labour hours are stored for this stage", "Positive stage hours may cover only built-up lines", "Newly built-up hours are not automatically copied to a saved programme"]) {
+        expect(html.indexOf(warning)).toBeGreaterThan(0);
+        expect(html.indexOf(warning)).toBeLessThan(fold);
+    }
+    expect(html).toContain("Groundworks");
+    expect(html).toContain('aria-describedby="programme-costs-double-charge-guidance"');
+    expect(html).toContain('placeholder="Confirm number"');
+    expect(html).not.toMatch(/<details[^>]*open[^>]*data-programme-cost-step="labour"/);
+});

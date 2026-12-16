@@ -161,7 +161,8 @@ it.each([12,55])("persists all %i preview row ordinals before any database retur
     const db = buildSupabase({returnedLineCount:count});
     mocks.requireEditableProjectAccess.mockResolvedValue({supabase:{from:db.from}});
     const rows = Array.from({length:count},(_,i)=>line({client_ref:`Z-${count-i}`,description:`Work ${i}`,quantity:i+1,unit_rate:3,line_total:(i+1)*3}));
-    await createBoQEstimateAction(PROJECT_ID,{filename:"synthetic.xlsx",sections:["General"],totalLines:count,lines:rows});
+    const result = await createBoQEstimateAction(PROJECT_ID,{rate_basis:"cost",filename:"synthetic.xlsx",sections:["General"],totalLines:count,lines:rows});
+    expect(result.success).toBe(true);
     expect(db.insertedLines.map(row=>row.sort_order)).toEqual(rows.map((_,i)=>i));
     expect(db.insertedLines.map(row=>row.client_ref)).toEqual(rows.map(row=>row.client_ref));
 });

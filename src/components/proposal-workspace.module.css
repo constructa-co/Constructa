@@ -289,3 +289,32 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* The dashboard phone navigation is fixed at 3.5rem (56px by default). Only the compact action
+   strip sticks; the much taller project title remains in normal document flow. */
+.withDraftSaveBar { --proposal-draft-save-top: 3.5rem; }
+.draftSaveBar {
+    position: sticky;
+    /* Dashboard main padding already clears the fixed phone header. */
+    top: 0;
+    z-index: 20;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--review-border);
+    border-radius: 16px;
+    background: var(--review-surface);
+    color: var(--review-ink);
+}
+.draftSaveBar > [data-save-status] { min-width: 0; white-space: normal; }
+/* Keep explicit field/section focus and existing outcome scrolling below the
+   compact strip, including wrapped status text, without changing focus policy. */
+.withDraftSaveBar :is([id], input, textarea, select, [data-review-save-error], [data-proposal-send-outcome]) {
+    scroll-margin-top: calc(var(--proposal-draft-save-top) + 7rem);
+}
+@media (min-width: 768px) {
+    .withDraftSaveBar { --proposal-draft-save-top: 0px; }
+}

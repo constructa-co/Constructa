@@ -1860,12 +1860,29 @@ Added an unused pure single-stage duration API with explicit per-bill-unit/whole
 Normally merged current main into the held crew-duration draft. Kept both changelog histories; pure calculator and its tests are unchanged. Fresh cloud checks pending. Vercel Preview remains failing its Supabase target configuration guard; no settings or release changes.
 
 
+## 14 December 2026 — D191 client row penny agreement
+- Existing client Excel reconciliation row could disagree with publication/PDF row pennies despite equal totals. ActualcloudRED4cases e04107b8/49343425837/job151844660775: domestic12→13rows/3p lastworkdifference; synthetic55→56rows/14p. Held277 does not modify this source path; no duplicate/held-branch stack.
+- Excel now uses existing proposal last-adjusted-work-line allocation after unchanged toleranceguard, never PC/provisionalface amounts; existing display-rate helper/reconciliation fallback and finalsumguard retained. Client note discloses pennies, sign-reversal refuses export. No financial engine/VAT/default/save/publication/schema/settings change.
+- Four original REDcases unchanged; added allowance-only/credit/sign safety cases. Cloudoriginalchecks and independent10+attack review pending. No fullprelimabsorption or realRev04 acceptance claim.
+
+- Firstcorrection34583b17 passed all4originalrow-parity regressions. Two added safetyfixtures incorrectly assumed1.005roundsup underexistingJSroundMoney; normaltest-onlychilduses1.006soexistingroundingdeterministicallyexercisesallowancefallbackandsignflip. Assertions/financialengineunchanged; rawfailedjob151846847633retained.
+
+- IndependentreviewM1load-orderlimit reproduced with two additional12/55reverse-order REDtests c7d0ac02cloud49345668960shard3job151852882540 (original4PASS). Both Excel/publication now share used stable-saved-id penny-target selector, no displayrow reorder. Legacyabsent/duplicate-id arraysretainlast-workfallback; no malformedidentity or crossrevisionparityclaim. Financialtotal/VAT/defaults/records/schemaunchanged.
+- Lowreviewnotesaddressed: clientnote saysonepriceditem, genuinepennycreditfixture, explicit0pricecellsinsteadblank. Noalreadyissued snapshotmutation. Finalexactheadreview/cloudchecks pending.
+
 ## 14 December 2026 — D190 two review notes
 - Quote sense-check labels the current estimate values, explicitly including possible unconfirmed Advanced edits; no successful-save claim for money/build-up hours. Confirmed clarification/programme wording remains scoped to those separate facts. No engine, action, save or price change.
 - Closed-applications hero uses ordinary text instead of loading the legacy poster/video containing an application invitation. Original media files are preserved; no collection flag, settings, date promise or replacement video claim.
 - Test-first cloud baseline0a58eb49: both domestic12 and Shoreline-shaped55 current-value cases fail, both intro flag states fail; raw job logs retained privately. Correction carries unchanged four new regressions plus updated existing intended closed-state media assertions. Independent review and final cloud checks pending.
 
 - Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
+
+## 16 December 2026 — D200 grouped activity context baseline
+- Test-first only: real simple/Advanced consumers must compact closed activity labels when a visible group heading supplies context, while retaining distinct line ordinal/description/current-activity accessible names. Ungrouped simple wording and dirty/refused editor state remain controls.
+- Existing fail-closed estimate-layout fixture optionally supplies static read-only Advanced data and duplicate synthetic descriptions; all existing default refusal behavior remains. Eight manual-price 12/55-line,375/1440 cases capture BEFORE images/metrics before the compact-label target. No save/hosted/client-BoQ or full-journey acceptance claim; application source unchanged pending actual cloud RED.
+- Actual baseline cloud failures: two closed-label/name component targets, two simple parent grouped-context targets and two Advanced ordinal-context targets. Minimal repair compacts only grouped closed buttons and passes actual line/description/current-section accessible context; no editor state, callback, action, pricing or grouping changes. Seven new unit and eight browser regressions unchanged. Local candidate pending independent review and immutable BEFORE inspection.
+- Independent review found three obsolete Advanced browser text expectations; updated exact compact text plus full current-activity accessible names. Ungrouped simple accessible name now remains identical to visible wording. Suppressed only the repeated saved-row section span when a visible grouped heading exists; quantity/rate/type/badges remain. Two focused tests precede this follow-up; no claim of separate cloud RED for those refinements.
+- Targeted review corrected the legacy fixture's initial paving accessible ordinal to Line 2 (excavation precedes it in Groundworks); after sole-line regroup it remains Line 1. Product and all new regressions unchanged.
 
 ## D209 — desktop closed stage-name identification (test-first)
 - Existing shared-prefix 6/16-stage guarded fixture now checks visible desktop closed-name text bounds and unchanged input/date/dependency arrays, focus/blur and phone context at 375/1440. Baseline app unchanged; source/browser RED pending. No hosted save or whole-journey claim.

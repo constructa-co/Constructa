@@ -183,7 +183,7 @@ describe("client-safe BoQ export", () => {
         expect(roundMoney(3 * exportLines[0].unit_rate!)).toBe(1);
     });
 
-    it("adds an explicit rounding reconciliation line instead of silently adjusting a priced line", () => {
+    it("puts rounding pennies on the same final adjusted work line as the proposal", () => {
         const e = estimate(
             [
                 line({ description: "SYNTH strip out", line_total: 1010.1 }),
@@ -197,13 +197,35 @@ describe("client-safe BoQ export", () => {
         const kitchen = exportLines.find((l) => l.description.includes("fit kitchen"))!;
         const expectedMarked = roundMoney(1010.1 * 1.265);
         expect(strip.line_total).toBe(expectedMarked);
-        expect(kitchen.line_total).toBe(expectedMarked);
+        expect(kitchen.line_total).toBe(1277.77);
         expect(exportLines.find((l) => l.line_total === 7500)?.description).toContain("PC");
         const rounding = exportLines.find((l) => l.is_rounding_reconciliation);
-        expect(rounding?.description).toBe(CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL);
-        expect(rounding?.line_total).not.toBe(0);
+        expect(rounding).toBeUndefined();
+        expect(exportLines).toHaveLength(3);
         const sum = exportLines.reduce((s, l) => s + l.line_total, 0);
         expect(sum).toBe(computeContractSumValue(e, e.estimate_lines));
+    });
+
+    it("leaves face-value allowances untouched when no adjusted work line exists", () => {
+        const e = estimate([line({line_total:1.006,line_type:"pc_sum"}),line({id:"ps",line_total:1.006,line_type:"provisional_sum"})], {overhead_pct:0,profit_pct:0,risk_pct:0,prelims_pct:0});
+        const {exportLines,contractSum}=buildClientSafeBoQLines(e,e.estimate_lines);
+        expect(exportLines.slice(0,2).map(l=>l.line_total)).toEqual([1.01,1.01]);
+        expect(exportLines.at(-1)?.description).toBe(CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL);
+        expect(exportLines.at(-1)?.line_total).toBe(-0.01);
+        expect(contractSum).toBe(2.01);
+    });
+
+    it("matches the final credit line's proposal penny without reversing its sign", () => {
+        const e=estimate([...Array.from({length:3},(_,i)=>line({id:String(i),line_total:1000.01})),line({id:"credit",line_total:-1000})],{overhead_pct:10,profit_pct:15,risk_pct:0,prelims_pct:0});
+        const {exportLines,contractSum}=buildClientSafeBoQLines(e,e.estimate_lines);
+        expect(exportLines).toHaveLength(4);
+        expect(exportLines.at(-1)?.line_total).toBe(-1264.99);
+        expect(contractSum).toBe(2530.04);
+    });
+
+    it("refuses penny allocation that would reverse a work item's sign", () => {
+        const e=estimate([line({line_total:0.01}),...Array.from({length:3},(_,i)=>line({id:`allowance-${i}`,line_total:1.006,line_type:"pc_sum"}))],{overhead_pct:0,profit_pct:0,risk_pct:0,prelims_pct:0,discount_pct:50});
+        expect(()=>buildClientSafeBoQLines(e,e.estimate_lines)).toThrow(/reverse.*sign/);
     });
 
     it("rejects unexplained tie-out gaps beyond rounding tolerance", () => {
@@ -221,4 +243,15 @@ describe("client-safe BoQ export", () => {
         expect(rows.some(([l]) => l.includes("domestic reverse charge"))).toBe(true);
         expect(rows.some(([l]) => l.startsWith("VAT ("))).toBe(false);
     });
+});
+
+it("shows a genuine zero after penny allocation rather than blank client price cells", () => {
+    const e=estimate([line({id:"z",client_ref:"ZERO",line_total:0.01}),line({id:"a",line_total:1.006,line_type:"pc_sum"}),line({id:"b",line_total:1.006,line_type:"provisional_sum"})],{overhead_pct:0,profit_pct:0,risk_pct:0,prelims_pct:0});
+    const bytes=serializeClientBoQWorkbook(buildClientBoQWorkbook(e));
+    const wb=XLSX.read(bytes,{type:"array"});
+    const rows=XLSX.utils.sheet_to_json<Array<string|number>>(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""});
+    const row=rows.find(row=>row[0]==="ZERO")!;
+    expect(row[4]).toBe(0);
+    expect(row[5]).toBe(0);
+    expect(e.estimate_lines[0].line_total).toBe(0.01);
 });

@@ -6,6 +6,8 @@ import type { ProgrammeCostSource } from "@/lib/programme-costs";
 import { quoteSenseCheck } from "@/lib/quote-sense-check";
 import type { WorkspaceStyles } from "@/lib/workspace-styles";
 
+const CHECK_GROUPS = [["review", "Needs a look"], ["not-checked", "Not checked"], ["checked", "Checked current values"]] as const;
+
 export default function QuoteSenseCheck({ estimate, programme, clarifications, clarificationsUnsaved, s }: {
     estimate: Estimate | null; programme?: ProgrammeCostSource | null; clarifications?: string | null; clarificationsUnsaved?: boolean; s: WorkspaceStyles;
 }) {
@@ -24,8 +26,17 @@ export default function QuoteSenseCheck({ estimate, programme, clarifications, c
             </label>
         </div>
         <p id="quote-review-only" className={`mt-2 text-sm ${s.muted}`}>Optional review references only. They are not saved, sent or used in your price or programme. Enter plain numbers without commas. Re-enter them after changing estimate.</p>
-        <ul className={`mt-3 space-y-3 text-sm ${s.body}`}>
-            {checks.map(check => <li key={check.id} className="break-words"><strong>{check.state === "review" ? "Review" : check.state === "not-checked" ? "Not checked" : "Checked current value"}: </strong>{check.text}</li>)}
-        </ul>
+        <div className="mt-3 space-y-3">
+            {CHECK_GROUPS.map(([state, title]) => {
+                const group = checks.filter(check => check.state === state);
+                const headingId = `quote-check-group-${state}`;
+                return <section key={state} className="rounded-lg border border-slate-500/30 p-3" data-quote-check-group={state} aria-labelledby={headingId}>
+                    <h3 id={headingId} className={`text-sm font-semibold ${state === "review" ? s.errorText : s.heading}`}>{title} ({group.length})</h3>
+                    {group.length ? <ul className={`mt-2 space-y-2 text-sm ${s.body}`}>
+                        {group.map(check => <li key={check.id} data-quote-check-id={check.id} className="break-words">{check.text}</li>)}
+                    </ul> : <p className={`mt-2 text-sm ${s.muted}`}>No checks in this group.</p>}
+                </section>;
+            })}
+        </div>
     </section>;
 }

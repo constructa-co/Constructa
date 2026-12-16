@@ -989,7 +989,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 <p role="alert" data-planner-review-notice className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
                     {reviewStages.length === 1 ? "1 stage has" : `${reviewStages.length} stages have`} no working days
                     ({reviewStages.map(index => phases[index].name || `Stage ${index + 1}`).join(", ")}). The estimate
-                    gave no labour quantity to work from. Set the days, or remove the stage, before the dated programme
+                    did not provide a usable labour quantity or hours for these stages. Check the estimate inputs and set the days, or remove the stage, before the dated programme
                     can include {reviewStages.length === 1 ? "it" : "them"}.
                 </p>
             )}

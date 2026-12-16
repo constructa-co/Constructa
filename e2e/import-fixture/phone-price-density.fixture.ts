@@ -72,8 +72,15 @@ for (const scenario of ["domestic", "commercial"] as const) {
                         expect(overlapX > 0 && overlapY > 0).toBe(false);
                     }
                 }
-                // Actual density contract: price and its actions occupy the same grid row, not an arbitrary pixel-height gate.
-                expect(Math.min(metrics.price.bottom, metrics.actions.bottom) - Math.max(metrics.price.top, metrics.actions.top)).toBeGreaterThan(0);
+                if (largeMoney) {
+                    // Keep financial digits on one line; an intrinsic action wrap is safer than forced co-location.
+                    expect(metrics.textRects).toHaveLength(1);
+                    expect(metrics.textRects[0].left).toBeGreaterThanOrEqual(metrics.price.left - 1);
+                    expect(metrics.textRects[0].right).toBeLessThanOrEqual(metrics.price.right + 1);
+                } else {
+                    // Actual density contract: price and its actions occupy the same grid row, not an arbitrary pixel-height gate.
+                    expect(Math.min(metrics.price.bottom, metrics.actions.bottom) - Math.max(metrics.price.top, metrics.actions.top)).toBeGreaterThan(0);
+                }
             });
         }
     }

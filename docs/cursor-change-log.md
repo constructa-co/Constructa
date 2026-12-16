@@ -1867,24 +1867,9 @@ Normally merged current main into the held crew-duration draft. Kept both change
 
 - Independent Claude found obsolete media-source test and a predicted aspect-ratio/min-height transferred-width risk. Normal follow-ups preserve the audit's exact720p/metadata/negative cases while testing closed hero, and remove the aspect ratio with explicit100%/min-width0. Existing fail-closed home fixture expanded to375/900/1440 with card-within-column, vertical content/caption geometry and no-media assertions/screens. No new runner or hosted write.
 
-## 15 December 2026 — D197 saved client-row ordering
-
-Test-first shuffled domestic12/Shoreline-shaped55 nested-row reload mapping and proposal mapping must recover existing sort_order without reference sorting, figure changes or mutation; legacy unranked input retained. Baseline expected RED. No new schema.
-
-Actual7bfff659 cloud49615865154 shard2/job152797701531: two shuffledmapping and two importordinal assertionsFAIL; legacycontrol/originalactioncasesPASS. Fix writes previewindex into existing sort_order and recovers uniquecompleteintegerorder in client-only reload/proposal/currentExcel rows. Incomplete/duplicate/invalid legacy evidence preserves entire loadedorder, no reference-sortguess. Existing Excel section grouping/issued snapshots unchanged. No schema or financial engine change.
-
-IndependentClaude16attacks ACCEPTWITHNOTES; retain Mediumlatermanual/programme/drawingunrankedinserts→whole-arrayfallback. Guarantee only new imports while completeordinals survive. Added actualserializedExcel+futureproposal12/55refs/qty/fractionalrounding-total tests; no productcodechange. Existingsectiongrouping/snapshotsunchanged.
-
-TargetedClaudeD1/D2 testnotes: outputfixture nowdistinctquantities1..12/55 at realistic103.17rate withpositiveeachline, explicitref/qty pairing and lastproposalroundedresidual assertion. Replaces tiny3poutputfixtureonly; original failing-first assertions unchanged, no product/financialengine change.
-
-## 16 December 2026 — D198 mixed ranked client rows
-
-Testfirst12/55 verifiedrankedprefix plus manual/programme/drawing-style unrankedtail. Explicitly replaces D197 null/missing mixed fallback intent; duplicate/invalidexplicitrank fallback and originalvalidordering assertions preserved. Existingcolumn/no inventedordinals/newrace/schema. Supersedes383 orderingcandidate, do notmergeboth. Baseline expectedRED.
-
-Actual9c9754d3 cloud49634929479 shard2/job152865874836: mixed12/55 newassertionsFAIL, remainingcontrolsPASS. Helpernow sorts uniquevalid rankedprefix then appends null/missing/undefined rows in loadedtailorder; ambiguousexplicitrank retains entirearray. No inventedordinals/newwritepath/max+1race. Existingsectiongrouping/unrankedtailoriginorder unknown/issuedsnapshotsunchanged. Supersedes383orderingcandidate; do notmergeboth.
-
-IndependentClaudeF1Medium actualwriter regression requires repair: drawing takeoff count-basedrank couldfloat additions before legacyclientrows. SAME384 test-first6actualaction client12/55legacy/ranked/deleted assertions requireNULLrank; ordinarynonclientcountcontrols anddiscriminatingduplicate/invalid+unrankedfallback retained. No sourcefix yet/no acceptance.
-
-F1historicalboundarytest: mixedlegacyNULL plus existingcount-ranked drawing additions lackingrank0 must retainloadedarray; rank0 evidence needed before treatingmixedrankedsetasimportprefix. No provenancebackfill; deletingrank0thenaddingunranked remainsambiguousfallback. Baseline2additional12/55 expectedRED beforecombinedfix.
-
-Actual0e24 cloud49636771579:6writerRED(job152872676919),2historicalRED(job152872677382), ordinarycount/ambiguitycontrolsPASS. CombinedF1fix: drawingtakeoff reads existingis_client_boq and writesNULLordinal onlyforclientbills, ordinarycount+iunchanged; mixedhelper requiresrank0evidenceelsefullarrayfallback. No max+1race/provenancebackfill/schema. Original8REDassertions unchanged.
+## 16 December 2026 — D200 grouped activity context baseline
+- Test-first only: real simple/Advanced consumers must compact closed activity labels when a visible group heading supplies context, while retaining distinct line ordinal/description/current-activity accessible names. Ungrouped simple wording and dirty/refused editor state remain controls.
+- Existing fail-closed estimate-layout fixture optionally supplies static read-only Advanced data and duplicate synthetic descriptions; all existing default refusal behavior remains. Eight manual-price 12/55-line,375/1440 cases capture BEFORE images/metrics before the compact-label target. No save/hosted/client-BoQ or full-journey acceptance claim; application source unchanged pending actual cloud RED.
+- Actual baseline cloud failures: two closed-label/name component targets, two simple parent grouped-context targets and two Advanced ordinal-context targets. Minimal repair compacts only grouped closed buttons and passes actual line/description/current-section accessible context; no editor state, callback, action, pricing or grouping changes. Seven new unit and eight browser regressions unchanged. Local candidate pending independent review and immutable BEFORE inspection.
+- Independent review found three obsolete Advanced browser text expectations; updated exact compact text plus full current-activity accessible names. Ungrouped simple accessible name now remains identical to visible wording. Suppressed only the repeated saved-row section span when a visible grouped heading exists; quantity/rate/type/badges remain. Two focused tests precede this follow-up; no claim of separate cloud RED for those refinements.
+- Targeted review corrected the legacy fixture's initial paving accessible ordinal to Line 2 (excavation precedes it in Groundworks); after sole-line regroup it remains Line 1. Product and all new regressions unchanged.

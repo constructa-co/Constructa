@@ -947,8 +947,10 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         basis: plan.basis, pattern: plan.working_pattern ?? null, division: plan.bank_holiday_division,
         stages: plan.stages.map(stage => [stage.start_date, stage.end_date, stage.working_days]),
     });
-    // An unrepresentable current or saved plan cannot establish that costs remain current.
-    const crewCostsNeedReview = !displayPlan || !savedCostReviewPlan || effectiveCostReviewKey(displayPlan) !== effectiveCostReviewKey(savedCostReviewPlan);
+    // Identical empty or flagged-zero planning is not a change; differing invalid planning still needs review.
+    const crewCostsNeedReview = !displayPlan && !savedCostReviewPlan
+        ? programmePlanningChanged(phases, existingPhases, toInputDate(programmeStart), project.start_date ?? "")
+        : !displayPlan || !savedCostReviewPlan || effectiveCostReviewKey(displayPlan) !== effectiveCostReviewKey(savedCostReviewPlan);
     const crewReviewPanel = crewReview && crewPhase ? <section data-crew-duration-review className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
         <h2 className="font-semibold">Review one stage's productive crew duration</h2>
         <label className="block">Stage for crew review<select aria-label="Stage for crew review" className="block min-h-11 w-full bg-slate-950 border border-slate-600 p-2" value={crewReview.index} onChange={e => {

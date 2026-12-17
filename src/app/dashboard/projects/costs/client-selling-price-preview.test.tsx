@@ -16,3 +16,21 @@ for(const kind of ['gap','sign'] as const)it(`shows safe ${kind} refusal outside
 it('retains standard zero and credit semantics with authoritative amounts',()=>{
  const e=structuredClone(cases.domestic.saved.estimate) as unknown as Estimate;Object.assign(e,{prelims_pct:0,overhead_pct:0,risk_pct:0,profit_pct:0,discount_pct:0});e.estimate_lines=[{...e.estimate_lines[0],line_total:0,description:'ZERO'}, {...e.estimate_lines[1],line_total:-10,description:'CREDIT'}, {...e.estimate_lines[2],line_total:100,description:'WORK'}];const html=render(e);expect(html).not.toContain('ZERO');expect(html).toContain('-£10.00');expect(html).toContain('CREDIT');
 });
+
+const cleanRender=(e:Estimate,open=false,uncertain=false)=>renderToStaticMarkup(createElement(ClientSellingPricePreview,{estimate:e,lines:e.estimate_lines,project:{is_vat_reverse_charge:false},openEditsExcluded:open,confirmationUncertain:uncertain,styles:workspaceStyles(false)}));
+for(const scenario of ['domestic','commercial'] as const)it(`pins clean notices and exact saved ${scenario} row count/order`,()=>{
+ const c=cases[scenario];const html=cleanRender(c.saved.estimate as unknown as Estimate);
+ expect(html).not.toContain('data-selling-open-edits');expect(html).not.toContain('data-selling-uncertain');
+ expect((html.match(/data-selling-row="true"/g)||[])).toHaveLength(c.expected.standardRows.length);
+ const descriptions=[...html.matchAll(/data-selling-row="true"[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g,'').replace(/&amp;/g,'&'));
+ expect(descriptions).toEqual(c.expected.standardRows.map(row=>`${row.ref||''}${row.description}`));
+});
+for(const kind of ['priced','zero'] as const)it(`qualifies preliminaries copy for ${kind} preliminaries`,()=>{
+ const e=structuredClone(cases.domestic.saved.estimate) as unknown as Estimate;if(kind==='zero')e.prelims_pct=0;else e.estimate_lines[0]={...e.estimate_lines[0],trade_section:'Preliminaries',line_type:'general'};
+ const html=cleanRender(e);expect(html).not.toContain('Project preliminaries are separate.');expect(html).toContain('Percentage preliminaries, when charged, appear as a separate all-in row. Priced preliminaries stay in the priced lines.');
+});
+it('labels an unrepresentable rate as Line total applies rather than the Excel blank-rate convention',()=>{
+ const e=structuredClone(cases.domestic.saved.estimate) as unknown as Estimate;Object.assign(e,{prelims_pct:0,overhead_pct:0,risk_pct:0,profit_pct:0,discount_pct:0});e.estimate_lines=[{...e.estimate_lines[0],quantity:99999999.9999,line_total:.01}];const html=cleanRender(e);expect(html).toContain('>Line total applies</dd>');expect(html).not.toContain('rate is blank');expect(html).toContain('Where a rate cannot represent the line amount, “Line total applies” is shown.');
+});
+it('refuses a 55-line unsafe mapping without showing stale rows',()=>{const html=cleanRender(roundingInput(55,'sign').estimate as unknown as Estimate);expect(html).toContain('data-client-selling-refusal');expect(html).not.toContain('data-selling-row');});
+it('qualifies open edits and uncertainty without claiming reflected Advanced values are excluded',()=>{const html=cleanRender(cases.domestic.saved.estimate as unknown as Estimate,true,true);expect(html).toContain('data-selling-open-edits');expect(html).toContain('data-selling-uncertain');expect(html).toContain('Fields not yet reflected in current values are excluded; already-reflected edits may be unconfirmed.');expect(html).toContain('Changes may be pending or not confirmed.');});

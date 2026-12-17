@@ -193,3 +193,7 @@ describe('client selling preview actual parent',()=>{
   expect(renderToStaticMarkup(view())).toContain('pending or not confirmed');expect(current.other).not.toHaveBeenCalled();
  });
 });
+
+it('shows preview-specific notices for Advanced open without changing navigation/save state',()=>{
+ current.state!.advancedOpen=true;const before=JSON.stringify(current.state);const html=renderToStaticMarkup(view());expect(html).toContain('data-selling-open-edits');expect(html).toContain('data-selling-uncertain');expect(JSON.stringify(current.state)).toBe(before);expect(current.other).not.toHaveBeenCalled();
+});

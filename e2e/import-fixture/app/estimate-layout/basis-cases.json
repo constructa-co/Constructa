@@ -436,6 +436,125 @@
         4350.76,
         870.15,
         5220.91
+      ],
+      "clientRows": [
+        {
+          "id": "same-1",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-001",
+          "quantity": 1.25,
+          "unit": "m2",
+          "amount_ex_vat": 162.73,
+          "client_ref": "D001"
+        },
+        {
+          "id": "same-2",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-002",
+          "quantity": 1.5,
+          "unit": "m2",
+          "amount_ex_vat": 195.28,
+          "client_ref": "D002"
+        },
+        {
+          "id": "same-3",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-003",
+          "quantity": 1.75,
+          "unit": "m2",
+          "amount_ex_vat": 227.82,
+          "client_ref": "D003"
+        },
+        {
+          "id": "same-4",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-004",
+          "quantity": 2,
+          "unit": "m2",
+          "amount_ex_vat": 260.37,
+          "client_ref": "D004"
+        },
+        {
+          "id": "same-5",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-005",
+          "quantity": 2.25,
+          "unit": "m2",
+          "amount_ex_vat": 292.91,
+          "client_ref": "D005"
+        },
+        {
+          "id": "same-6",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-006",
+          "quantity": 2.5,
+          "unit": "m2",
+          "amount_ex_vat": 325.47,
+          "client_ref": "D006"
+        },
+        {
+          "id": "same-7",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-007",
+          "quantity": 2.75,
+          "unit": "m2",
+          "amount_ex_vat": 358.01,
+          "client_ref": "D007"
+        },
+        {
+          "id": "same-8",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-008",
+          "quantity": 3,
+          "unit": "m2",
+          "amount_ex_vat": 390.55,
+          "client_ref": "D008"
+        },
+        {
+          "id": "same-9",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-009",
+          "quantity": 3.25,
+          "unit": "m2",
+          "amount_ex_vat": 423.09,
+          "client_ref": "D009"
+        },
+        {
+          "id": "same-10",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-010",
+          "quantity": 3.5,
+          "unit": "m2",
+          "amount_ex_vat": 455.65,
+          "client_ref": "D010"
+        },
+        {
+          "id": "same-11",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-011",
+          "quantity": 3.75,
+          "unit": "m2",
+          "amount_ex_vat": 488.19,
+          "client_ref": "D011"
+        },
+        {
+          "id": "same-12",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-012",
+          "quantity": 4,
+          "unit": "m2",
+          "amount_ex_vat": 412.68,
+          "line_type": "pc_sum",
+          "client_ref": "D012"
+        },
+        {
+          "id": "preliminaries-fixture-estimate-domestic",
+          "trade_section": "Preliminaries",
+          "description": "Project preliminaries",
+          "quantity": 1,
+          "unit": "sum",
+          "amount_ex_vat": 358.01
+        }
       ]
     }
   },
@@ -2095,6 +2214,512 @@
         62418.57,
         12483.71,
         74902.28
+      ],
+      "clientRows": [
+        {
+          "id": "same-1",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-001",
+          "quantity": 1.25,
+          "unit": "m2",
+          "amount_ex_vat": 162.73,
+          "client_ref": "S001"
+        },
+        {
+          "id": "same-2",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-002",
+          "quantity": 1.5,
+          "unit": "m2",
+          "amount_ex_vat": 195.28,
+          "client_ref": "S002"
+        },
+        {
+          "id": "same-3",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-003",
+          "quantity": 1.75,
+          "unit": "m2",
+          "amount_ex_vat": 227.82,
+          "client_ref": "S003"
+        },
+        {
+          "id": "same-4",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-004",
+          "quantity": 2,
+          "unit": "m2",
+          "amount_ex_vat": 260.37,
+          "client_ref": "S004"
+        },
+        {
+          "id": "same-5",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-005",
+          "quantity": 2.25,
+          "unit": "m2",
+          "amount_ex_vat": 292.91,
+          "client_ref": "S005"
+        },
+        {
+          "id": "same-6",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-006",
+          "quantity": 2.5,
+          "unit": "m2",
+          "amount_ex_vat": 325.47,
+          "client_ref": "S006"
+        },
+        {
+          "id": "same-7",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-007",
+          "quantity": 2.75,
+          "unit": "m2",
+          "amount_ex_vat": 358.01,
+          "client_ref": "S007"
+        },
+        {
+          "id": "same-8",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-008",
+          "quantity": 3,
+          "unit": "m2",
+          "amount_ex_vat": 390.55,
+          "client_ref": "S008"
+        },
+        {
+          "id": "same-9",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-009",
+          "quantity": 3.25,
+          "unit": "m2",
+          "amount_ex_vat": 423.09,
+          "client_ref": "S009"
+        },
+        {
+          "id": "same-10",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-010",
+          "quantity": 3.5,
+          "unit": "m2",
+          "amount_ex_vat": 455.65,
+          "client_ref": "S010"
+        },
+        {
+          "id": "same-11",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-011",
+          "quantity": 3.75,
+          "unit": "m2",
+          "amount_ex_vat": 488.19,
+          "client_ref": "S011"
+        },
+        {
+          "id": "same-12",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-012",
+          "quantity": 4,
+          "unit": "m2",
+          "amount_ex_vat": 520.74,
+          "client_ref": "S012"
+        },
+        {
+          "id": "same-13",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-013",
+          "quantity": 4.25,
+          "unit": "m2",
+          "amount_ex_vat": 553.28,
+          "client_ref": "S013"
+        },
+        {
+          "id": "same-14",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-014",
+          "quantity": 4.5,
+          "unit": "m2",
+          "amount_ex_vat": 585.83,
+          "client_ref": "S014"
+        },
+        {
+          "id": "same-15",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-015",
+          "quantity": 4.75,
+          "unit": "m2",
+          "amount_ex_vat": 618.38,
+          "client_ref": "S015"
+        },
+        {
+          "id": "same-16",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-016",
+          "quantity": 5,
+          "unit": "m2",
+          "amount_ex_vat": 650.92,
+          "client_ref": "S016"
+        },
+        {
+          "id": "same-17",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-017",
+          "quantity": 5.25,
+          "unit": "m2",
+          "amount_ex_vat": 683.46,
+          "client_ref": "S017"
+        },
+        {
+          "id": "same-18",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-018",
+          "quantity": 5.5,
+          "unit": "m2",
+          "amount_ex_vat": 716.02,
+          "client_ref": "S018"
+        },
+        {
+          "id": "same-19",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-019",
+          "quantity": 5.75,
+          "unit": "m2",
+          "amount_ex_vat": 748.56,
+          "client_ref": "S019"
+        },
+        {
+          "id": "same-20",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-020",
+          "quantity": 6,
+          "unit": "m2",
+          "amount_ex_vat": 781.1,
+          "client_ref": "S020"
+        },
+        {
+          "id": "same-21",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-021",
+          "quantity": 6.25,
+          "unit": "m2",
+          "amount_ex_vat": 813.65,
+          "client_ref": "S021"
+        },
+        {
+          "id": "same-22",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-022",
+          "quantity": 6.5,
+          "unit": "m2",
+          "amount_ex_vat": 846.2,
+          "client_ref": "S022"
+        },
+        {
+          "id": "same-23",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-023",
+          "quantity": 6.75,
+          "unit": "m2",
+          "amount_ex_vat": 878.74,
+          "client_ref": "S023"
+        },
+        {
+          "id": "same-24",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-024",
+          "quantity": 7,
+          "unit": "m2",
+          "amount_ex_vat": 911.29,
+          "client_ref": "S024"
+        },
+        {
+          "id": "same-25",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-025",
+          "quantity": 7.25,
+          "unit": "m2",
+          "amount_ex_vat": 943.83,
+          "client_ref": "S025"
+        },
+        {
+          "id": "same-26",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-026",
+          "quantity": 7.5,
+          "unit": "m2",
+          "amount_ex_vat": 976.38,
+          "client_ref": "S026"
+        },
+        {
+          "id": "same-27",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-027",
+          "quantity": 7.75,
+          "unit": "m2",
+          "amount_ex_vat": 1008.93,
+          "client_ref": "S027"
+        },
+        {
+          "id": "same-28",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-028",
+          "quantity": 8,
+          "unit": "m2",
+          "amount_ex_vat": 1041.47,
+          "client_ref": "S028"
+        },
+        {
+          "id": "same-29",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-029",
+          "quantity": 8.25,
+          "unit": "m2",
+          "amount_ex_vat": 1074.01,
+          "client_ref": "S029"
+        },
+        {
+          "id": "same-30",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-030",
+          "quantity": 8.5,
+          "unit": "m2",
+          "amount_ex_vat": 1106.57,
+          "client_ref": "S030"
+        },
+        {
+          "id": "same-31",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-031",
+          "quantity": 8.75,
+          "unit": "m2",
+          "amount_ex_vat": 1139.11,
+          "client_ref": "S031"
+        },
+        {
+          "id": "same-32",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-032",
+          "quantity": 9,
+          "unit": "m2",
+          "amount_ex_vat": 1171.65,
+          "client_ref": "S032"
+        },
+        {
+          "id": "same-33",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-033",
+          "quantity": 9.25,
+          "unit": "m2",
+          "amount_ex_vat": 1204.2,
+          "client_ref": "S033"
+        },
+        {
+          "id": "same-34",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-034",
+          "quantity": 9.5,
+          "unit": "m2",
+          "amount_ex_vat": 1236.75,
+          "client_ref": "S034"
+        },
+        {
+          "id": "same-35",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-035",
+          "quantity": 9.75,
+          "unit": "m2",
+          "amount_ex_vat": 1269.29,
+          "client_ref": "S035"
+        },
+        {
+          "id": "same-36",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-036",
+          "quantity": 10,
+          "unit": "m2",
+          "amount_ex_vat": 1301.84,
+          "client_ref": "S036"
+        },
+        {
+          "id": "same-37",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-037",
+          "quantity": 10.25,
+          "unit": "m2",
+          "amount_ex_vat": 1334.38,
+          "client_ref": "S037"
+        },
+        {
+          "id": "same-38",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-038",
+          "quantity": 10.5,
+          "unit": "m2",
+          "amount_ex_vat": 1366.94,
+          "client_ref": "S038"
+        },
+        {
+          "id": "same-39",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-039",
+          "quantity": 10.75,
+          "unit": "m2",
+          "amount_ex_vat": 1399.48,
+          "client_ref": "S039"
+        },
+        {
+          "id": "same-40",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-040",
+          "quantity": 11,
+          "unit": "m2",
+          "amount_ex_vat": 1432.02,
+          "client_ref": "S040"
+        },
+        {
+          "id": "same-41",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-041",
+          "quantity": 11.25,
+          "unit": "m2",
+          "amount_ex_vat": 1464.56,
+          "client_ref": "S041"
+        },
+        {
+          "id": "same-42",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-042",
+          "quantity": 11.5,
+          "unit": "m2",
+          "amount_ex_vat": 1497.12,
+          "client_ref": "S042"
+        },
+        {
+          "id": "same-43",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-043",
+          "quantity": 11.75,
+          "unit": "m2",
+          "amount_ex_vat": 1529.66,
+          "client_ref": "S043"
+        },
+        {
+          "id": "same-44",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-044",
+          "quantity": 12,
+          "unit": "m2",
+          "amount_ex_vat": 1562.21,
+          "client_ref": "S044"
+        },
+        {
+          "id": "same-45",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-045",
+          "quantity": 12.25,
+          "unit": "m2",
+          "amount_ex_vat": 1594.75,
+          "client_ref": "S045"
+        },
+        {
+          "id": "same-46",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-046",
+          "quantity": 12.5,
+          "unit": "m2",
+          "amount_ex_vat": 1627.3,
+          "client_ref": "S046"
+        },
+        {
+          "id": "same-47",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-047",
+          "quantity": 12.75,
+          "unit": "m2",
+          "amount_ex_vat": 1659.85,
+          "client_ref": "S047"
+        },
+        {
+          "id": "same-48",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-048",
+          "quantity": 13,
+          "unit": "m2",
+          "amount_ex_vat": 1692.39,
+          "client_ref": "S048"
+        },
+        {
+          "id": "same-49",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-049",
+          "quantity": 13.25,
+          "unit": "m2",
+          "amount_ex_vat": 1724.93,
+          "client_ref": "S049"
+        },
+        {
+          "id": "same-50",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-050",
+          "quantity": 13.5,
+          "unit": "m2",
+          "amount_ex_vat": 1757.49,
+          "client_ref": "S050"
+        },
+        {
+          "id": "same-51",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-051",
+          "quantity": 13.75,
+          "unit": "m2",
+          "amount_ex_vat": 1790.03,
+          "client_ref": "S051"
+        },
+        {
+          "id": "same-52",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-052",
+          "quantity": 14,
+          "unit": "m2",
+          "amount_ex_vat": 1822.57,
+          "client_ref": "S052"
+        },
+        {
+          "id": "same-53",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-053",
+          "quantity": 14.25,
+          "unit": "m2",
+          "amount_ex_vat": 1855.12,
+          "client_ref": "S053"
+        },
+        {
+          "id": "same-54",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-054",
+          "quantity": 14.5,
+          "unit": "m2",
+          "amount_ex_vat": 1887.67,
+          "client_ref": "S054"
+        },
+        {
+          "id": "same-55",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-055",
+          "quantity": 14.75,
+          "unit": "m2",
+          "amount_ex_vat": 1521.76,
+          "line_type": "pc_sum",
+          "client_ref": "S055"
+        },
+        {
+          "id": "preliminaries-fixture-estimate-commercial",
+          "trade_section": "Preliminaries",
+          "description": "Project preliminaries",
+          "quantity": 1,
+          "unit": "sum",
+          "amount_ex_vat": 5536.07
+        }
       ]
     }
   }

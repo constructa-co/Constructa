@@ -1721,7 +1721,7 @@ function TotalCard({
                     <div key={a.key} className={row}>
                         <dt className={`text-base ${s.muted}`}>
                             {a.label} ({a.pct}%)
-                            {a.key === "prelims" && <span data-prelims-basis className="mt-0.5 block text-sm">Base allowance before overhead, risk, profit and discount.</span>}
+                            {a.key === "prelims" && !summary.prelimsFromLines && a.pct > 0 && <span data-prelims-basis className="mt-0.5 block text-sm">Base allowance before overhead, risk, profit and discount.</span>}
                             {a.note && <span className={`mt-0.5 block text-sm ${s.muted}`}>{a.note}</span>}
                         </dt>
                         <dd className={`text-base ${s.body}`}>{formatGBP(a.amount)}</dd>

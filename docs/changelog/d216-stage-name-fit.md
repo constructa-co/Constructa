@@ -1,0 +1,3 @@
+## D216 — desktop name fit across installed fonts
+Actual392-alone MacEdge reproduced stage10–16 text62px clipping in44px preview. Added focused normal/forced-colours regression keeps actual88px rows,44px inputs, date bounds and no-write guards; baseline RED pending. No held ref or combination push.
+Original392-alone and new2cases reproduced actual top/bottom clipping before fix. Desktop preview slot now64px for62px text; same44px input is centered,88px rows/30px bars/font/handlers unchanged. Unfocused input keeps transparent text in forced-colours to avoid a second text layer; focused input retains native colours. Names beyond three lines still require existing full-name disclosure. No broad full-name claim.

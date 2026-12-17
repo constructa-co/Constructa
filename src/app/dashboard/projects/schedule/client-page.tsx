@@ -1192,7 +1192,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         <div key={label} className="bg-slate-800/50 border border-slate-700/50 rounded-xl px-4 py-3">
                             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">{label}</p>
                             <p className="text-base font-bold text-white">{value}</p>
-                            <p data-planner-finish-uncertain={label === "Completion" && hasDurationPlaceholder ? true : undefined} className="text-[10px] text-slate-400 mt-0.5" title={subTitle}>{label === "Completion" && hasDurationPlaceholder ? "Finish not confirmed: programme includes placeholder durations" : sub}</p>
+                            <p {...(label === "Completion" && hasDurationPlaceholder ? { "data-planner-finish-uncertain": true } : {})} className="text-[10px] text-slate-400 mt-0.5" title={subTitle}>{label === "Completion" && hasDurationPlaceholder ? "Finish not confirmed: programme includes placeholder durations" : sub}</p>
                         </div>
                     ))}
                 </div>

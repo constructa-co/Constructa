@@ -1,0 +1,5 @@
+# D236 — partial-labour warning after rename
+
+Reproduction-only baseline child #404e5d. Six real planner cases:12/55 × renamed partial, unrenamed partial, renamed complete. Partial is80h plus an actual null LABOUR contribution. Test changes the real Stage1name input; captures actual phase state, raw resources, classifier/status/placeholder, dates, cost/source/strict client bytes before final semantic-warning assertion. Existing fallback classification is pinned: renamed positive saved hours remain known; this batch may not change completeness/classification. A future independent contractor-warning marker may satisfy warning persistence, not a forced Durationunknown result.
+
+All20D232/D234/D235 cases/assertions remain unchanged. No source classification/dates/money/storage/client change; cloud reproduction pending. If not reproduced STOP. No new persisted mapping/provenance. Any eventual display-only rename association must be current-view and invalidated safely, not a durable source mapping.

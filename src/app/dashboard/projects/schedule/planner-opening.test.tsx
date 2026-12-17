@@ -10,6 +10,7 @@ import { renderProposalBrochure } from "@/lib/pdf/proposal-brochure";
 import { buildClientBoQWorkbook, serializeClientBoQWorkbook } from "@/lib/client-boq-export";
 import { computeProgrammeCosts, readAppliedProgrammeCosts } from "@/lib/programme-costs";
 import type { PlannerPhase } from "@/lib/planner-phases";
+import { stageDurationDisplay } from "@/lib/stage-duration-display";
 
 type Effect = () => void | (() => void);
 type Slot = { value?: unknown; deps?: unknown[]; effect?: Effect; cleanup?: () => void };
@@ -1234,4 +1235,27 @@ for(const count of[12,55])for(const kind of['placeholder-progress','known-progre
  await vi.advanceTimersByTimeAsync(500);await settle(view);expect(lifecycle.draftWrite).not.toHaveBeenCalled();expect(lifecycle.proposalWrite).not.toHaveBeenCalled();
  if(unknown){expect(String(label)).toContain('Placeholder');if(pct!==undefined)expect(String(label)).toContain('40%');else expect(String(label)).not.toContain('%');}
  else expect(label).toBe('40%');
+});
+
+function renameWarningPhase(name:string):PlannerPhase{
+ const phases=lifecycle.slots.map(slot=>slot.value).find(value=>Array.isArray(value)&&value.length===1&&value[0]?.name===name) as PlannerPhase[]|undefined;
+ expect(phases,'actual real planner phase state').toBeDefined();return phases![0];
+}
+function hasPartialLabourWarning(view:ReturnType<typeof open>){
+ return view.nodes().some(n=>(n.props['data-planner-duration-status']===0&&n.props.children==='Duration unknown, needs review')||n.props['data-planner-partial-labour-warning']===0);
+}
+for(const count of[12,55])for(const kind of['renamed-partial','unrenamed-partial','renamed-complete'])it(`D236 ${count} ${kind} retains only its partial-labour warning`,async()=>{
+ const c=programmeReviewCase(count,'reopen'),partial=kind!=='renamed-complete',renamed=kind!=='unrenamed-partial';
+ if(partial)c.source.estimate_lines[0].estimate_line_components.push({component_type:'labour',total_manhours:null} as unknown as NonNullable<Props['estimate']>['estimate_lines'][number]['estimate_line_components'][number]);
+ const rawSource=JSON.stringify(c.source),costRaw=JSON.stringify(c.applied),money=crewMoney(c.source),beforeBytes=programmeReviewClientBytes(c.source,c.phases);
+ const view=open(c.phases,c.source,true,'2027-01-04'),beforePhase=structuredClone(renameWarningPhase('Crew stage')),beforeClassification=stageDurationDisplay(beforePhase,c.source),beforeWarning=hasPartialLabourWarning(view),beforeDates=view.nodes().filter(n=>n.type==='time').map(n=>n.props.dateTime);
+ const name=renamed?'Renamed work stage':'Crew stage';if(renamed)view.change(n=>n.props['aria-label']==='Stage 1 name',name);
+ const afterPhase=structuredClone(renameWarningPhase(name)),afterClassification=stageDurationDisplay(afterPhase,c.source),afterWarning=hasPartialLabourWarning(view),afterDates=view.nodes().filter(n=>n.type==='time').map(n=>n.props.dateTime),afterBytes=programmeReviewClientBytes(c.source,c.phases);
+ console.log('D236_RENAME_MATRIX',JSON.stringify({count,kind,beforePhase,afterPhase,beforeClassification,afterClassification,beforeWarning,afterWarning,beforeDates,afterDates,beforeBytes,afterBytes,resources:c.source.estimate_lines.map(l=>({id:l.id,section:l.trade_section,components:l.estimate_line_components}))}));
+ expect(beforeWarning).toBe(partial);expect(afterPhase).toEqual({...beforePhase,name});expect(afterDates).toEqual(beforeDates);expect(beforeDates).toEqual(['2027-01-04','2027-01-15']);
+ // Existing classifier/fallback is deliberately pinned; this batch may retain only an independent display warning.
+ expect(afterClassification).toEqual(partial&&!renamed?{label:'Duration unknown, needs review',placeholder:true,manualNote:null}:{label:null,placeholder:false,manualNote:null});
+ expect(afterBytes).toEqual(beforeBytes);expect(JSON.stringify(c.source)).toBe(rawSource);expect(JSON.stringify(c.applied)).toBe(costRaw);expect(crewMoney(c.source)).toEqual(money);
+ await vi.advanceTimersByTimeAsync(500);await settle(view);expect(lifecycle.proposalWrite).not.toHaveBeenCalled();if(!renamed)expect(lifecycle.draftWrite).not.toHaveBeenCalled();
+ expect(afterWarning).toBe(partial);
 });

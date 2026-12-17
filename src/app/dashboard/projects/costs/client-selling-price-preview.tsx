@@ -1,7 +1,7 @@
 "use client";
 import type { Estimate, EstimateLine } from "./types";
 import type { WorkspaceStyles } from "@/lib/workspace-styles";
-import { buildClientSafeBoQLines, ClientBoQExportError, CLIENT_BOQ_RATE_PRECISION_NOTE, CLIENT_BOQ_ROUNDING_NOTE, CLIENT_BOQ_RATE_FOOTNOTE } from "@/lib/client-boq-pricing";
+import { buildClientSafeBoQLines, ClientBoQExportError, CLIENT_BOQ_RATE_PRECISION_NOTE, CLIENT_BOQ_ROUNDING_NOTE } from "@/lib/client-boq-pricing";
 import { clientBoQSummaryRows } from "@/lib/client-boq-summary";
 
 function safeRefusal(error: unknown): string {
@@ -26,14 +26,14 @@ export default function ClientSellingPricePreview({ estimate, lines, project, op
     } catch (error) { refusal = safeRefusal(error); }
     return <section className={`${styles.card} p-4 sm:p-6`}>
         {refusal && <p role="alert" data-client-selling-refusal className={`${styles.errorBox} p-3 mb-3`}>{refusal}</p>}
-        {openEditsExcluded && <p role="status" data-selling-open-edits className={`mb-3 text-sm ${styles.muted}`}>Open editor fields are excluded. Values already reflected in the table may still be unconfirmed.</p>}
-        {confirmationUncertain && <p role="alert" data-selling-uncertain className={`${styles.noticeBox} p-3 mb-3`}>Some changes are pending or not confirmed. Reload to reconcile them before relying on this preview.</p>}
+        {openEditsExcluded && <p role="status" data-selling-open-edits className={`mb-3 text-sm ${styles.muted}`}>Fields not yet reflected in current values are excluded; already-reflected edits may be unconfirmed.</p>}
+        {confirmationUncertain && <p role="alert" data-selling-uncertain className={`${styles.noticeBox} p-3 mb-3`}>Changes may be pending or not confirmed. Reload to reconcile them before relying on this preview.</p>}
         <details data-client-selling-preview>
             <summary className={`min-h-11 cursor-pointer py-3 font-semibold ${styles.heading}`}>Client selling prices — preview{refusal ? " (unavailable)" : ""}</summary>
-            <p className={`mt-3 text-sm ${styles.muted}`}>Current in-memory values, not an issued or saved client copy. Open editor fields are excluded; this view does not save, reprice or send anything. Refresh after changes elsewhere.</p>
+            <p className={`mt-3 text-sm ${styles.muted}`}>Current in-memory values, not an issued or saved client copy. Fields not yet reflected in current values are excluded; already-reflected edits may be unconfirmed. This view does not save, reprice or send anything. Refresh after changes elsewhere.</p>
             {priced && !refusal ? <>
-                <p className={`mt-2 text-sm ${styles.muted}`}>Standard client presentation. Project preliminaries are separate. Prime cost and provisional sums stay at face value.</p>
-                <p className={`mt-2 text-sm ${styles.muted}`}>{CLIENT_BOQ_RATE_PRECISION_NOTE} {CLIENT_BOQ_ROUNDING_NOTE} {CLIENT_BOQ_RATE_FOOTNOTE}</p>
+                <p className={`mt-2 text-sm ${styles.muted}`}>Standard client presentation. Percentage preliminaries, when charged, appear as a separate all-in row. Priced preliminaries stay in the priced lines. Prime cost and provisional sums stay at face value.</p>
+                <p className={`mt-2 text-sm ${styles.muted}`}>{CLIENT_BOQ_RATE_PRECISION_NOTE} {CLIENT_BOQ_ROUNDING_NOTE} Where a rate cannot represent the line amount, “Line total applies” is shown.</p>
                 <ol className="mt-4 space-y-3">
                     {priced.exportLines.map((line,index)=><li key={`${index}:${line.client_ref}`} data-selling-row className={`min-w-0 rounded-lg border ${styles.divider} p-3`}>
                         <p className={`break-words font-semibold ${styles.heading}`}>{line.client_ref && <span className="mr-2">{line.client_ref}</span>}{line.description}</p>

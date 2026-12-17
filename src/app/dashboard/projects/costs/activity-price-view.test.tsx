@@ -186,11 +186,11 @@ describe('client selling preview actual parent',()=>{
  });
  it('warns that open draft fields are excluded without changing the current values',()=>{
   current.dispatch({type:'op/open',key:'one',kind:'edit',lineId:'one',draft:draftFromLine(current.state!.estimates[0].estimate_lines[0])});const before=JSON.stringify(current.state);
-  expect(renderToStaticMarkup(view())).toContain('Open editor fields are excluded');expect(JSON.stringify(current.state)).toBe(before);
+  expect(renderToStaticMarkup(view())).toContain('Fields not yet reflected in current values are excluded');expect(JSON.stringify(current.state)).toBe(before);
  });
  it('warns when a save is not confirmed',()=>{
   current.dispatch({type:'op/open',key:'one',kind:'edit',lineId:'one',draft:draftFromLine(current.state!.estimates[0].estimate_lines[0])});current.state!.ops.one.status='failed';
-  expect(renderToStaticMarkup(view())).toContain('pending or not confirmed');expect(current.other).not.toHaveBeenCalled();
+  expect(renderToStaticMarkup(view())).toContain('Changes may be pending or not confirmed');expect(current.other).not.toHaveBeenCalled();
  });
 });
 

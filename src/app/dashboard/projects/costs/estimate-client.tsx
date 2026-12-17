@@ -982,8 +982,8 @@ export default function EstimateClient({
             {state.advancedOpen && advancedSection}
 
             <ClientSellingPricePreview estimate={estimate} lines={lines} project={project} styles={s}
-                openEditsExcluded={hasOpenWork || state.adjustments.open}
-                confirmationUncertain={refuseDraftPreview || Object.values(state.ops).some(op => op.status === "saving" || op.status === "failed") || state.adjustments.status !== "idle"} />
+                openEditsExcluded={hasOpenWork || state.adjustments.open || state.advancedOpen || advancedRunningDraft !== null}
+                confirmationUncertain={state.advancedOpen || advancedRunningDraft !== null || refuseDraftPreview || Object.values(state.ops).some(op => op.status === "saving" || op.status === "failed") || state.adjustments.status !== "idle"} />
 
             {/* Running total. In the page flow, so it never sits over a row or a button. */}
             <TotalCard

@@ -1519,7 +1519,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                                 />
                                             )}
                                             <span className="absolute inset-0 flex items-center pl-2 pr-4 text-[10px] font-semibold truncate select-none pointer-events-none">
-                                                {durationDisplays[idx].placeholder ? (durationDisplays[idx].label?.startsWith("0 ") ? "0d • placeholder" : "Placeholder") : (phase.pct_complete ?? 0) > 0 ? `${phase.pct_complete}%` : `${workingDur}d`}
+                                                {durationDisplays[idx].placeholder ? `${durationDisplays[idx].label?.startsWith("0 ") ? "0d • placeholder" : "Placeholder"}${(phase.pct_complete ?? 0) > 0 ? ` • ${phase.pct_complete}%` : ""}` : (phase.pct_complete ?? 0) > 0 ? `${phase.pct_complete}%` : `${workingDur}d`}
                                             </span>
                                         </div>
                                         {/* Interaction area and start tick never stretch the duration fill. */}

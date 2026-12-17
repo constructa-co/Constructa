@@ -16,6 +16,7 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         await page.screenshot({ path: info.outputPath(`totals-${scenario}-${width}.png`) });
         const saved = scenario === "commercial" ? "£12,305.00" : "£1,320.55";
         const included = scenario === "commercial" ? "£6,805.00" : "£120.55";
+        await expect(total.locator("[data-prelims-basis]")).toHaveCount(0);
         await expect.soft(total).toContainText("Additional preliminaries (0%)");
         await expect.soft(total).toContainText(`${included} of preliminaries is already included in Your price lines above.`);
         await expect.soft(total.locator("[data-contract-sum]")).toHaveText(saved);

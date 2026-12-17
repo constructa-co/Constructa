@@ -1,5 +1,7 @@
 "use client";
 
+import { stageDurationDisplay, type StageDurationDisplay } from "@/lib/stage-duration-display";
+
 import { deriveCrewDuration } from "@/lib/crew-derived-duration";
 import { stageCrewWork, stagePlannedCrew, crewReviewSourceKey, type CrewReviewLine } from "@/lib/stage-crew-review";
 
@@ -49,7 +51,7 @@ import {
     reconcileDependenciesAfterMove,
     wouldCreateCircularDependency,
 } from "@/lib/programme-phase-dependencies";
-import { formatWorkingDuration } from "@/lib/programme-plan";
+import { formatWorkingDuration, phaseWorkingDays } from "@/lib/programme-plan";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 // Working days for lengths, calendar days from the project start for offsets.
@@ -873,8 +875,14 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     // Review-only inputs never enter Phase JSON. Applying uses the existing draft queue.
     type CrewReview = { index: number; phases: Phase[]; context: string; token: symbol; size: string; hours: string; reason: string };
     const [crewReview, setCrewReview] = useState<CrewReview | null>(null);
-    const [crewAppliedReceipt, setCrewAppliedReceipt] = useState<{ scope: string; stage: string; hours: number | null; size: string; productive: string; calculated: number | null; chosen: number; reason: string; shortfall: number | null } | null>(null);
+    const [crewAppliedReceipt, setCrewAppliedReceipt] = useState<{ scope: string; phase: Phase; sourceContext: string; stage: string; hours: number | null; size: string; productive: string; calculated: number | null; chosen: number; reason: string; shortfall: number | null } | null>(null);
     const crewSourceContext = JSON.stringify([removalContext, crewReviewSourceKey(estimate)]);
+    const durationDisplays = phases.map(phase => stageDurationDisplay(phase, estimate,
+        !!crewAppliedReceipt && crewAppliedReceipt.scope === removalScope && crewAppliedReceipt.phase === phase &&
+        crewAppliedReceipt.sourceContext === crewSourceContext && !!crewAppliedReceipt.reason.trim() &&
+        crewAppliedReceipt.chosen === phase.manualDays && phases.filter(p => p.name === phase.name).length === 1));
+    const hasDurationPlaceholder = durationDisplays.some(status => status.placeholder);
+    const placeholderHatch = "repeating-linear-gradient(135deg, transparent 0px, transparent 5px, rgba(0,0,0,.5) 5px, rgba(0,0,0,.5) 8px)";
     const crewReviewGuard = useRef<{ context: string; token: symbol | null }>({ context: crewSourceContext, token: null });
     useEffect(() => { crewReviewGuard.current.context = crewSourceContext; return () => { crewReviewGuard.current.token = null; }; }, [crewSourceContext]);
     const openCrewReview = () => {
@@ -928,7 +936,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             removalScopeRef.current !== removalScope || isPending || manualSaveRequest.current || regenerationRequest.current) return;
         crewReviewGuard.current.token = null;
         const proposed = crewProposed;
-        setCrewAppliedReceipt({ scope: removalScope, stage: crewPhase!.name, hours: crewResult!.requiredManhours, size: crewReview.size, productive: crewReview.hours, calculated: crewResult!.calculatedWorkingDays, chosen: crewResult!.workingDays!, reason: crewReview.reason, shortfall: crewResult!.shortfallManhours });
+        setCrewAppliedReceipt({ scope: removalScope, phase: proposed[crewReview.index], sourceContext: crewSourceContext, stage: crewPhase!.name, hours: crewResult!.requiredManhours, size: crewReview.size, productive: crewReview.hours, calculated: crewResult!.calculatedWorkingDays, chosen: crewResult!.workingDays!, reason: crewReview.reason, shortfall: crewResult!.shortfallManhours });
         clearRemovalUndo(); setPhases(current => current === crewReview.phases ? proposed : current); setCrewReview(null);
     };
     const crewCostsNeedReview = programmePlanningChanged(phases, existingPhases, toInputDate(programmeStart), project.start_date ?? "");
@@ -938,7 +946,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             const index = Number(e.target.value), declared = stagePlannedCrew(phases, index, estimate), token = Symbol("crew-review-stage");
             crewReviewGuard.current.token = token; setCrewReview({ index, phases, context: crewSourceContext, token, size: declared.size, hours: declared.hours, reason: "" });
         }}>{phases.map((p, i) => <option key={i} value={i}>{i + 1}. {p.name}</option>)}</select></label>
-        <p>Current working days: <strong>{crewPhase.manualDays ?? crewPhase.calculatedDays}</strong>. {crewWork?.reason}</p>
+        <p>Current working days: <strong>{durationDisplays[crewReview.index].label ?? crewPhase.manualDays ?? crewPhase.calculatedDays}</strong>. {durationDisplays[crewReview.index].placeholder && <>Calendar placeholder span: {phaseWorkingDays(crewPhase)} working days; stored dates are unchanged. </>}{crewWork?.reason}</p>
         <div className="grid sm:grid-cols-2 gap-3">
             <label>Productive crew size<input aria-label="Productive crew size" type="number" min={1} max={1000} step={1} value={crewReview.size} onChange={e => changeCrewReview({ size: e.target.value })} className="block w-full min-h-11 bg-slate-950 border border-slate-600 p-2" /></label>
             <label>Productive hours per shift<input aria-label="Productive hours per shift" type="number" min={0} max={24} step="any" value={crewReview.hours} onChange={e => changeCrewReview({ hours: e.target.value })} className="block w-full min-h-11 bg-slate-950 border border-slate-600 p-2" /></label>
@@ -1051,7 +1059,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     };
 
     const phonePhaseSummaries = displayPlan ? plannerPhonePhaseSummaries({
-        phases, displayPlan, reviewStages, finalWeekMarkerSet, toneOf,
+        phases, displayPlan, reviewStages, finalWeekMarkerSet, toneOf, durationDisplays,
     }) : [];
 
     // ── Render ────────────────────────────────────────────────────────────
@@ -1155,6 +1163,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             {displayPlan && <p className="text-xs text-slate-400" data-planner-calendar-basis>{programmeBasisNote(displayPlan)}</p>}
             {phases.length > 0 && <button type="button" data-crew-review-open onClick={openCrewReview} className="min-h-11 px-4 py-2 rounded-lg border border-slate-600 text-left">Review stage crew duration</button>}
             {crewReviewPanel}
+            {durationDisplays.map((status, index) => status.manualNote && <p key={index} className="text-sm text-amber-200"><strong>{phases[index].name}: </strong><span data-planner-manual-basis={index}>{status.manualNote}</span></p>)}
             {crewAppliedReceipt?.scope === removalScope && <section data-crew-applied-receipt className="rounded-xl border border-slate-700 p-4 text-sm space-y-2">
                 <p>Last explicit crew review result: {crewAppliedReceipt.stage}. Confirmed hours {crewAppliedReceipt.hours ?? "Unknown"}; productive crew {crewAppliedReceipt.size} × {crewAppliedReceipt.productive} hours per shift; crew-derived {crewAppliedReceipt.calculated ?? "Unknown"} days; chosen {crewAppliedReceipt.chosen} days.</p>
                 {crewAppliedReceipt.reason && <p>Manual reason: <span data-crew-applied-reason>{crewAppliedReceipt.reason}</span></p>}
@@ -1167,7 +1176,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             {phases.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {[
-                        { label: "Duration",    value: displayPlan?.duration_label ?? `${totalDays}d`, sub: displayPlan ? `${displayPlan.working_days} working days / ${displayPlan.calendar_days} calendar days` : `${totalWeeks} calendar weeks` },
+                        { label: "Duration", value: hasDurationPlaceholder ? "Duration not confirmed" : displayPlan?.duration_label ?? `${totalDays}d`, sub: hasDurationPlaceholder ? `Calendar placeholder span: ${displayPlan?.duration_label ?? `${totalDays}d`}; stored dates unchanged` : displayPlan ? `${displayPlan.working_days} working days / ${displayPlan.calendar_days} calendar days` : `${totalWeeks} calendar weeks` },
                         { label: "Start",       value: fmtDateFull(displayedStart), sub: displayPlan ? "First working day" : "Monday WC" },
                         { label: "Completion",  value: fmtDateFull(projectEnd), sub: "Estimated" },
                         {
@@ -1183,7 +1192,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         <div key={label} className="bg-slate-800/50 border border-slate-700/50 rounded-xl px-4 py-3">
                             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">{label}</p>
                             <p className="text-base font-bold text-white">{value}</p>
-                            <p className="text-[10px] text-slate-400 mt-0.5" title={subTitle}>{sub}</p>
+                            <p data-planner-finish-uncertain={label === "Completion" && hasDurationPlaceholder ? true : undefined} className="text-[10px] text-slate-400 mt-0.5" title={subTitle}>{label === "Completion" && hasDurationPlaceholder ? "Finish not confirmed: programme includes placeholder durations" : sub}</p>
                         </div>
                     ))}
                 </div>
@@ -1353,7 +1362,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                         <div data-planner-calculated={idx} className={`w-14 flex items-center justify-center border-r border-slate-700/30 text-xs text-slate-400 ${phoneEditor.calculatedField}`}
                                             title={calculatedDays === null ? "No recorded labour hours for a calculation" : undefined}>
                                             <span className="lg:hidden text-xs text-slate-300">Calculated days</span>
-                                            {calculatedDays === null ? "—" : `${calculatedDays}d`}
+                                            {durationDisplays[idx].label ? <span data-planner-duration-status={idx} className="whitespace-normal text-center">{durationDisplays[idx].label}</span> : calculatedDays === null ? "—" : `${calculatedDays}d`}
                                         </div>
 
                                         {/* Manual override (working days) */}
@@ -1371,9 +1380,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                                 value={phase.manualDays ?? ""}
                                                 onChange={(e) => handleManualDuration(idx, e.currentTarget)}
                                                 onBlur={() => setDurationError(null)}
-                                                placeholder={workingDur > 0 ? String(workingDur) : "—"}
-                                                title={calculatedDays === null && phase.manualDays == null && workingDur > 0
-                                                    ? "Duration from the saved programme" : undefined}
+                                                placeholder={durationDisplays[idx].label ? "—" : workingDur > 0 ? String(workingDur) : "—"}
+                                                title={durationDisplays[idx].label ? `${durationDisplays[idx].label}. ${durationDisplays[idx].manualNote ?? (durationDisplays[idx].placeholder ? "Calendar placeholder only; not a proved working duration." : "Known zero labour effort; stored stage data unchanged.")}` : calculatedDays === null && phase.manualDays == null && workingDur > 0 ? "Duration from the saved programme" : undefined}
                                             />
                                             {durationError?.phase === phase ? (
                                                 <span id={`phase-duration-feedback-${idx}`} role="alert" className="whitespace-normal break-words text-sm leading-5 text-red-300">
@@ -1486,7 +1494,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                         }}
                                         onMouseDown={(e) => handleBarMouseDown(e, idx, "move")}
                                     >
-                                        <div data-planner-duration={idx} className={[
+                                        <div data-planner-duration={idx} data-planner-placeholder={durationDisplays[idx].placeholder || undefined} aria-label={durationDisplays[idx].label ? `${phase.name}: ${durationDisplays[idx].label}${durationDisplays[idx].placeholder ? "; calendar placeholder, stored dates retained" : ""}` : undefined} style={durationDisplays[idx].placeholder ? { backgroundImage: placeholderHatch } : undefined} className={[
                                             "relative h-full w-full min-w-0 rounded-md overflow-hidden",
                                             tone.bar,
                                             isFinalWeek ? "ring-2 ring-yellow-400 ring-offset-1 ring-offset-slate-900" : "",
@@ -1500,7 +1508,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                                 />
                                             )}
                                             <span className="absolute inset-0 flex items-center pl-2 pr-4 text-[10px] font-semibold truncate select-none pointer-events-none">
-                                                {(phase.pct_complete ?? 0) > 0 ? `${phase.pct_complete}%` : `${workingDur}d`}
+                                                {durationDisplays[idx].placeholder ? (durationDisplays[idx].label?.startsWith("0 ") ? "0d • placeholder" : "Placeholder") : (phase.pct_complete ?? 0) > 0 ? `${phase.pct_complete}%` : `${workingDur}d`}
                                             </span>
                                         </div>
                                         {/* Interaction area and start tick never stretch the duration fill. */}
@@ -1509,7 +1517,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                         <div data-planner-move-target={idx}
                                             className="absolute inset-0 z-10"
                                             style={{ minWidth: 24 }}
-                                            title={`${phase.name}: ${workingDur} working days. Drag to move; this target is not extra duration.`}
+                                            title={durationDisplays[idx].placeholder ? `${phase.name}: ${durationDisplays[idx].label}. Calendar placeholder only; stored dates retained.` : `${phase.name}: ${workingDur} working days. Drag to move; this target is not extra duration.`}
                                         />
                                         <div data-planner-resize-target={idx}
                                             className="absolute right-0 top-0 bottom-0 z-20 w-3 cursor-ew-resize flex items-center justify-center gap-px hover:outline hover:outline-1 hover:outline-slate-300 rounded-r-md"
@@ -1566,6 +1574,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             {showLiveTracking && phases.length > 0 && (
                 <LiveTrackingPanel
                     phases={phases}
+                    durationDisplays={durationDisplays}
                     displayPlan={displayPlan}
                     programmeStart={programmeStart}
                     daysPerWeek={daysPerWeek}
@@ -1585,8 +1594,10 @@ function plannerPhonePhaseSummaries({
     reviewStages,
     finalWeekMarkerSet,
     toneOf,
+    durationDisplays,
 }: {
     phases: Phase[];
+    durationDisplays: StageDurationDisplay[];
     displayPlan: NonNullable<ReturnType<typeof plannerDisplayPlan>>;
     reviewStages: number[];
     finalWeekMarkerSet: Set<number>;
@@ -1622,15 +1633,15 @@ function plannerPhonePhaseSummaries({
                         )}
                     </div>
                     <span className="text-xs text-slate-300 shrink-0 text-right" data-planner-phone-phase-duration>
-                        {formatWorkingDuration(stage.working_days, pattern)}
+                        {durationDisplays[idx].label ?? formatWorkingDuration(stage.working_days, pattern)}
                     </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-400 pl-4" data-planner-phone-phase-dates>
-                    {fmtDate(start)} – {fmtDate(end)}
+                    {durationDisplays[idx].placeholder && "Placeholder dates: "}{fmtDate(start)} – {fmtDate(end)}
                     {phase.manhours > 0 && <span> · {Math.round(phase.manhours)}h</span>}
                 </p>
                 <div className="relative mt-2 ml-4 h-1.5 rounded-full bg-slate-700/50" aria-hidden="true" data-planner-phone-phase-span>
-                    <div className={`absolute inset-y-0 rounded-full ${tone.dot}`} style={{ left: `${left}%`, width: `${width}%` }} />
+                    <div className={`absolute inset-y-0 rounded-full ${tone.dot}`} style={{ left: `${left}%`, width: `${width}%`, ...(durationDisplays[idx].placeholder ? { backgroundImage: "repeating-linear-gradient(135deg, transparent 0px, transparent 4px, rgba(0,0,0,.5) 4px, rgba(0,0,0,.5) 7px)" } : {}) }} />
                 </div>
             </div>
         );
@@ -1639,10 +1650,11 @@ function plannerPhonePhaseSummaries({
 
 // ─── Live Tracking Panel ──────────────────────────────────────────────────────
 function LiveTrackingPanel({
-    phases, displayPlan, programmeStart, daysPerWeek, projectId, project, onPhasesChange,
+    phases, displayPlan, durationDisplays, programmeStart, daysPerWeek, projectId, project, onPhasesChange,
 }: {
     phases: Phase[];
     displayPlan: ReturnType<typeof plannerDisplayPlan>;
+    durationDisplays: StageDurationDisplay[];
     programmeStart: Date;
     daysPerWeek: number;
     projectId: string;
@@ -1771,7 +1783,7 @@ function LiveTrackingPanel({
                                         {" → "}
                                         {plannedEnd.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                                     </p>
-                                    <p className="text-[10px] text-slate-400 mt-0.5">{phase.manualDays ?? phase.calculatedDays}d working</p>
+                                    <p className="text-[10px] text-slate-400 mt-0.5">{durationDisplays[idx].label ?? `${phase.manualDays ?? phase.calculatedDays}d working`}</p>
                                 </td>
                                 <td className="px-4 py-3">
                                     <div className="flex items-center gap-2">

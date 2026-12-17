@@ -1,5 +1,8 @@
 "use client";
 
+import { deriveCrewDuration } from "@/lib/crew-derived-duration";
+import { stageCrewWork, stagePlannedCrew, crewReviewSourceKey, type CrewReviewLine } from "@/lib/stage-crew-review";
+
 import { useState, useTransition, useMemo, useEffect, useRef, useId } from "react";
 import { MAX_WORKING_DAYS, startDateInPastWarning } from "@/lib/simple-programme";
 import {
@@ -77,7 +80,7 @@ interface EstimateLineComponent {
     total_manhours: number;
 }
 
-interface EstimateLine {
+interface EstimateLine extends CrewReviewLine {
     trade_section: string;
     quantity: number;
     estimate_line_components: EstimateLineComponent[];
@@ -867,6 +870,82 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         toast.success("Phases sequenced with no gaps");
     };
 
+    // Review-only inputs never enter Phase JSON. Applying uses the existing draft queue.
+    type CrewReview = { index: number; phases: Phase[]; context: string; token: symbol; size: string; hours: string; reason: string };
+    const [crewReview, setCrewReview] = useState<CrewReview | null>(null);
+    const crewSourceContext = JSON.stringify([removalContext, crewReviewSourceKey(estimate)]);
+    const crewReviewGuard = useRef<{ context: string; token: symbol | null }>({ context: crewSourceContext, token: null });
+    useEffect(() => { crewReviewGuard.current.context = crewSourceContext; return () => { crewReviewGuard.current.token = null; }; }, [crewSourceContext]);
+    const openCrewReview = () => {
+        if (!phases.length) return;
+        const declared = stagePlannedCrew(phases, 0, estimate), token = Symbol("crew-review");
+        crewReviewGuard.current.token = token;
+        setCrewReview({ index: 0, phases, context: crewSourceContext, token, size: declared.size, hours: declared.hours, reason: "" });
+    };
+    const changeCrewReview = (patch: Partial<Pick<CrewReview, "size" | "hours" | "reason">>) => {
+        if (!crewReview) return;
+        const token = Symbol("crew-review-edit"); crewReviewGuard.current.token = token;
+        setCrewReview({ ...crewReview, ...patch, token });
+    };
+    const crewPhase = crewReview ? phases[crewReview.index] : null;
+    const crewWork = crewReview ? stageCrewWork(phases, crewReview.index, estimate) : null;
+    let crewResult: ReturnType<typeof deriveCrewDuration> | null = null;
+    let crewRefusal = "";
+    if (crewReview && crewPhase && crewWork) {
+        const stale = crewReview.phases !== phases || crewReview.context !== crewSourceContext;
+        const size = crewReview.size.trim() === "" ? null : Number(crewReview.size);
+        const hours = crewReview.hours.trim() === "" ? null : Number(crewReview.hours);
+        try {
+            crewResult = deriveCrewDuration({ work: crewWork.work, crewSize: size, productiveHoursPerShift: hours,
+                ...(crewPhase.manualDays != null && crewReview.reason.trim() ? { manual: { workingDays: crewPhase.manualDays, reason: crewReview.reason } } : {}) });
+        } catch { crewRefusal = "Enter a whole productive crew size from 1 to 1000 and productive hours above 0 and at most 24."; }
+        if (stale) crewRefusal = "The programme or priced work changed. Close this review and open it again.";
+        else if (!crewWork.known) crewRefusal = crewWork.reason;
+        else if (size === null || hours === null) crewRefusal = "Enter the productive crew size and that crew's productive hours per shift. Nothing is defaulted.";
+        else if (crewPhase.manualDays != null && !crewReview.reason.trim()) crewRefusal = "Your manual duration wins. Enter its reason for this review before applying.";
+        else if (crewResult?.workingDays === 0) crewRefusal = "Known effort is zero. This planner cannot retain a dated zero-length stage; Apply is unavailable, and no one-day or five-day substitute is inserted.";
+    }
+    let crewProposed: Phase[] | null = null;
+    if (crewReview && crewPhase && crewResult && !crewRefusal && crewResult.workingDays !== null) {
+        const originalSequence = sequencePlannerPhases(phases, toInputDate(programmeStart), workingPattern);
+        const complex = phases.some((p, i) => (p.dependsOn?.length ?? 0) > 0 || originalSequence?.[i]?.startOffset !== p.startOffset);
+        if (complex || !originalSequence) crewRefusal = "This programme has gaps, overlaps, dependencies or unplaceable stages. Review its sequence separately; this action will not overwrite that intent.";
+        else {
+            const changed = phases.map((p, i) => i === crewReview.index ? { ...p, calculatedDays: crewResult!.calculatedWorkingDays!, manualDays: p.manualDays } : p);
+            crewProposed = sequencePlannerPhases(changed, toInputDate(programmeStart), workingPattern);
+            if (!crewProposed || !plannerDisplayPlan(toInputDate(programmeStart), crewProposed, daysPerWeek, workingPattern, bankHolidayDivision)) crewRefusal = "The existing programme calendar cannot represent this change safely. Nothing is applied.";
+        }
+    }
+    const crewProposedPlan = crewProposed ? plannerDisplayPlan(toInputDate(programmeStart), crewProposed, daysPerWeek, workingPattern, bankHolidayDivision) : null;
+    const applyCrewReview = () => {
+        if (!crewReview || !crewProposed || crewRefusal || crewReviewGuard.current.token !== crewReview.token ||
+            crewReviewGuard.current.context !== crewReview.context || phasesRef.current !== crewReview.phases ||
+            removalScopeRef.current !== removalScope || isPending || manualSaveRequest.current || regenerationRequest.current) return;
+        crewReviewGuard.current.token = null;
+        clearRemovalUndo(); setPhases(current => current === crewReview.phases ? crewProposed : current); setCrewReview(null);
+    };
+    const crewCostsNeedReview = programmePlanningChanged(phases, existingPhases, toInputDate(programmeStart), project.start_date ?? "");
+    const crewReviewPanel = crewReview && crewPhase ? <section data-crew-duration-review className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
+        <h2 className="font-semibold">Review one stage's productive crew duration</h2>
+        <label className="block">Stage for crew review<select aria-label="Stage for crew review" className="block min-h-11 w-full bg-slate-950 border border-slate-600 p-2" value={crewReview.index} onChange={e => {
+            const index = Number(e.target.value), declared = stagePlannedCrew(phases, index, estimate), token = Symbol("crew-review-stage");
+            crewReviewGuard.current.token = token; setCrewReview({ index, phases, context: crewSourceContext, token, size: declared.size, hours: declared.hours, reason: "" });
+        }}>{phases.map((p, i) => <option key={i} value={i}>{i + 1}. {p.name}</option>)}</select></label>
+        <p>Current working days: <strong>{crewPhase.manualDays ?? crewPhase.calculatedDays}</strong>. {crewWork?.reason}</p>
+        <div className="grid sm:grid-cols-2 gap-3">
+            <label>Productive crew size<input aria-label="Productive crew size" type="number" min={1} max={1000} step={1} value={crewReview.size} onChange={e => changeCrewReview({ size: e.target.value })} className="block w-full min-h-11 bg-slate-950 border border-slate-600 p-2" /></label>
+            <label>Productive hours per shift<input aria-label="Productive hours per shift" type="number" min={0} max={24} step="any" value={crewReview.hours} onChange={e => changeCrewReview({ hours: e.target.value })} className="block w-full min-h-11 bg-slate-950 border border-slate-600 p-2" /></label>
+        </div>
+        <p>Planned productive crew only: the minimum paid gang and costed operatives are not capacity. One crew shift per working day; no shared-crew or multi-shift availability is proved.</p>
+        <p>Crew-derived working days: <strong data-crew-calculated-days>{crewResult?.calculatedWorkingDays ?? "Unknown"}</strong>. Chosen review duration: <strong data-crew-derived-days>{crewWork?.known ? crewResult?.workingDays ?? "Unknown" : "Unknown"}</strong>.</p>
+        {crewPhase.manualDays != null && <label className="block">Manual duration reason<textarea aria-label="Manual duration reason" value={crewReview.reason} onChange={e => changeCrewReview({ reason: e.target.value })} className="block w-full min-h-11 bg-slate-950 border border-slate-600 p-2" /></label>}
+        <p>Inputs and manual reason are review-only and are not persisted; reloading cannot recover the reason. Saved programmes are not rewritten on open.</p>
+        {crewProposedPlan && !crewRefusal && <p>After Apply, this stage ends {crewProposedPlan.stages[crewReview.index]?.end_date}; the programme finishes {crewProposedPlan.end_date}. The existing calendar places the remaining stages.</p>}
+        {crewRefusal && <p role="alert" data-crew-duration-refusal className="text-amber-200">{crewRefusal}</p>}
+        <p>Only Apply changes the editing draft, which uses the existing draft autosave. It does not Save to Proposal, apply programme costs or reprice the estimate.</p>
+        <div className="flex flex-wrap gap-3"><button type="button" data-crew-review-apply disabled={!!crewRefusal || !crewProposed || isPending} onClick={applyCrewReview} className="min-h-11 px-4 rounded bg-emerald-800 disabled:opacity-50">Apply to draft</button><button type="button" onClick={() => { crewReviewGuard.current.token = null; setCrewReview(null); }} className="min-h-11 px-4 rounded border border-slate-600">Close crew review</button></div>
+    </section> : null;
+
     // ── Save / Regenerate ─────────────────────────────────────────────────
     const handleSave = () => {
         clearRemovalUndo();
@@ -1065,6 +1144,9 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
 
             {pastStartWarning && <p role="note" className="text-xs text-amber-300" data-planner-past-start>{pastStartWarning}</p>}
             {displayPlan && <p className="text-xs text-slate-400" data-planner-calendar-basis>{programmeBasisNote(displayPlan)}</p>}
+            {phases.length > 0 && <button type="button" data-crew-review-open onClick={openCrewReview} className="min-h-11 px-4 py-2 rounded-lg border border-slate-600 text-left">Review stage crew duration</button>}
+            {crewReviewPanel}
+            {crewCostsNeedReview && <p role="status" data-crew-cost-review className="text-sm text-amber-200">This draft differs from the saved proposal programme. Review programme-cost results before using them. No costs have been recalculated.</p>}
             {/* ── Summary strip ── */}
             {phases.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

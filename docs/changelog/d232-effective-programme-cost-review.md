@@ -1,0 +1,3 @@
+# D232 — effective programme-cost review warning
+
+Test-only baseline child401dc. Eight real planner lifecycle scenarios:12/55 totalpricedrows including four actually applied gang/supervision/hire/transport lines, crewdate/manualdate changes, reasoned manual7 hiding calculated10→5 (expectedbannerOFF), unchanged reopen. Existing cost engine/parser generates and verifies actual saved metadata; figures remain fixed until explicit costApply (not exercised). Same saved project+estimate clientXLSX/PDF/HTML/snapshot hashes captured before/after each action under fixed clock/random and logged before final banner assertion for cross-head baseline comparison. No runtime locally, no production change at baseline. Cloud RED pending.

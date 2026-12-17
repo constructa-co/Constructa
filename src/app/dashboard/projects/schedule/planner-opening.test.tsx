@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReactElement } from "react";
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createHash } from "node:crypto";
+import { minimalInput } from "@/lib/__fixtures__/proposal";
+import { buildProposalPublicationSnapshot } from "@/lib/proposal-publication";
+import { buildProposalDocument } from "@/lib/proposal-document";
+import ProposalDocumentView from "@/components/proposal/proposal-document-view";
+import { renderProposalBrochure } from "@/lib/pdf/proposal-brochure";
+import { buildClientBoQWorkbook, serializeClientBoQWorkbook } from "@/lib/client-boq-export";
+import { computeProgrammeCosts, readAppliedProgrammeCosts } from "@/lib/programme-costs";
 import type { PlannerPhase } from "@/lib/planner-phases";
 
 type Effect = () => void | (() => void);
@@ -1122,3 +1131,41 @@ for(const count of[12,55])for(const kind of['simple','partial','unknown-type','a
 
 it('D230 complete saved positive labour is not newly refused solely by simple pricing mode',()=>{const source=crewEstimate(12)!;Object.assign(source.estimate_lines[0],{pricing_mode:'simple'});const view=open([{name:'Crew stage',calculatedDays:10,manualDays:null,manhours:80,startOffset:0}],source);expect(view.nodes().some(n=>'data-planner-finish-uncertain'in n.props)).toBe(false);});
 it('D230 positive renamed legacy fallback stays unchanged; zero unmapped still unknown',()=>{const source=crewEstimate(55)!;const known=open([{name:'Renamed legacy',calculatedDays:10,manualDays:null,manhours:80,startOffset:0}],source);expect(known.nodes().some(n=>'data-planner-finish-uncertain'in n.props)).toBe(false);known.unmount();lifecycle.slots=[];lifecycle.cursor=0;lifecycle.pending=[];lifecycle.dirty=false;const unknown=open([{name:'Unmapped',calculatedDays:5,manualDays:null,manhours:0,startOffset:0}],source);expect(unknown.nodes().some(n=>'data-planner-finish-uncertain'in n.props)).toBe(true);});
+
+// D232: SAME saved project/estimate through real planner actions; client outputs never use an unpublished draft.
+function programmeReviewCase(count:number,kind:string){
+ const phases:PlannerPhase[]=[{name:'Crew stage',calculatedDays:10,manualDays:kind==='manual-hidden-noop'?7:null,manhours:80,startOffset:0}];
+ const source=crewEstimate(count-4)!;
+ source.estimate_lines.forEach((line,i)=>Object.assign(line,{description:`Synthetic priced work ${i+1}`,unit:'item',unit_rate:100,line_type:'general',pricing_mode:'buildup'}));
+ const parsed=parseProgrammeCostInputs({version:2,stages:[{name:'Crew stage',shifts:['day'],costedOperatives:null,crewByShift:{day:'productive',night:null}}],crews:[{id:'productive',name:'Productive crew',shift:'day',operatives:2,productiveHoursPerShift:8}],gangFloors:[{shift:'day',minimumPaidGang:3,operativeDayRatePence:20000}],supervision:[{shift:'day',ratePerShiftPence:12000}],hires:[{id:'plant',description:'Synthetic plant',unit:'week',ratePence:12000,chargeableDays:null,partPeriodRule:'whole_period',minimumPeriods:1,onHire:{kind:'stage_start',stage:0,stageName:'Crew stage'},offHire:{kind:'stage_finish',stage:0,stageName:'Crew stage'},offHireRule:'call_date_plus_notice',offHireDays:1,deliveryPence:6500,collectionPence:6500}]});
+ if(!parsed.ok)throw Error(parsed.errors.join(';'));
+ const costs=computeProgrammeCosts({start_date:'2027-01-04',region:'England',programme_phases:phases},parsed.inputs);if(!costs.ok)throw Error(costs.errors.join(';'));
+ expect(costs.result.lines.map(l=>l.key).sort()).toEqual(['gang:day','hire:plant','hire:plant:transport','supervision:day']);
+ const applied=costs.result.lines.map((line,i)=>({id:`applied-${i}`,trade_section:'Preliminaries',description:line.description,quantity:line.quantity,unit:line.unit,unit_rate:line.unitRatePence/100,line_total:line.totalPence/100,line_type:'general',pricing_mode:'simple',notes:programmeCostLineNote(line,costs.result.signature,parsed.inputs),estimate_line_components:[]}));
+ (source.estimate_lines as unknown as Array<Record<string,unknown>>).push(...applied);
+ expect(source.estimate_lines).toHaveLength(count);expect(readAppliedProgrammeCosts(applied)).toMatchObject({consistent:true,edited:false,signature:costs.result.signature});
+ return {phases,source,applied};
+}
+function programmeReviewClientBytes(source:NonNullable<Props['estimate']>,phases:PlannerPhase[]){
+ const now=Date.now();vi.setSystemTime(new Date('2026-12-17T09:00:00Z'));const random=vi.spyOn(Math,'random').mockReturnValue(.123456789);
+ try{const input=minimalInput();input.project={...input.project,start_date:'2027-01-04',programme_phases:phases};input.estimate=source as unknown as typeof input.estimate;input.vatRate=20;input.vatTreatment='standard';const snapshot=buildProposalPublicationSnapshot(input),doc=buildProposalDocument(snapshot);const outputs={xlsx:Buffer.from(serializeClientBoQWorkbook(buildClientBoQWorkbook(source as unknown as Parameters<typeof buildClientBoQWorkbook>[0],input.project as unknown as Parameters<typeof buildClientBoQWorkbook>[1]))),pdf:Buffer.from(renderProposalBrochure(doc).doc.output('arraybuffer')),html:Buffer.from(renderToStaticMarkup(createElement(ProposalDocumentView,{doc}))),snapshot:Buffer.from(JSON.stringify(snapshot))};return Object.fromEntries(Object.entries(outputs).map(([k,v])=>[k,createHash('sha256').update(v).digest('hex')]));}finally{random.mockRestore();vi.setSystemTime(now);}
+}
+for(const count of[12,55])for(const kind of['crew-date','manual-date','manual-hidden-noop','reopen'])it(`D232 ${count} applied four-cost ${kind} review flag follows effective dates`,async()=>{
+ const c=programmeReviewCase(count,kind),sourceRaw=JSON.stringify(c.source),costRaw=JSON.stringify(c.applied),money=crewMoney(c.source),beforeBytes=programmeReviewClientBytes(c.source,c.phases);
+ const view=open(c.phases,c.source,true,'2027-01-04');
+ const beforeDates=view.nodes().filter(n=>n.type==='time').map(n=>n.props.dateTime);
+ if(kind!=='reopen'){
+  if(kind==='manual-date')view.change(n=>n.props['aria-label']==='Working days for stage 1: Crew stage','7');
+  reviewCrew(view);crewField(view,'Productive crew size','2');crewField(view,'Productive hours per shift','8');
+  if(kind.startsWith('manual'))crewField(view,'Manual duration reason','Agreed access constraint');
+  expect(crewApply(view).props.disabled).toBe(false);(crewApply(view).props.onClick as()=>void)();view.flush();
+ }
+ const afterDates=view.nodes().filter(n=>n.type==='time').map(n=>n.props.dateTime),afterBytes=programmeReviewClientBytes(c.source,c.phases),flag=view.nodes().some(n=>'data-crew-cost-review'in n.props);
+ console.log('D232_MATRIX',JSON.stringify({count,kind,beforeDates,afterDates,flag,beforeBytes,afterBytes,applied:c.applied.map(l=>({id:l.id,amount:l.line_total}))}));
+ // All proof above is captured even when the final no-op banner assertion fails on unchanged #401.
+ expect(afterBytes).toEqual(beforeBytes);expect(JSON.stringify(c.source)).toBe(sourceRaw);expect(JSON.stringify(c.applied)).toBe(costRaw);expect(crewMoney(c.source)).toEqual(money);
+ expect(afterDates).toEqual(kind==='crew-date'?['2027-01-04','2027-01-08']:kind==='manual-date'||kind==='manual-hidden-noop'?['2027-01-04','2027-01-12']:beforeDates);
+ await vi.advanceTimersByTimeAsync(500);await settle(view);expect(lifecycle.proposalWrite).not.toHaveBeenCalled();
+ if(kind==='reopen')expect(lifecycle.draftWrite).not.toHaveBeenCalled();
+ expect(flag).toBe(kind==='crew-date'||kind==='manual-date');
+});

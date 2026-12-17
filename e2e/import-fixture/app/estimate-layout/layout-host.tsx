@@ -1,5 +1,6 @@
 "use client";
 
+import basisCases from "./basis-cases.json";
 import { useEffect, useMemo, useRef } from "react";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/lib/theme-context";
@@ -24,14 +25,19 @@ declare global {
 const REFUSE_ERROR = "Import fixture: price saves are outside this offline capture.";
 const ADVANCED_REFUSE = "Import fixture: advanced estimating data is outside this offline capture.";
 
-export default function EstimateLayoutHost({ scenario, largeMoney = false, activityContext = false }: { scenario: EstimateLayoutScenario; largeMoney?: boolean; activityContext?: boolean }) {
+export default function EstimateLayoutHost({ scenario, largeMoney = false, activityContext = false, basis = false, longDescription = false }: { scenario: EstimateLayoutScenario; largeMoney?: boolean; activityContext?: boolean; basis?: boolean; longDescription?: boolean }) {
     const built = useMemo(() => {
         const fixture = buildEstimateLayoutFixture(scenario, { largeMoney });
+        if (basis) {
+            const saved = JSON.parse(JSON.stringify(basisCases[scenario].saved));
+            fixture.estimates = [saved.estimate]; fixture.project = saved.project;
+            if (longDescription) fixture.estimates[0].estimate_lines[0].description += " — long synthetic description for phone wrapping with surface preparation, protection and careful finishing around existing fittings";
+        }
         if (activityContext) for (const estimate of fixture.estimates) {
             estimate.estimate_lines.slice(0, 2).forEach(line => { line.description = "Repeated synthetic work"; });
         }
         return fixture;
-    }, [scenario, largeMoney, activityContext]);
+    }, [scenario, largeMoney, activityContext, basis, longDescription]);
     const callsRef = useRef<string[]>([]);
 
     const server = useMemo((): EstimatingServer => ({

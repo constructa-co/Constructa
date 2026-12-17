@@ -1,0 +1,2 @@
+## D219 — estimate base-cost basis labels (test-first)
+Copy-only child of local eaba2 combination. Guarded synthetic D21712/55 nonzero saved cases check unchanged screen row amounts/totals and visible base-cost/prelim wording with adjustments closed at375/1440; separate long-description phone variant changes wording only. Baseline app unchanged; actual RED pending. No client selling-view code or financial changes.

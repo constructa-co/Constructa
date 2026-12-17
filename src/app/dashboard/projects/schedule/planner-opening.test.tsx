@@ -1217,3 +1217,21 @@ for(const count of[12,55])for(const kind of['unchanged-empty','identical-flagged
  if(kind!=='changed-invalid')expect(lifecycle.draftWrite).not.toHaveBeenCalled();
  expect(flag).toBe(kind==='changed-invalid');
 });
+
+// D235: the existing tracking fill and percentage are display data, never recalculated here.
+for(const count of[12,55])for(const kind of['placeholder-progress','known-progress','placeholder-no-progress'])it(`D235 ${count} ${kind} bar preserves progress label and client outputs`,async()=>{
+ const c=programmeReviewCase(count,'reopen'),unknown=kind!=='known-progress',pct=kind==='placeholder-no-progress'?undefined:40;
+ if(unknown)c.source.estimate_lines[0].estimate_line_components=[];
+ const phases:PlannerPhase[]=[{name:'Crew stage',calculatedDays:5,manualDays:null,manhours:unknown?0:80,startOffset:0,...(pct===undefined?{}:{pct_complete:pct})}];
+ const sourceRaw=JSON.stringify(c.source),phasesRaw=JSON.stringify(phases),costRaw=JSON.stringify(c.applied),money=crewMoney(c.source),beforeBytes=programmeReviewClientBytes(c.source,phases);
+ const view=open(phases,c.source,true,'2027-01-04'),bar=view.nodes().find(n=>n.props['data-planner-duration']===0);expect(bar).toBeDefined();
+ const children=elements(bar!.props.children),label=children.find(n=>n.type==='span'&&String(n.props.className).includes('absolute inset-0'))?.props.children;
+ const fills=children.filter(n=>n.type==='div'&&String(n.props.className).includes('h-1.5')).map(n=>n.props.style);
+ const dates=view.nodes().filter(n=>n.type==='time').map(n=>n.props.dateTime),afterBytes=programmeReviewClientBytes(c.source,phases);
+ console.log('D235_PROGRESS_MATRIX',JSON.stringify({count,kind,label,pct:pct??null,fills,placeholder:bar!.props['data-planner-placeholder']===true,dates,beforeBytes,afterBytes}));
+ expect(afterBytes).toEqual(beforeBytes);expect(JSON.stringify(c.source)).toBe(sourceRaw);expect(JSON.stringify(phases)).toBe(phasesRaw);expect(JSON.stringify(c.applied)).toBe(costRaw);expect(crewMoney(c.source)).toEqual(money);
+ expect(dates).toEqual(['2027-01-04','2027-01-08']);expect(bar!.props['data-planner-placeholder']===true).toBe(unknown);expect(fills).toEqual(pct===undefined?[]:[{width:'40%'}]);
+ await vi.advanceTimersByTimeAsync(500);await settle(view);expect(lifecycle.draftWrite).not.toHaveBeenCalled();expect(lifecycle.proposalWrite).not.toHaveBeenCalled();
+ if(unknown){expect(String(label)).toContain('Placeholder');if(pct!==undefined)expect(String(label)).toContain('40%');else expect(String(label)).not.toContain('%');}
+ else expect(label).toBe('40%');
+});

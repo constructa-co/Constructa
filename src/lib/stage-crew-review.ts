@@ -19,7 +19,7 @@ export function stageCrewWork(phases: readonly PlannerPhase[], index: number, es
         // Legacy data carries no durable whole-job/per-parent-unit basis tag for other quantities.
         if (line.quantity !== 1 || line.pricing_mode === "simple") return unknown("The labour-hour basis is not confirmed for every priced line. Review is limited to complete one-parent-unit build-ups.");
         const components = line.estimate_line_components;
-        if (!components?.length || components.some(c => !c.component_type)) return unknown("Some priced work has no complete labour-hour record.");
+        if (!components?.length || components.some(c => !c.component_type || !["labour", "plant", "material", "consumable", "temp_works", "subcontract", "consultancy"].includes(c.component_type))) return unknown("Some priced work has no complete labour-hour record.");
         const labour = components.filter(c => c.component_type === "labour");
         if (!labour.length) return unknown("Some priced work has no recorded labour hours; missing effort is not zero.");
         for (const component of labour) {

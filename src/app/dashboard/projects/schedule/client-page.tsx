@@ -873,6 +873,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     // Review-only inputs never enter Phase JSON. Applying uses the existing draft queue.
     type CrewReview = { index: number; phases: Phase[]; context: string; token: symbol; size: string; hours: string; reason: string };
     const [crewReview, setCrewReview] = useState<CrewReview | null>(null);
+    const [crewAppliedReceipt, setCrewAppliedReceipt] = useState<{ scope: string; stage: string; hours: number | null; size: string; productive: string; calculated: number | null; chosen: number; reason: string; shortfall: number | null } | null>(null);
     const crewSourceContext = JSON.stringify([removalContext, crewReviewSourceKey(estimate)]);
     const crewReviewGuard = useRef<{ context: string; token: symbol | null }>({ context: crewSourceContext, token: null });
     useEffect(() => { crewReviewGuard.current.context = crewSourceContext; return () => { crewReviewGuard.current.token = null; }; }, [crewSourceContext]);
@@ -903,6 +904,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         else if (!crewWork.known) crewRefusal = crewWork.reason;
         else if (size === null || hours === null) crewRefusal = "Enter the productive crew size and that crew's productive hours per shift. Nothing is defaulted.";
         else if (crewPhase.manualDays != null && !crewReview.reason.trim()) crewRefusal = "Your manual duration wins. Enter its reason for this review before applying.";
+        else if (crewResult?.workingDays != null && crewResult.workingDays > MAX_WORKING_DAYS) crewRefusal = `This duration exceeds the planner limit of ${MAX_WORKING_DAYS} working days. Nothing is applied.`;
         else if (crewResult?.workingDays === 0) crewRefusal = "Known effort is zero. This planner cannot retain a dated zero-length stage; Apply is unavailable, and no one-day or five-day substitute is inserted.";
     }
     let crewProposed: Phase[] | null = null;
@@ -923,6 +925,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             removalScopeRef.current !== removalScope || isPending || manualSaveRequest.current || regenerationRequest.current) return;
         crewReviewGuard.current.token = null;
         const proposed = crewProposed;
+        setCrewAppliedReceipt({ scope: removalScope, stage: crewPhase!.name, hours: crewResult!.requiredManhours, size: crewReview.size, productive: crewReview.hours, calculated: crewResult!.calculatedWorkingDays, chosen: crewResult!.workingDays!, reason: crewReview.reason, shortfall: crewResult!.shortfallManhours });
         clearRemovalUndo(); setPhases(current => current === crewReview.phases ? proposed : current); setCrewReview(null);
     };
     const crewCostsNeedReview = programmePlanningChanged(phases, existingPhases, toInputDate(programmeStart), project.start_date ?? "");
@@ -938,7 +941,9 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             <label>Productive hours per shift<input aria-label="Productive hours per shift" type="number" min={0} max={24} step="any" value={crewReview.hours} onChange={e => changeCrewReview({ hours: e.target.value })} className="block w-full min-h-11 bg-slate-950 border border-slate-600 p-2" /></label>
         </div>
         <p>Planned productive crew only: the minimum paid gang and costed operatives are not capacity. One crew shift per working day; no shared-crew or multi-shift availability is proved.</p>
+        <p>Confirmed stage person-hours: <strong data-crew-required-hours>{crewResult?.requiredManhours ?? "Unknown"}</strong>.</p>
         <p>Crew-derived working days: <strong data-crew-calculated-days>{crewResult?.calculatedWorkingDays ?? "Unknown"}</strong>. Chosen review duration: <strong data-crew-derived-days>{crewWork?.known ? crewResult?.workingDays ?? "Unknown" : "Unknown"}</strong>.</p>
+        {crewResult?.needsReview && (crewResult.shortfallManhours ?? 0) > 0 && <p role="alert" data-crew-capacity-review className="text-amber-200">The manual duration has a productive-capacity shortfall of <strong data-crew-shortfall-hours>{crewResult.shortfallManhours}</strong> person-hours. Review is required; the reasoned manual duration remains your choice.</p>}
         {crewPhase.manualDays != null && <label className="block">Manual duration reason<textarea aria-label="Manual duration reason" value={crewReview.reason} onChange={e => changeCrewReview({ reason: e.target.value })} className="block w-full min-h-11 bg-slate-950 border border-slate-600 p-2" /></label>}
         <p>Inputs and manual reason are review-only and are not persisted; reloading cannot recover the reason. Saved programmes are not rewritten on open.</p>
         {crewProposedPlan && !crewRefusal && <p>After Apply, this stage ends {crewProposedPlan.stages[crewReview.index]?.end_date}; the programme finishes {crewProposedPlan.end_date}. The existing calendar places the remaining stages.</p>}
@@ -1147,6 +1152,13 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             {displayPlan && <p className="text-xs text-slate-400" data-planner-calendar-basis>{programmeBasisNote(displayPlan)}</p>}
             {phases.length > 0 && <button type="button" data-crew-review-open onClick={openCrewReview} className="min-h-11 px-4 py-2 rounded-lg border border-slate-600 text-left">Review stage crew duration</button>}
             {crewReviewPanel}
+            {crewAppliedReceipt?.scope === removalScope && <section data-crew-applied-receipt className="rounded-xl border border-slate-700 p-4 text-sm space-y-2">
+                <p>Last explicit crew review applied to the draft: {crewAppliedReceipt.stage}. Confirmed hours {crewAppliedReceipt.hours ?? "Unknown"}; productive crew {crewAppliedReceipt.size} × {crewAppliedReceipt.productive} hours per shift; crew-derived {crewAppliedReceipt.calculated ?? "Unknown"} days; chosen {crewAppliedReceipt.chosen} days.</p>
+                {crewAppliedReceipt.reason && <p>Manual reason: <span data-crew-applied-reason>{crewAppliedReceipt.reason}</span></p>}
+                {(crewAppliedReceipt.shortfall ?? 0) > 0 && <p>Capacity shortfall at that review: {crewAppliedReceipt.shortfall} person-hours.</p>}
+                <p>This basis and reason are review-local, not saved with the programme. Reloading loses this receipt; later edits may change the draft.</p>
+                <button type="button" className="min-h-11 px-3 border border-slate-600 rounded" onClick={() => setCrewAppliedReceipt(null)}>Close applied review receipt</button>
+            </section>}
             {crewCostsNeedReview && <p role="status" data-crew-cost-review className="text-sm text-amber-200">This draft differs from the saved proposal programme. Review programme-cost results before using them. No costs have been recalculated.</p>}
             {/* ── Summary strip ── */}
             {phases.length > 0 && (

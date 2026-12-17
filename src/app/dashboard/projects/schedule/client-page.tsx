@@ -904,7 +904,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         else if (!crewWork.known) crewRefusal = crewWork.reason;
         else if (size === null || hours === null) crewRefusal = "Enter the productive crew size and that crew's productive hours per shift. Nothing is defaulted.";
         else if (crewPhase.manualDays != null && !crewReview.reason.trim()) crewRefusal = "Your manual duration wins. Enter its reason for this review before applying.";
-        else if (crewResult?.workingDays != null && crewResult.workingDays > MAX_WORKING_DAYS) crewRefusal = `This duration exceeds the planner limit of ${MAX_WORKING_DAYS} working days. Nothing is applied.`;
+        else if (crewResult && ((crewResult.workingDays ?? 0) > MAX_WORKING_DAYS || (crewResult.calculatedWorkingDays ?? 0) > MAX_WORKING_DAYS)) crewRefusal = `This duration exceeds the planner limit of ${MAX_WORKING_DAYS} working days. Nothing is applied.`;
         else if (crewResult?.workingDays === 0) crewRefusal = "Known effort is zero. This planner cannot retain a dated zero-length stage; Apply is unavailable, and no one-day or five-day substitute is inserted.";
     }
     let crewProposed: Phase[] | null = null;

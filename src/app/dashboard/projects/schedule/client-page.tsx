@@ -922,7 +922,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             crewReviewGuard.current.context !== crewReview.context || phasesRef.current !== crewReview.phases ||
             removalScopeRef.current !== removalScope || isPending || manualSaveRequest.current || regenerationRequest.current) return;
         crewReviewGuard.current.token = null;
-        clearRemovalUndo(); setPhases(current => current === crewReview.phases ? crewProposed : current); setCrewReview(null);
+        const proposed = crewProposed;
+        clearRemovalUndo(); setPhases(current => current === crewReview.phases ? proposed : current); setCrewReview(null);
     };
     const crewCostsNeedReview = programmePlanningChanged(phases, existingPhases, toInputDate(programmeStart), project.start_date ?? "");
     const crewReviewPanel = crewReview && crewPhase ? <section data-crew-duration-review className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">

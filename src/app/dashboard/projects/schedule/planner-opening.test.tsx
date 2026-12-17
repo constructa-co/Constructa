@@ -1147,15 +1147,29 @@ function programmeReviewCase(count:number,kind:string){
  return {phases,source,applied};
 }
 function programmeReviewClientBytes(source:NonNullable<Props['estimate']>,phases:PlannerPhase[]){
- const now=Date.now();vi.setSystemTime(new Date('2026-12-17T09:00:00Z'));const random=vi.spyOn(Math,'random').mockReturnValue(.123456789);
- try{const input=minimalInput();input.project={...input.project,start_date:'2027-01-04',programme_phases:phases};input.estimate=source as unknown as typeof input.estimate;input.vatRate=20;input.vatTreatment='standard';const snapshot=buildProposalPublicationSnapshot(input),doc=buildProposalDocument(snapshot);const outputs={xlsx:Buffer.from(serializeClientBoQWorkbook(buildClientBoQWorkbook(source as unknown as Parameters<typeof buildClientBoQWorkbook>[0],input.project as unknown as Parameters<typeof buildClientBoQWorkbook>[1]))),pdf:Buffer.from(renderProposalBrochure(doc).doc.output('arraybuffer')),html:Buffer.from(renderToStaticMarkup(createElement(ProposalDocumentView,{doc}))),snapshot:Buffer.from(JSON.stringify(snapshot))};return Object.fromEntries(Object.entries(outputs).map(([k,v])=>[k,createHash('sha256').update(v).digest('hex')]));}finally{random.mockRestore();vi.setSystemTime(now);}
+ const now=Date.now();vi.setSystemTime(new Date('2026-12-17T09:00:00Z'));
+ // A repeatable sequence, not a constant: jsPDF uses random values as PubSub keys.
+ let seed=123456789;const random=vi.spyOn(Math,'random').mockImplementation(()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;});
+ const errors=vi.spyOn(console,'error'); // forwards errors; they must not be ignored as valid byte proof.
+ try{
+  const input=minimalInput();input.project={...input.project,id:'opening-check',name:'Example',start_date:'2027-01-04',programme_phases:phases};input.estimate=source as unknown as typeof input.estimate;input.vatRate=20;input.vatTreatment='standard';
+  const snapshot=buildProposalPublicationSnapshot(input),doc=buildProposalDocument(snapshot),rendered=renderProposalBrochure(doc);
+  const pdf=Buffer.from(rendered.doc.output('arraybuffer')),pdfText=pdf.toString('latin1');
+  expect(pdfText.startsWith('%PDF-')).toBe(true);expect(rendered.doc.getNumberOfPages()).toBeGreaterThan(0);expect(pdfText).toContain('/Type /Page');expect(pdfText).toContain('Synthetic priced work 1');
+  expect(errors.mock.calls.filter(call=>call.some(value=>String(value).includes('jsPDF PubSub Error')))).toEqual([]);
+  const outputs={xlsx:Buffer.from(serializeClientBoQWorkbook(buildClientBoQWorkbook(source as unknown as Parameters<typeof buildClientBoQWorkbook>[0],input.project as unknown as Parameters<typeof buildClientBoQWorkbook>[1]))),pdf,html:Buffer.from(renderToStaticMarkup(createElement(ProposalDocumentView,{doc}))),snapshot:Buffer.from(JSON.stringify(snapshot))};
+  return Object.fromEntries(Object.entries(outputs).map(([k,v])=>[k,createHash('sha256').update(v).digest('hex')]));
+ }finally{errors.mockRestore();random.mockRestore();vi.setSystemTime(now);}
 }
 for(const count of[12,55])for(const kind of['crew-date','manual-date','manual-hidden-noop','reopen'])it(`D232 ${count} applied four-cost ${kind} review flag follows effective dates`,async()=>{
  const c=programmeReviewCase(count,kind),sourceRaw=JSON.stringify(c.source),costRaw=JSON.stringify(c.applied),money=crewMoney(c.source),beforeBytes=programmeReviewClientBytes(c.source,c.phases);
  const view=open(c.phases,c.source,true,'2027-01-04');
  const beforeDates=view.nodes().filter(n=>n.type==='time').map(n=>n.props.dateTime);
  if(kind!=='reopen'){
-  if(kind==='manual-date')view.change(n=>n.props['aria-label']==='Working days for stage 1: Crew stage','7');
+  if(kind==='manual-date'){
+   const input=view.nodes().find(n=>n.props['aria-label']==='Working days for stage 1: Crew stage');expect(input).toBeDefined();
+   (input!.props.onChange as(event:{currentTarget:{value:string;valueAsNumber:number;validity:{badInput:boolean}}})=>void)({currentTarget:{value:'7',valueAsNumber:7,validity:{badInput:false}}});view.flush();
+  }
   reviewCrew(view);crewField(view,'Productive crew size','2');crewField(view,'Productive hours per shift','8');
   if(kind.startsWith('manual'))crewField(view,'Manual duration reason','Agreed access constraint');
   expect(crewApply(view).props.disabled).toBe(false);(crewApply(view).props.onClick as()=>void)();view.flush();

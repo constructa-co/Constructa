@@ -16,7 +16,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 import ClientSchedulePage from "./client-page";
 
 const phase = (name: string, startOffset: number, days = 5): PlannerPhase => ({
-    name, startOffset, calculatedDays: days, manualDays: days, manhours: 0,
+    name, startOffset, calculatedDays: days, manualDays: days, manhours: days * 8,
 });
 const phases = [phase("Demo", 0), phase("Install", 7), phase("Finishing works", 14)];
 

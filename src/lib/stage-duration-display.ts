@@ -13,6 +13,7 @@ export function stageDurationDisplay(phase: PlannerPhase, estimate: CrewReviewEs
         if (!components?.length) { missing = true; explicitZero = false; continue; }
         if (components.some(c => !c || !c.component_type || !COMPONENT_TYPES.includes(c.component_type))) missing = true;
         const labour = components.filter(c => c?.component_type === "labour");
+        if (!labour.length) missing = true;
         if (!labour.length || typeof line.quantity !== "number" || !Number.isFinite(line.quantity) || line.quantity < 0) explicitZero = false;
         for (const component of labour) {
             const hours = component.total_manhours;

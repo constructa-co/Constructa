@@ -910,7 +910,10 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     let crewProposed: Phase[] | null = null;
     if (crewReview && crewPhase && crewResult && !crewRefusal && crewResult.workingDays !== null) {
         const originalSequence = sequencePlannerPhases(phases, toInputDate(programmeStart), workingPattern);
-        const complex = phases.some((p, i) => (p.dependsOn?.length ?? 0) > 0 || originalSequence?.[i]?.startOffset !== p.startOffset);
+        const originalPlan = plannerDisplayPlan(toInputDate(programmeStart), phases, daysPerWeek, workingPattern, bankHolidayDivision);
+        const sequencedPlan = originalSequence ? plannerDisplayPlan(toInputDate(programmeStart), originalSequence, daysPerWeek, workingPattern, bankHolidayDivision) : null;
+        const dateKey = (plan: typeof originalPlan) => JSON.stringify(plan?.stages.map(stage => [stage.start_date, stage.end_date]));
+        const complex = !originalPlan || !sequencedPlan || dateKey(originalPlan) !== dateKey(sequencedPlan) || phases.some((p, i) => (p.dependsOn?.length ?? 0) > 0 || originalSequence?.[i]?.startOffset !== p.startOffset);
         if (complex || !originalSequence) crewRefusal = "This programme has gaps, overlaps, dependencies or unplaceable stages. Review its sequence separately; this action will not overwrite that intent.";
         else {
             const changed = phases.map((p, i) => i === crewReview.index ? { ...p, calculatedDays: crewResult!.calculatedWorkingDays!, manualDays: p.manualDays } : p);
@@ -1153,11 +1156,11 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             {phases.length > 0 && <button type="button" data-crew-review-open onClick={openCrewReview} className="min-h-11 px-4 py-2 rounded-lg border border-slate-600 text-left">Review stage crew duration</button>}
             {crewReviewPanel}
             {crewAppliedReceipt?.scope === removalScope && <section data-crew-applied-receipt className="rounded-xl border border-slate-700 p-4 text-sm space-y-2">
-                <p>Last explicit crew review applied to the draft: {crewAppliedReceipt.stage}. Confirmed hours {crewAppliedReceipt.hours ?? "Unknown"}; productive crew {crewAppliedReceipt.size} × {crewAppliedReceipt.productive} hours per shift; crew-derived {crewAppliedReceipt.calculated ?? "Unknown"} days; chosen {crewAppliedReceipt.chosen} days.</p>
+                <p>Last explicit crew review result: {crewAppliedReceipt.stage}. Confirmed hours {crewAppliedReceipt.hours ?? "Unknown"}; productive crew {crewAppliedReceipt.size} × {crewAppliedReceipt.productive} hours per shift; crew-derived {crewAppliedReceipt.calculated ?? "Unknown"} days; chosen {crewAppliedReceipt.chosen} days.</p>
                 {crewAppliedReceipt.reason && <p>Manual reason: <span data-crew-applied-reason>{crewAppliedReceipt.reason}</span></p>}
                 {(crewAppliedReceipt.shortfall ?? 0) > 0 && <p>Capacity shortfall at that review: {crewAppliedReceipt.shortfall} person-hours.</p>}
                 <p>This basis and reason are review-local, not saved with the programme. Reloading loses this receipt; later edits may change the draft.</p>
-                <button type="button" className="min-h-11 px-3 border border-slate-600 rounded" onClick={() => setCrewAppliedReceipt(null)}>Close applied review receipt</button>
+                <button type="button" className="min-h-11 px-3 border border-slate-600 rounded" onClick={() => setCrewAppliedReceipt(null)}>Close review receipt</button>
             </section>}
             {crewCostsNeedReview && <p role="status" data-crew-cost-review className="text-sm text-amber-200">This draft differs from the saved proposal programme. Review programme-cost results before using them. No costs have been recalculated.</p>}
             {/* ── Summary strip ── */}

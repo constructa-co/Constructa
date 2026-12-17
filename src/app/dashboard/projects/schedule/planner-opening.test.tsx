@@ -3,7 +3,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createHash } from "node:crypto";
 import { minimalInput } from "@/lib/__fixtures__/proposal";
-import { buildProposalPublicationSnapshot } from "@/lib/proposal-publication";
+import { buildProposalPublicationSnapshot, PROGRAMME_REQUIRED_ERROR } from "@/lib/proposal-publication";
 import { buildProposalDocument } from "@/lib/proposal-document";
 import ProposalDocumentView from "@/components/proposal/proposal-document-view";
 import { renderProposalBrochure } from "@/lib/pdf/proposal-brochure";
@@ -1182,4 +1182,38 @@ for(const count of[12,55])for(const kind of['crew-date','manual-date','manual-hi
  await vi.advanceTimersByTimeAsync(500);await settle(view);expect(lifecycle.proposalWrite).not.toHaveBeenCalled();
  if(kind==='reopen')expect(lifecycle.draftWrite).not.toHaveBeenCalled();
  expect(flag).toBe(kind==='crew-date'||kind==='manual-date');
+});
+
+// D234: null saved plans cannot publish; retain exact refusal and real Excel evidence instead of inventing published PDF bytes.
+function nullProgrammeClientEvidence(source:NonNullable<Props['estimate']>,phases:PlannerPhase[]){
+ const now=Date.now();vi.setSystemTime(new Date('2026-12-17T09:00:00Z'));
+ let seed=123456789;const random=vi.spyOn(Math,'random').mockImplementation(()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;});
+ try{
+  const input=minimalInput();input.project={...input.project,id:'opening-check',name:'Example',start_date:'2027-01-04',programme_phases:phases};input.estimate=source as unknown as typeof input.estimate;input.vatRate=20;input.vatTreatment='standard';
+  let refusal:unknown;try{buildProposalPublicationSnapshot(input);}catch(error){refusal=error;}
+  expect(refusal).toBeInstanceOf(Error);expect((refusal as Error).message).toBe(PROGRAMME_REQUIRED_ERROR);
+  const xlsx=Buffer.from(serializeClientBoQWorkbook(buildClientBoQWorkbook(source as unknown as Parameters<typeof buildClientBoQWorkbook>[0],input.project as unknown as Parameters<typeof buildClientBoQWorkbook>[1])));
+  expect(xlsx.subarray(0,2).toString()).toBe('PK');
+  return {publication:'NO_PUBLISHED_PDF_OUTPUT',refusal:(refusal as Error).message,xlsx:createHash('sha256').update(xlsx).digest('hex')};
+ }finally{random.mockRestore();vi.setSystemTime(now);}
+}
+for(const count of[12,55])for(const kind of['unchanged-empty','identical-flagged-zero','changed-invalid'])it(`D234 ${count} applied four-cost ${kind} null-plan review flag`,async()=>{
+ // These four cost rows were applied against the prior valid10-day programme, not calculated from null planning.
+ const c=programmeReviewCase(count,'reopen'),saved:PlannerPhase[]=kind==='unchanged-empty'?[]:[{name:'Crew stage',calculatedDays:0,manualDays:null,manhours:0,startOffset:0,needsReview:true}];
+ const sourceRaw=JSON.stringify(c.source),costRaw=JSON.stringify(c.applied),money=crewMoney(c.source),beforeClient=nullProgrammeClientEvidence(c.source,saved);
+ // Empty is the actual estimate-loading refresh path, not a loaded-estimate initial mount (which suggests stages).
+ const view=open(saved,kind==='unchanged-empty'?null:c.source,true,'2027-01-04');
+ if(kind==='unchanged-empty')view.revise({estimate:c.source});
+ const beforeNames=view.names(),beforeStart=view.startDateInput(),beforeDates=view.nodes().filter(n=>n.type==='time').map(n=>n.props.dateTime);
+ if(kind==='changed-invalid')view.change(n=>n.type==='input'&&n.props.type==='date','2027-01-11');
+ const afterClient=nullProgrammeClientEvidence(c.source,saved),afterStart=view.startDateInput(),afterDates=view.nodes().filter(n=>n.type==='time').map(n=>n.props.dateTime),flag=view.nodes().some(n=>'data-crew-cost-review'in n.props);
+ console.log('D234_NULL_MATRIX',JSON.stringify({count,kind,dateEvidence:kind==='unchanged-empty'?'NO_STAGE_DATES':'FALLBACK_UNCONFIRMED_NOT_CANONICAL',beforeNames,beforeStart,afterStart,beforeDates,afterDates,flag,beforeClient,afterClient,applied:c.applied.map(l=>({id:l.id,amount:l.line_total}))}));
+ expect(afterClient).toEqual(beforeClient);expect(JSON.stringify(c.source)).toBe(sourceRaw);expect(JSON.stringify(c.applied)).toBe(costRaw);expect(crewMoney(c.source)).toEqual(money);
+ expect(view.names()).toEqual(beforeNames);
+ expect(beforeDates).toEqual(kind==='unchanged-empty'?[]:['2027-01-04','2027-01-04']);
+ expect(afterDates).toEqual(kind==='unchanged-empty'?[]:kind==='changed-invalid'?['2027-01-11','2027-01-11']:['2027-01-04','2027-01-04']);
+ expect(afterStart).toBe(kind==='changed-invalid'?'2027-01-11':beforeStart);
+ await vi.advanceTimersByTimeAsync(500);await settle(view);expect(lifecycle.proposalWrite).not.toHaveBeenCalled();
+ if(kind!=='changed-invalid')expect(lifecycle.draftWrite).not.toHaveBeenCalled();
+ expect(flag).toBe(kind==='changed-invalid');
 });

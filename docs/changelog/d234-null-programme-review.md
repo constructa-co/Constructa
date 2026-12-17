@@ -1,0 +1,7 @@
+# D234 — unchanged null-plan review warning
+
+Baseline-only child #402825: six real planner cases (12/55 × unchanged empty, identical flagged zero, changed-invalid start). Four actual applied gang/supervision/hire/transport rows are reused from a prior valid programme, not recalculated from null planning. Empty specifically mounts before estimate load and then receives the same applied estimate; a normal loaded-estimate mount would suggest stages. Existing eight D232 valid programme cases and their strict four-output hash captures remain unchanged.
+
+Strict publication refuses these null saved programmes with the exact existing PROGRAMME_REQUIRED_ERROR; evidence records NO_PUBLISHED_PDF_OUTPUT, not fictitious published proposal/PDF bytes. Actual standard Excel serialization hashes compare before/after and across baseline/candidate. No optional incomplete-preview hashes claimed. The strict refusal is not a production change or client defect. All six states/refusals/Excel hashes/date fields log before the final expected banner assertion. Cloud baseline pending; production unchanged.
+
+Null canonical planning does not mean the existing UI lacks fallback time elements: identical flagged-zero shows4Jan/4Jan; changed-invalid start edit shows11Jan/11Jan. Tests pin those exact fallback/unconfirmed labels, not canonical programme dates or an action-without-date-change claim. Empty has no stage dates. Production repair must preserve this baseline UI behaviour.

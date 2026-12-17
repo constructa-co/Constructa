@@ -39,6 +39,7 @@ import {
     plannerPhasesOnOpen,
     plannerReviewStageIndexes,
     savedPlannerPhases,
+    suggestedStageName,
     sequenceSuggestedPhases,
     sequencePlannerPhases,
     type PlannerPhase,
@@ -785,8 +786,25 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     }, [daysPerWeek, programmeStart]);
 
     // ── Phase mutations ───────────────────────────────────────────────────
-    const updatePhaseName = (idx: number, name: string) =>
-        setPhases((prev) => { const u = [...prev]; u[idx] = { ...u[idx], name }; return u; });
+    // Reminder only: exact current-view phase identity, never a stored section mapping or classification.
+    type RenamedLabourReminder = { phase: Phase; context: string; originalName: string };
+    const [renamedLabourReminders, setRenamedLabourReminders] = useState<RenamedLabourReminder[]>([]);
+    const renameReminderContext = JSON.stringify([removalScope, crewReviewSourceKey(estimate)]);
+    const updatePhaseName = (idx: number, name: string) => {
+        const currentPhases = phasesRef.current, before = currentPhases[idx];
+        if (!before || before.name === name) return;
+        const prior = renamedLabourReminders.find(reminder => reminder.phase === before && reminder.context === renameReminderContext);
+        const uniqueSourceName = currentPhases.filter(phase => phase.name.trim() === before.name.trim()).length === 1 &&
+            estimate?.estimate_lines?.some(line => suggestedStageName(line.trade_section) === before.name.trim());
+        const wasWarned = phases[idx] === before && uniqueSourceName && durationDisplays[idx]?.label === "Duration unknown, needs review";
+        const renamed = { ...before, name };
+        setRenamedLabourReminders(reminders => {
+            const retained = reminders.filter(reminder => reminder.phase !== before && reminder.context === renameReminderContext && currentPhases.includes(reminder.phase));
+            return prior || wasWarned ? [...retained, { phase: renamed, context: renameReminderContext, originalName: prior?.originalName ?? before.name }] : retained;
+        });
+        // A queued stale edit cannot attach the reminder to a different stage at this index.
+        setPhases(prev => { if (prev[idx] !== before) return prev; const next = [...prev]; next[idx] = renamed; return next; });
+    };
 
     const [durationError, setDurationError] = useState<{ phase: Phase; message: string } | null>(null);
 
@@ -1175,6 +1193,11 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             {phases.length > 0 && <button type="button" data-crew-review-open onClick={openCrewReview} className="min-h-11 px-4 py-2 rounded-lg border border-slate-600 text-left">Review stage crew duration</button>}
             {crewReviewPanel}
             {durationDisplays.map((status, index) => status.manualNote && <p key={index} className="text-sm text-amber-200"><strong>{phases[index].name}: </strong><span data-planner-manual-basis={index}>{status.manualNote}</span></p>)}
+            {renamedLabourReminders.map((reminder, key) => {
+                const index = phases.indexOf(reminder.phase);
+                if (index < 0 || reminder.context !== renameReminderContext || durationDisplays[index]?.label === "Duration unknown, needs review") return null;
+                return <p key={key} role="status" className="text-sm text-amber-200"><strong>Stage {index + 1}: {reminder.phase.name}. </strong><span data-planner-partial-labour-warning={index}>Labour basis needed review before rename; unchanged priced-work source. This reminder is only for this view.</span></p>;
+            })}
             {crewAppliedReceipt?.scope === removalScope && <section data-crew-applied-receipt className="rounded-xl border border-slate-700 p-4 text-sm space-y-2">
                 <p>Last explicit crew review result: {crewAppliedReceipt.stage}. Confirmed hours {crewAppliedReceipt.hours ?? "Unknown"}; productive crew {crewAppliedReceipt.size} × {crewAppliedReceipt.productive} hours per shift; crew-derived {crewAppliedReceipt.calculated ?? "Unknown"} days; chosen {crewAppliedReceipt.chosen} days.</p>
                 {crewAppliedReceipt.reason && <p>Manual reason: <span data-crew-applied-reason>{crewAppliedReceipt.reason}</span></p>}

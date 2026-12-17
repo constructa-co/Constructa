@@ -50,3 +50,13 @@ for (const width of [375,1440]) for (const scenario of ["domestic","commercial"]
   expect(await snapshot()).toEqual(before);expect(unexpected).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  });
 }
+
+for(const forced of [false,true]) test(`three-line commercial stage names ${forced?"forced colours":"normal colours"}`,async({page},info)=>{
+ test.skip(info.project.name!=="desktop","Desktop name fit only.");await page.setViewportSize({width:1440,height:900});await page.emulateMedia({reducedMotion:"reduce",forcedColors:forced?"active":"none"});
+ const writes:string[]=[];await page.route("**/*",async route=>{const r=route.request();if(!["GET","HEAD"].includes(r.method())||new URL(r.url()).hostname!=="127.0.0.1"){writes.push(r.method());await route.abort();}else await route.continue();});
+ await page.goto('/admin-e2e-import-fixture/planner-names?scenario=commercial');const names=page.locator('[data-planner-closed-name]');await expect(names).toHaveCount(16);
+ const metrics=await names.evaluateAll(ns=>ns.map(n=>{const slot=n.closest('[data-planner-name-slot]')!,row=slot.parentElement!.parentElement!.parentElement!,input=slot.querySelector('input')!,range=document.createRange();range.selectNodeContents(n);const r=n.getBoundingClientRect(),t=range.getBoundingClientRect(),outer=row.getBoundingClientRect(),times=[...row.querySelectorAll('time')].map(x=>x.getBoundingClientRect());return{name:n.textContent,box:{top:r.top,bottom:r.bottom},text:{top:t.top,bottom:t.bottom},row:{top:outer.top,bottom:outer.bottom,height:outer.height},dates:times.map(x=>({top:x.top,bottom:x.bottom})),inputHeight:input.getBoundingClientRect().height,inputColor:getComputedStyle(input).color};}));
+ await page.screenshot({path:info.outputPath(`three-line-${forced}.png`)});writeFileSync(info.outputPath(`three-line-${forced}.json`),JSON.stringify({metrics,writes}));
+ for(const m of metrics){expect(m.text.top).toBeGreaterThanOrEqual(m.box.top-1);expect(m.text.bottom).toBeLessThanOrEqual(m.box.bottom+1);expect(m.row.height).toBe(88);expect(m.inputHeight).toBe(44);for(const d of m.dates){expect(d.top).toBeGreaterThanOrEqual(m.row.top);expect(d.bottom).toBeLessThanOrEqual(m.row.bottom);}}
+ if(forced)for(const m of metrics)expect(m.inputColor).toBe('rgba(0, 0, 0, 0)');expect(writes).toEqual([]);
+});

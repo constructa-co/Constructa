@@ -3,8 +3,8 @@
     "saved": {
       "project": {
         "id": "fixture-project-domestic",
-        "name": "TEST DATA \u2014 synthetic domestic bathroom",
-        "client_name": "TEST DATA \u2014 Synthetic client",
+        "name": "TEST DATA — synthetic domestic bathroom",
+        "client_name": "TEST DATA — Synthetic client",
         "start_date": "2026-11-02",
         "scope_text": "Take down the old gate and fit a new one.",
         "payment_schedule": [
@@ -555,6 +555,112 @@
           "unit": "sum",
           "amount_ex_vat": 358.01
         }
+      ],
+      "standardRows": [
+        {
+          "description": "SYNTH-D-001",
+          "ref": "D001",
+          "quantity": 1.25,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 162.73
+        },
+        {
+          "description": "SYNTH-D-002",
+          "ref": "D002",
+          "quantity": 1.5,
+          "unit": "m2",
+          "rate": 130.18666667,
+          "amount": 195.28
+        },
+        {
+          "description": "SYNTH-D-003",
+          "ref": "D003",
+          "quantity": 1.75,
+          "unit": "m2",
+          "rate": 130.18285714,
+          "amount": 227.82
+        },
+        {
+          "description": "SYNTH-D-004",
+          "ref": "D004",
+          "quantity": 2,
+          "unit": "m2",
+          "rate": 130.185,
+          "amount": 260.37
+        },
+        {
+          "description": "SYNTH-D-005",
+          "ref": "D005",
+          "quantity": 2.25,
+          "unit": "m2",
+          "rate": 130.18222222,
+          "amount": 292.91
+        },
+        {
+          "description": "SYNTH-D-006",
+          "ref": "D006",
+          "quantity": 2.5,
+          "unit": "m2",
+          "rate": 130.188,
+          "amount": 325.47
+        },
+        {
+          "description": "SYNTH-D-007",
+          "ref": "D007",
+          "quantity": 2.75,
+          "unit": "m2",
+          "rate": 130.18545455,
+          "amount": 358.01
+        },
+        {
+          "description": "SYNTH-D-008",
+          "ref": "D008",
+          "quantity": 3,
+          "unit": "m2",
+          "rate": 130.18333333,
+          "amount": 390.55
+        },
+        {
+          "description": "SYNTH-D-009",
+          "ref": "D009",
+          "quantity": 3.25,
+          "unit": "m2",
+          "rate": 130.18153846,
+          "amount": 423.09
+        },
+        {
+          "description": "SYNTH-D-010",
+          "ref": "D010",
+          "quantity": 3.5,
+          "unit": "m2",
+          "rate": 130.18571429,
+          "amount": 455.65
+        },
+        {
+          "description": "SYNTH-D-011",
+          "ref": "D011",
+          "quantity": 3.75,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 488.19
+        },
+        {
+          "description": "SYNTH-D-012",
+          "ref": "D012",
+          "quantity": 4,
+          "unit": "m2",
+          "rate": 103.17,
+          "amount": 412.68
+        },
+        {
+          "description": "Project preliminaries",
+          "ref": "",
+          "quantity": 1,
+          "unit": "sum",
+          "rate": 358.01,
+          "amount": 358.01
+        }
       ]
     }
   },
@@ -562,8 +668,8 @@
     "saved": {
       "project": {
         "id": "fixture-project-commercial",
-        "name": "TEST DATA \u2014 synthetic commercial fit-out",
-        "client_name": "TEST DATA \u2014 Synthetic client",
+        "name": "TEST DATA — synthetic commercial fit-out",
+        "client_name": "TEST DATA — Synthetic client",
         "start_date": "2026-11-02",
         "scope_text": "Take down the old gate and fit a new one.",
         "payment_schedule": [
@@ -2719,6 +2825,456 @@
           "quantity": 1,
           "unit": "sum",
           "amount_ex_vat": 5536.07
+        }
+      ],
+      "standardRows": [
+        {
+          "description": "SYNTH-S-001",
+          "ref": "S001",
+          "quantity": 1.25,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 162.73
+        },
+        {
+          "description": "SYNTH-S-002",
+          "ref": "S002",
+          "quantity": 1.5,
+          "unit": "m2",
+          "rate": 130.18666667,
+          "amount": 195.28
+        },
+        {
+          "description": "SYNTH-S-003",
+          "ref": "S003",
+          "quantity": 1.75,
+          "unit": "m2",
+          "rate": 130.18285714,
+          "amount": 227.82
+        },
+        {
+          "description": "SYNTH-S-004",
+          "ref": "S004",
+          "quantity": 2,
+          "unit": "m2",
+          "rate": 130.185,
+          "amount": 260.37
+        },
+        {
+          "description": "SYNTH-S-005",
+          "ref": "S005",
+          "quantity": 2.25,
+          "unit": "m2",
+          "rate": 130.18222222,
+          "amount": 292.91
+        },
+        {
+          "description": "SYNTH-S-006",
+          "ref": "S006",
+          "quantity": 2.5,
+          "unit": "m2",
+          "rate": 130.188,
+          "amount": 325.47
+        },
+        {
+          "description": "SYNTH-S-007",
+          "ref": "S007",
+          "quantity": 2.75,
+          "unit": "m2",
+          "rate": 130.18545455,
+          "amount": 358.01
+        },
+        {
+          "description": "SYNTH-S-008",
+          "ref": "S008",
+          "quantity": 3,
+          "unit": "m2",
+          "rate": 130.18333333,
+          "amount": 390.55
+        },
+        {
+          "description": "SYNTH-S-009",
+          "ref": "S009",
+          "quantity": 3.25,
+          "unit": "m2",
+          "rate": 130.18153846,
+          "amount": 423.09
+        },
+        {
+          "description": "SYNTH-S-010",
+          "ref": "S010",
+          "quantity": 3.5,
+          "unit": "m2",
+          "rate": 130.18571429,
+          "amount": 455.65
+        },
+        {
+          "description": "SYNTH-S-011",
+          "ref": "S011",
+          "quantity": 3.75,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 488.19
+        },
+        {
+          "description": "SYNTH-S-012",
+          "ref": "S012",
+          "quantity": 4,
+          "unit": "m2",
+          "rate": 130.185,
+          "amount": 520.74
+        },
+        {
+          "description": "SYNTH-S-013",
+          "ref": "S013",
+          "quantity": 4.25,
+          "unit": "m2",
+          "rate": 130.18352941,
+          "amount": 553.28
+        },
+        {
+          "description": "SYNTH-S-014",
+          "ref": "S014",
+          "quantity": 4.5,
+          "unit": "m2",
+          "rate": 130.18444444,
+          "amount": 585.83
+        },
+        {
+          "description": "SYNTH-S-015",
+          "ref": "S015",
+          "quantity": 4.75,
+          "unit": "m2",
+          "rate": 130.18526316,
+          "amount": 618.38
+        },
+        {
+          "description": "SYNTH-S-016",
+          "ref": "S016",
+          "quantity": 5,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 650.92
+        },
+        {
+          "description": "SYNTH-S-017",
+          "ref": "S017",
+          "quantity": 5.25,
+          "unit": "m2",
+          "rate": 130.18285714,
+          "amount": 683.46
+        },
+        {
+          "description": "SYNTH-S-018",
+          "ref": "S018",
+          "quantity": 5.5,
+          "unit": "m2",
+          "rate": 130.18545455,
+          "amount": 716.02
+        },
+        {
+          "description": "SYNTH-S-019",
+          "ref": "S019",
+          "quantity": 5.75,
+          "unit": "m2",
+          "rate": 130.18434783,
+          "amount": 748.56
+        },
+        {
+          "description": "SYNTH-S-020",
+          "ref": "S020",
+          "quantity": 6,
+          "unit": "m2",
+          "rate": 130.18333333,
+          "amount": 781.1
+        },
+        {
+          "description": "SYNTH-S-021",
+          "ref": "S021",
+          "quantity": 6.25,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 813.65
+        },
+        {
+          "description": "SYNTH-S-022",
+          "ref": "S022",
+          "quantity": 6.5,
+          "unit": "m2",
+          "rate": 130.18461538,
+          "amount": 846.2
+        },
+        {
+          "description": "SYNTH-S-023",
+          "ref": "S023",
+          "quantity": 6.75,
+          "unit": "m2",
+          "rate": 130.1837037,
+          "amount": 878.74
+        },
+        {
+          "description": "SYNTH-S-024",
+          "ref": "S024",
+          "quantity": 7,
+          "unit": "m2",
+          "rate": 130.18428571,
+          "amount": 911.29
+        },
+        {
+          "description": "SYNTH-S-025",
+          "ref": "S025",
+          "quantity": 7.25,
+          "unit": "m2",
+          "rate": 130.18344828,
+          "amount": 943.83
+        },
+        {
+          "description": "SYNTH-S-026",
+          "ref": "S026",
+          "quantity": 7.5,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 976.38
+        },
+        {
+          "description": "SYNTH-S-027",
+          "ref": "S027",
+          "quantity": 7.75,
+          "unit": "m2",
+          "rate": 130.18451613,
+          "amount": 1008.93
+        },
+        {
+          "description": "SYNTH-S-028",
+          "ref": "S028",
+          "quantity": 8,
+          "unit": "m2",
+          "rate": 130.18375,
+          "amount": 1041.47
+        },
+        {
+          "description": "SYNTH-S-029",
+          "ref": "S029",
+          "quantity": 8.25,
+          "unit": "m2",
+          "rate": 130.1830303,
+          "amount": 1074.01
+        },
+        {
+          "description": "SYNTH-S-030",
+          "ref": "S030",
+          "quantity": 8.5,
+          "unit": "m2",
+          "rate": 130.18470588,
+          "amount": 1106.57
+        },
+        {
+          "description": "SYNTH-S-031",
+          "ref": "S031",
+          "quantity": 8.75,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 1139.11
+        },
+        {
+          "description": "SYNTH-S-032",
+          "ref": "S032",
+          "quantity": 9,
+          "unit": "m2",
+          "rate": 130.18333333,
+          "amount": 1171.65
+        },
+        {
+          "description": "SYNTH-S-033",
+          "ref": "S033",
+          "quantity": 9.25,
+          "unit": "m2",
+          "rate": 130.18378378,
+          "amount": 1204.2
+        },
+        {
+          "description": "SYNTH-S-034",
+          "ref": "S034",
+          "quantity": 9.5,
+          "unit": "m2",
+          "rate": 130.18421053,
+          "amount": 1236.75
+        },
+        {
+          "description": "SYNTH-S-035",
+          "ref": "S035",
+          "quantity": 9.75,
+          "unit": "m2",
+          "rate": 130.18358974,
+          "amount": 1269.29
+        },
+        {
+          "description": "SYNTH-S-036",
+          "ref": "S036",
+          "quantity": 10,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 1301.84
+        },
+        {
+          "description": "SYNTH-S-037",
+          "ref": "S037",
+          "quantity": 10.25,
+          "unit": "m2",
+          "rate": 130.18341463,
+          "amount": 1334.38
+        },
+        {
+          "description": "SYNTH-S-038",
+          "ref": "S038",
+          "quantity": 10.5,
+          "unit": "m2",
+          "rate": 130.1847619,
+          "amount": 1366.94
+        },
+        {
+          "description": "SYNTH-S-039",
+          "ref": "S039",
+          "quantity": 10.75,
+          "unit": "m2",
+          "rate": 130.18418605,
+          "amount": 1399.48
+        },
+        {
+          "description": "SYNTH-S-040",
+          "ref": "S040",
+          "quantity": 11,
+          "unit": "m2",
+          "rate": 130.18363636,
+          "amount": 1432.02
+        },
+        {
+          "description": "SYNTH-S-041",
+          "ref": "S041",
+          "quantity": 11.25,
+          "unit": "m2",
+          "rate": 130.18311111,
+          "amount": 1464.56
+        },
+        {
+          "description": "SYNTH-S-042",
+          "ref": "S042",
+          "quantity": 11.5,
+          "unit": "m2",
+          "rate": 130.18434783,
+          "amount": 1497.12
+        },
+        {
+          "description": "SYNTH-S-043",
+          "ref": "S043",
+          "quantity": 11.75,
+          "unit": "m2",
+          "rate": 130.18382979,
+          "amount": 1529.66
+        },
+        {
+          "description": "SYNTH-S-044",
+          "ref": "S044",
+          "quantity": 12,
+          "unit": "m2",
+          "rate": 130.18416667,
+          "amount": 1562.21
+        },
+        {
+          "description": "SYNTH-S-045",
+          "ref": "S045",
+          "quantity": 12.25,
+          "unit": "m2",
+          "rate": 130.18367347,
+          "amount": 1594.75
+        },
+        {
+          "description": "SYNTH-S-046",
+          "ref": "S046",
+          "quantity": 12.5,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 1627.3
+        },
+        {
+          "description": "SYNTH-S-047",
+          "ref": "S047",
+          "quantity": 12.75,
+          "unit": "m2",
+          "rate": 130.18431373,
+          "amount": 1659.85
+        },
+        {
+          "description": "SYNTH-S-048",
+          "ref": "S048",
+          "quantity": 13,
+          "unit": "m2",
+          "rate": 130.18384615,
+          "amount": 1692.39
+        },
+        {
+          "description": "SYNTH-S-049",
+          "ref": "S049",
+          "quantity": 13.25,
+          "unit": "m2",
+          "rate": 130.18339623,
+          "amount": 1724.93
+        },
+        {
+          "description": "SYNTH-S-050",
+          "ref": "S050",
+          "quantity": 13.5,
+          "unit": "m2",
+          "rate": 130.18444444,
+          "amount": 1757.49
+        },
+        {
+          "description": "SYNTH-S-051",
+          "ref": "S051",
+          "quantity": 13.75,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 1790.03
+        },
+        {
+          "description": "SYNTH-S-052",
+          "ref": "S052",
+          "quantity": 14,
+          "unit": "m2",
+          "rate": 130.18357143,
+          "amount": 1822.57
+        },
+        {
+          "description": "SYNTH-S-053",
+          "ref": "S053",
+          "quantity": 14.25,
+          "unit": "m2",
+          "rate": 130.18385965,
+          "amount": 1855.12
+        },
+        {
+          "description": "SYNTH-S-054",
+          "ref": "S054",
+          "quantity": 14.5,
+          "unit": "m2",
+          "rate": 130.18413793,
+          "amount": 1887.67
+        },
+        {
+          "description": "SYNTH-S-055",
+          "ref": "S055",
+          "quantity": 14.75,
+          "unit": "m2",
+          "rate": 103.17016949,
+          "amount": 1521.76
+        },
+        {
+          "description": "Project preliminaries",
+          "ref": "",
+          "quantity": 1,
+          "unit": "sum",
+          "rate": 5536.07,
+          "amount": 5536.07
         }
       ]
     }

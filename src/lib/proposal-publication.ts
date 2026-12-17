@@ -1,8 +1,8 @@
+import { buildFeeItems, optionalText } from "./client-boq-pricing";
+export { clientItemReference, CLIENT_ITEM_REFERENCE_MAX_LENGTH } from "./client-boq-pricing";
 import { orderedClientRows } from "./client-row-order";
-import { ProposalRoundingError } from "./proposal-rounding-error";
-import { clientRoundingTargetIndex } from "./client-rounding-target";
-import { computeContractSum, isPricedPreliminariesLine, roundMoney, toNumber } from "@/lib/financial";
-import { isFaceValueLineType, type FaceValueLineType } from "@/lib/estimate-line-type";
+import { computeContractSum, roundMoney, toNumber } from "@/lib/financial";
+import type { FaceValueLineType } from "@/lib/estimate-line-type";
 import { planCoversEveryPhase, resolveProgrammeSource } from "@/lib/programme-plan";
 import { computeDisplayProgramme, hasRelativeProgramme, RELATIVE_PROGRAMME_BASIS, type DisplayProgrammePlan } from "@/lib/relative-programme";
 import { resolveUkBankHolidayDivision } from "@/lib/uk-bank-holidays";
@@ -311,14 +311,6 @@ function requiredText(value: string, label: string, maxLength: number): string {
     return trimmed;
 }
 
-function optionalText(value: string | null | undefined, maxLength: number): string | null {
-    if (value == null) return null;
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    if (trimmed.length > maxLength) throw new Error(`Publication text exceeds ${maxLength} characters.`);
-    return trimmed;
-}
-
 function addCalendarDays(iso: string, days: number): string {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) throw new Error("Invalid proposal sent timestamp.");
@@ -350,104 +342,6 @@ export function proposalEstimateFromRow(row: Record<string, unknown>): ProposalP
             return Object.fromEntries(PUBLISHED_LINE_FIELDS.filter((field) => field in source).map((field) => [field, source[field]]));
         }),
     } as unknown as ProposalPublicationEstimateInput;
-}
-
-/** The import's limit on a client item reference. A longer value is not published as one. */
-export const CLIENT_ITEM_REFERENCE_MAX_LENGTH = 50;
-
-/**
- * The client's item reference for a line of their own bill, as the client
- * wrote it (trimmed). Null on an ordinary estimate, on a blank reference and
- * on anything that is not a short piece of text, so the reference can only
- * ever be one the client's bill supplied.
- */
-export function clientItemReference(estimate: Pick<ProposalPublicationEstimateInput, "is_client_boq">, value: unknown): string | null {
-    if (estimate.is_client_boq !== true || typeof value !== "string") return null;
-    const trimmed = value.trim();
-    return trimmed && trimmed.length <= CLIENT_ITEM_REFERENCE_MAX_LENGTH ? trimmed : null;
-}
-
-function buildFeeItems(
-    estimate: ProposalPublicationEstimateInput,
-    contractSum: number,
-): ProposalPublicationSnapshot["commercial"]["fee_items"] {
-    const breakdown = computeContractSum(estimate, estimate.estimate_lines);
-    const multiplier = breakdown.ohRiskProfitMultiplier;
-    const sourceItems = estimate.estimate_lines
-        // A zero-value placeholder is never published — not even a typed
-        // allowance, which computeContractSum also leaves out of the price.
-        // A negative (credit) line is priced by computeContractSum, so it is
-        // published as its own marked-up negative item rather than being
-        // dropped and silently netted into another line by the residual.
-        .filter((line) => toNumber(line.line_total) !== 0)
-        .map((line) => {
-            // Prime-cost and provisional sums go to the client at exactly the
-            // typed figure — never multiplied by the mark-up.
-            const faceValue = isFaceValueLineType(line.line_type);
-            const clientRef = clientItemReference(estimate, line.client_ref);
-            return {
-                id: line.id,
-                trade_section: optionalText(line.trade_section, 200) ?? "General",
-                description: optionalText(line.description, 1000) ?? "Works",
-                quantity: toNumber(line.quantity),
-                unit: optionalText(line.unit, 50) ?? "item",
-                amount_ex_vat: faceValue
-                    ? roundMoney(toNumber(line.line_total))
-                    : roundMoney(toNumber(line.line_total) * multiplier),
-                ...(faceValue ? { line_type: line.line_type as FaceValueLineType } : {}),
-                ...(clientRef ? { client_ref: clientRef } : {}),
-            };
-        });
-
-    // A face-value line is governed by its type, so it never counts as an
-    // explicit prelims line either.
-    const hasExplicitPrelims = estimate.estimate_lines.some(isPricedPreliminariesLine);
-    if (!hasExplicitPrelims && breakdown.prelimsTotal > 0) {
-        sourceItems.push({
-            id: `preliminaries-${estimate.id}`,
-            trade_section: "Preliminaries",
-            description: "Project preliminaries",
-            quantity: 1,
-            unit: "sum",
-            amount_ex_vat: roundMoney(breakdown.prelimsTotal * multiplier),
-        });
-    }
-
-    if (sourceItems.length > 0) {
-        const itemTotal = roundMoney(sourceItems.reduce((sum, line) => sum + line.amount_ex_vat, 0));
-        const residual = roundMoney(contractSum - itemTotal);
-        // Match standard client Excel's safety boundary before allocating a
-        // penny: unexplained gaps and sign reversals must not be published.
-        if (residual !== 0) {
-            const markedUpCount = sourceItems.filter((line) => !line.line_type).length || 1;
-            const maxRounding = roundMoney(Math.min(1, markedUpCount * 0.02));
-            if (Math.abs(residual) > maxRounding) {
-                throw new ProposalRoundingError("gap");
-            }
-        }
-        // Use the same stable saved-line target as client Excel, regardless of
-        // database/browser load order. Face-value allowances are never changed.
-        const residualIndex = clientRoundingTargetIndex(sourceItems);
-        if (residualIndex >= 0) {
-            const target = sourceItems[residualIndex];
-            const adjusted = roundMoney(target.amount_ex_vat + residual);
-            if ((target.amount_ex_vat > 0 && adjusted < 0) || (target.amount_ex_vat < 0 && adjusted > 0)) {
-                throw new ProposalRoundingError("sign");
-            }
-            target.amount_ex_vat = adjusted;
-        } else if (residual !== 0) {
-            sourceItems.push({
-                id: `price-adjustment-${estimate.id}`,
-                trade_section: "General",
-                description: "Price adjustment",
-                quantity: 1,
-                unit: "sum",
-                amount_ex_vat: residual,
-            });
-        }
-    }
-
-    return sourceItems;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {

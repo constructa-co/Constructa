@@ -1,5 +1,6 @@
 "use client";
 
+import { roundingInput } from "@/lib/__fixtures__/proposal-rounding";
 import basisCases from "./basis-cases.json";
 import { useEffect, useMemo, useRef } from "react";
 import { Toaster } from "sonner";
@@ -25,7 +26,7 @@ declare global {
 const REFUSE_ERROR = "Import fixture: price saves are outside this offline capture.";
 const ADVANCED_REFUSE = "Import fixture: advanced estimating data is outside this offline capture.";
 
-export default function EstimateLayoutHost({ scenario, largeMoney = false, activityContext = false, basis = false, longDescription = false }: { scenario: EstimateLayoutScenario; largeMoney?: boolean; activityContext?: boolean; basis?: boolean; longDescription?: boolean }) {
+export default function EstimateLayoutHost({ scenario, largeMoney = false, activityContext = false, basis = false, longDescription = false, sellingRefusal, sellingEdit = false }: { scenario: EstimateLayoutScenario; largeMoney?: boolean; activityContext?: boolean; basis?: boolean; longDescription?: boolean; sellingRefusal?: "gap" | "sign"; sellingEdit?: boolean }) {
     const built = useMemo(() => {
         const fixture = buildEstimateLayoutFixture(scenario, { largeMoney });
         if (basis) {
@@ -33,11 +34,17 @@ export default function EstimateLayoutHost({ scenario, largeMoney = false, activ
             fixture.estimates = [saved.estimate]; fixture.project = saved.project;
             if (longDescription) fixture.estimates[0].estimate_lines[0].description += " — long synthetic description for phone wrapping with surface preparation, protection and careful finishing around existing fittings";
         }
+        if (sellingRefusal) {
+            const unsafe = roundingInput(scenario === "commercial" ? 55 : 12, sellingRefusal).estimate;
+            const old = fixture.estimates[0];
+            fixture.estimates = [{ ...old, ...unsafe, estimate_lines: unsafe.estimate_lines.map((line,index)=>({ ...old.estimate_lines[index], ...line })) } as typeof old];
+        }
+        if (sellingEdit) fixture.estimates = fixture.estimates.map(estimate=>({ ...estimate, is_client_boq: false, estimate_lines: estimate.estimate_lines.map(line=>({ ...line, pricing_mode: "simple", estimate_line_components: [] })) }));
         if (activityContext) for (const estimate of fixture.estimates) {
             estimate.estimate_lines.slice(0, 2).forEach(line => { line.description = "Repeated synthetic work"; });
         }
         return fixture;
-    }, [scenario, largeMoney, activityContext, basis, longDescription]);
+    }, [scenario, largeMoney, activityContext, basis, longDescription, sellingRefusal, sellingEdit]);
     const callsRef = useRef<string[]>([]);
 
     const server = useMemo((): EstimatingServer => ({

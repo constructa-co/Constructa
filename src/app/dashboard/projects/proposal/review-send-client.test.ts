@@ -545,3 +545,15 @@ describe("binding acceptance is not offered anywhere in the new journey", () => 
         expect(source).toContain('p_response: "acknowledged"');
     });
 });
+
+describe("specific safe rounding refusal guidance",()=>{
+ for(const count of [12,55] as const)for(const kind of ["gap","sign"] as const){
+  it(`shows ${kind} guidance for synthetic ${count} lines`,async()=>{
+   const {roundingInput}=await import("@/lib/__fixtures__/proposal-rounding");const input=roundingInput(count,kind);
+   const html=review({context:{project:{...input.project,validity_days:30},profile:input.profile,estimate:input.estimate,nextVersion:1}});
+   expect(html).toContain(kind==="gap"?"Rounding gap exceeds tolerance.":"Rounding would reverse a priced item's sign.");
+   expect(html).toContain("Review the estimate before sending.");
+   expect(html).not.toContain("This draft cannot be previewed. Review the current proposal details and terms.");
+  });
+ }
+});

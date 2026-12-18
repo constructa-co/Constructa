@@ -304,7 +304,7 @@ const UPDATE_GUIDANCE = 'Keep this panel open, delete all listed programme-cost 
 const D244_STATUS = 'The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.';
 const D244_NOTICE = 'These programme costs were added once and are not replaced automatically. To use the new figures, delete all the listed programme-cost lines in Preliminaries, then review and apply the new costs.';
 const D245_OFF_HIRE = 'The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.';
-function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnType<typeof programmeCostStepsFixture>['programme']>, capture?: string) {
+function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnType<typeof programmeCostStepsFixture>['programme']>, capture?: string, expectedProgramme?: ReturnType<typeof cascadeOracle>) {
  if(!Array.isArray(project.programme_phases))throw Error('Synthetic programme must be an array');
  const input=minimalInput();input.project={...input.project,...project,programme_phases:project.programme_phases,id:PROJECT};input.estimate=estimate;input.vatRate=20;input.vatTreatment='standard';
  const snapshot=buildProposalPublicationSnapshot(input),doc=buildProposalDocument(snapshot);
@@ -351,13 +351,18 @@ function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnTyp
    });
   };
   const plan=snapshot.programme_plan;if(!plan)throw Error('D250 needs committed programme');
-  const shortDate=(iso:string)=>{const [y,m,d]=iso.split('-').map(Number);return `${d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]}${y?'':''}`;};
+  const shortDate=(iso:string)=>{const [,m,d]=iso.split('-').map(Number);return `${d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]}`;};
+  if(!expectedProgramme)throw Error('D250 needs independent saved-programme oracle');
+  expect(plan.stages.map(st=>({name:st.name,start:st.start_date,finish:st.end_date,days:st.working_days}))).toEqual(expectedProgramme.stages.map(st=>({name:st.name,start:st.start,finish:st.finish,days:st.dates.length})));
+  expect(plan.start_date).toBe(expectedProgramme.windows[0]);expect(plan.end_date).toBe(expectedProgramme.windows.at(-1));expect(plan.working_days).toBe(expectedProgramme.windows.length);
   const assertProgramme=(decoded: string[])=>{
    const names=decoded.filter(t=>/^Synthetic stage \d+$/.test(t));expect(names).toEqual(plan.stages.map(st=>st.name));
    for(const st of plan.stages){const at=decoded.indexOf(st.name);expect(at).toBeGreaterThanOrEqual(0);
+    if(!st.start_date||!st.end_date)throw Error('D250 requires explicit stage dates');
     const label=decoded[at+1];const range=`${shortDate(st.start_date)} to ${shortDate(st.end_date)} ${st.end_date.slice(0,4)} - ${st.working_days} working days`;
     expect(label===range||label===range+' (1 week)').toBe(true);
    }
+   for(const [label,iso] of [['START ON SITE',plan.start_date],['FINISH',plan.end_date]] as const){if(!iso)throw Error('D250 needs headline dates');const short=`${shortDate(iso)} ${iso.slice(0,4)}`;const long=new Date(iso+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});const positions=decoded.flatMap((t,i)=>t===label?[i]:[]);expect(positions).toHaveLength(2);for(const i of positions)expect([short,long]).toContain(decoded[i+1]);}
   };
   const assertAmounts=(decoded:string[])=>{
    for(let i=0;i<selling.length;i++){
@@ -453,7 +458,7 @@ for(const stageCount of [6,16])for(const count of [12,55])for(const saturday of 
  const refreshed=readAppliedProgrammeCosts(mocks.lines as never);expect(refreshed.lineIds).toHaveLength(4);expect(refreshed.consistent).toBe(true);expect(refreshed.edited).toBe(false);expect(new Set(refreshed.lineIds).size).toBe(4);expect(refreshed.lineIds.some(id=>oldIds.includes(id))).toBe(false);
  const refreshedAmounts:Record<string,number>=Object.fromEntries(mocks.lines.filter(line=>refreshed.lineIds.includes(String(line.id))).map(line=>[JSON.parse(String(line.notes)).key,Math.round(Number(line.line_total)*100)]));expect(refreshedAmounts).toEqual(afterOracle.amounts);
  expect(mocks.lines).toHaveLength(count+4);expect(mocks.inserted).toHaveLength(2);expect(mocks.deleted.flat()).toEqual(oldIds);expect(mocks.recalc).toHaveBeenCalledTimes(6);expect(view.html()).toContain('data-programme-costs-status="up_to_date"');
- const refreshedEstimate={...estimate,estimate_lines:viewLines};const refreshedClient=cascadeClientOutputs(refreshedEstimate,changed,`stages${stageCount}-lines${count}-${saturday?"Saturday":"default"}`);
+ const refreshedEstimate={...estimate,estimate_lines:viewLines};const refreshedClient=cascadeClientOutputs(refreshedEstimate,changed,`stages${stageCount}-lines${count}-${saturday?"Saturday":"default"}`,afterOracle);
  const freshEx=Math.floor((count*10000+Object.values(afterOracle.amounts).reduce((sum,n)=>sum+n,0))*12618375/10000000+.5),freshVat=Math.floor(freshEx*20/100+.5);
  expect(refreshedClient.amounts.map(n=>Math.round(n*100))).toEqual([freshEx,freshVat,freshEx+freshVat]);expect(refreshedClient.amounts[0]).toBeLessThan(beforeClient.amounts[0]);
  console.log('D241_DELETE_REAPPLY_MATRIX',JSON.stringify({stageCount,count,saturday,oldIds,partial:{remaining:partial.lineIds,edited:partial.edited,consistent:partial.consistent,status:'review',apply:partialAttempt},allDeleted:{tagged:removed.lineIds,status:'not_applied',applyOffered:true},newIds:refreshed.lineIds,refreshedAmounts,expected:afterOracle.amounts,recalcCount:mocks.recalc.mock.calls.length,deleteCalls:mocks.deleted,insertCount:mocks.inserted.length,refreshedClient,expectedClientPence:[freshEx,freshVat,freshEx+freshVat],limits:'in-memory DB + retained real panel hook replay; confirmed parent prop updates stand in for EstimateClient reducer, not live DB/UI/persistence proof'}));

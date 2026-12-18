@@ -362,6 +362,7 @@ export default function ProgrammeCostsPanel({
     // What the applied lines would be now, from the settings they were applied with.
     const appliedNow = useMemo(() => (programme && applied.inputs ? computeProgrammeCosts(programme, applied.inputs) : null), [programme, applied.inputs]);
     const status = programmeCostStatus(applied, appliedNow?.ok ? appliedNow.result.signature : null);
+    const updateGuidanceShown = status === "review" && appliedNow?.ok && applied.appliedSignature !== appliedNow.result.signature;
 
     const plan = useMemo(() => (estimate && priced?.ok ? planProgrammeCostApplication(estimate, lines, priced.result.lines) : null), [estimate, lines, priced]);
 
@@ -389,7 +390,7 @@ export default function ProgrammeCostsPanel({
     const statusText: Record<typeof status, string> = {
         not_applied: "Not on the estimate.",
         up_to_date: "On the estimate and matching the saved programme.",
-        review: status === "review" && appliedNow?.ok && applied.appliedSignature !== appliedNow.result.signature
+        review: updateGuidanceShown
             ? "The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs."
             : "The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged: this version cannot update them.",
         inconsistent: "The estimate has more than one set of programme cost lines, which may charge the same cost twice. Delete the extra lines from the estimate.",
@@ -416,7 +417,7 @@ export default function ProgrammeCostsPanel({
                     ? "A programme cost line on the estimate was edited or deleted after it was applied, so it no longer matches the programme. The estimate keeps the price it has now."
                     : statusText[status]}
             </p>
-            {status === "review" && appliedNow?.ok && applied.appliedSignature !== appliedNow.result.signature && (
+            {updateGuidanceShown && (
                 <p className={`mt-2 text-sm ${s.body}`} data-programme-costs-update-guidance>
                     Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance may apply until then, and reloading may lose your settings.
                 </p>
@@ -684,7 +685,7 @@ export default function ProgrammeCostsPanel({
                                 </div>
                             </details>
 
-                            {offHire && <OffHireReview schedule={offHire} s={s} />}
+                            {offHire && <OffHireReview schedule={offHire} s={s} updateGuidanceShown={updateGuidanceShown} />}
 
                             <ProgrammeCostsReview priced={priced} plan={alreadyApplied ? null : plan} s={s} />
 
@@ -696,7 +697,7 @@ export default function ProgrammeCostsPanel({
                                             : "The figures above differ from the programme cost lines on the estimate. Those lines stay unchanged."}
                                     </p>
                                     <p>
-                                        {status === "review" && appliedNow?.ok && applied.appliedSignature !== appliedNow.result.signature
+                                        {updateGuidanceShown
                                             ? "These programme costs were added once and are not replaced automatically. To use the new figures, delete all the listed programme-cost lines in Preliminaries, then review and apply the new costs."
                                             : "This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:"}
                                     </p>

@@ -28,7 +28,7 @@ function billedText(row: OffHireRow): string {
     return `${row.periods} × ${unit} (${basis}${minimum})`;
 }
 
-export function OffHireReview({ schedule, s }: { schedule: OffHireSchedule; s: WorkspaceStyles }) {
+export function OffHireReview({ schedule, s, updateGuidanceShown = false }: { schedule: OffHireSchedule; s: WorkspaceStyles; updateGuidanceShown?: boolean }) {
     if (!schedule.ok || schedule.rows.length === 0) return null;
     const review = offHireNeedsReview(schedule.rows);
     return (
@@ -39,7 +39,9 @@ export function OffHireReview({ schedule, s }: { schedule: OffHireSchedule; s: W
             </p>
             {review && (
                 <p className={`text-sm ${s.errorText}`} role="status" data-off-hire-moved>
-                    The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged: this version adds programme costs once and cannot update them.
+                    {updateGuidanceShown
+                        ? "The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs."
+                        : "The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged: this version adds programme costs once and cannot update them."}
                 </p>
             )}
             <div className="space-y-3 sm:hidden" data-off-hire-mobile>

@@ -1147,13 +1147,13 @@ function programmeReviewCase(count:number,kind:string){
  expect(source.estimate_lines).toHaveLength(count);expect(readAppliedProgrammeCosts(applied)).toMatchObject({consistent:true,edited:false,signature:costs.result.signature});
  return {phases,source,applied};
 }
-function programmeReviewClientBytes(source:NonNullable<Props['estimate']>,phases:PlannerPhase[]){
+function programmeReviewClientBytes(source:NonNullable<Props['estimate']>,phases:PlannerPhase[],workingPattern?:unknown){
  const now=Date.now();vi.setSystemTime(new Date('2026-12-17T09:00:00Z'));
  // A repeatable sequence, not a constant: jsPDF uses random values as PubSub keys.
  let seed=123456789;const random=vi.spyOn(Math,'random').mockImplementation(()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;});
  const errors=vi.spyOn(console,'error'); // forwards errors; they must not be ignored as valid byte proof.
  try{
-  const input=minimalInput();input.project={...input.project,id:'opening-check',name:'Example',start_date:'2027-01-04',programme_phases:phases};input.estimate=source as unknown as typeof input.estimate;input.vatRate=20;input.vatTreatment='standard';
+  const input=minimalInput();input.project={...input.project,id:'opening-check',name:'Example',start_date:'2027-01-04',programme_phases:phases,...(workingPattern===undefined?{}:{programme_working_pattern:workingPattern})};input.estimate=source as unknown as typeof input.estimate;input.vatRate=20;input.vatTreatment='standard';
   const snapshot=buildProposalPublicationSnapshot(input),doc=buildProposalDocument(snapshot),rendered=renderProposalBrochure(doc);
   const pdf=Buffer.from(rendered.doc.output('arraybuffer')),pdfText=pdf.toString('latin1');
   expect(pdfText.startsWith('%PDF-')).toBe(true);expect(rendered.doc.getNumberOfPages()).toBeGreaterThan(0);expect(pdfText).toContain('/Type /Page');expect(pdfText).toContain('Synthetic priced work 1');
@@ -1263,3 +1263,50 @@ for(const count of[12,55])for(const kind of['renamed-partial','unrenamed-partial
 it('D236 candidate guard: repeated name keystrokes transfer only the same current-view warning',()=>{const view=placeholderView(12,'partial');view.change(n=>n.props['aria-label']==='Stage 1 name','First rename');expect(hasPartialLabourWarning(view)).toBe(true);view.change(n=>n.props['aria-label']==='Stage 1 name','Second rename');expect(hasPartialLabourWarning(view)).toBe(true);expect(view.nodes().filter(n=>n.props['data-planner-partial-labour-warning']===0)).toHaveLength(1);});
 it('D236 candidate guard: changed priced-work source invalidates the rename reminder',()=>{const source=crewEstimate(55)!;source.estimate_lines[0].estimate_line_components.push({component_type:'labour',total_manhours:null} as unknown as NonNullable<Props['estimate']>['estimate_lines'][number]['estimate_line_components'][number]);const view=open([{name:'Crew stage',calculatedDays:10,manualDays:null,manhours:80,startOffset:0}],source);view.change(n=>n.props['aria-label']==='Stage 1 name','Renamed source');expect(hasPartialLabourWarning(view)).toBe(true);const changed=structuredClone(source);changed.estimate_lines[0].estimate_line_components=[{component_type:'labour',total_manhours:80}];view.revise({estimate:changed});expect(hasPartialLabourWarning(view)).toBe(false);});
 it('D236 candidate guard: repeated complete-labour renames never create a reminder',()=>{const view=crewView(12);for(const name of['First complete rename','Second complete rename']){view.change(n=>n.props['aria-label']==='Stage 1 name',name);expect(hasPartialLabourWarning(view)).toBe(false);}});
+
+// D238: coverage only; real planner outputs after the existing debounce, not helper predictions.
+for (const count of [12, 55]) for (const calendar of ['default', 'saturday'] as const) for (const labour of ['complete', 'zero', 'partial'] as const) {
+ it(`D238 ${count} ${calendar} ${labour} reasoned manual records duration partial and finish`, async () => {
+  const source = crewEstimate(count, labour === 'zero' ? 0 : 80)!;
+  source.estimate_lines.forEach((line, i) => Object.assign(line, {description: `Synthetic priced work ${i + 1}`, unit: 'item', unit_rate: 100, line_type: 'general', pricing_mode: 'buildup'}));
+  if (labour === 'partial') source.estimate_lines[0].estimate_line_components.push({component_type: 'labour', total_manhours: null} as unknown as NonNullable<Props['estimate']>['estimate_lines'][number]['estimate_line_components'][number]);
+  const phases: PlannerPhase[] = [{name: 'Crew stage', calculatedDays: 10, manualDays: 7, manhours: labour === 'zero' ? 0 : 80, startOffset: 0}];
+  const pattern = calendar === 'saturday' ? {version: 1, weekdays: [1, 2, 3, 4, 5, 6]} : undefined;
+  const rawSource = JSON.stringify(source), rawSavedPhases = JSON.stringify(phases), money = crewMoney(source);
+  const beforeBytes = programmeReviewClientBytes(source, phases, pattern);
+  const view = open(phases, source, true, '2027-01-04', pattern);
+  const readOutputs = () => {
+   const bar = view.nodes().find(n => n.props['data-planner-duration'] === 0); expect(bar).toBeDefined();
+   return {durationLabel: view.nodes().find(n => n.props['data-planner-duration-status'] === 0)?.props.children ?? null,
+    barLabel: elements(bar!.props.children).find(n => n.type === 'span' && String(n.props.className).includes('truncate'))?.props.children,
+    placeholder: bar!.props['data-planner-placeholder'] === true, partialWarning: hasPartialLabourWarning(view),
+    finishWarning: view.nodes().find(n => 'data-planner-finish-uncertain' in n.props)?.props.children ?? null,
+    dates: view.nodes().filter(n => n.type === 'time').map(n => n.props.dateTime)};
+  };
+  const before = readOutputs();
+  reviewCrew(view); crewField(view, 'Productive crew size', '2'); crewField(view, 'Productive hours per shift', '8');
+  crewField(view, 'Manual duration reason', 'Agreed access constraint');
+  const refused = crewApply(view).props.disabled === true;
+  if (!refused) { (crewApply(view).props.onClick as () => void)(); view.flush(); }
+  await vi.advanceTimersByTimeAsync(500); await settle(view);
+  const after = readOutputs(), actualPhase = renameWarningPhase('Crew stage'), afterBytes = programmeReviewClientBytes(source, phases, pattern);
+  const reason = view.nodes().find(n => 'data-crew-applied-reason' in n.props)?.props.children ?? null;
+  console.log('D238_MANUAL_MATRIX', JSON.stringify({count, calendar, labour, reasonEntered: 'Agreed access constraint', refused, reason, before, after, actualPhase, beforeBytes, afterBytes}));
+  expect(after.dates).toEqual(['2027-01-04', calendar === 'saturday' ? '2027-01-11' : '2027-01-12']);
+  expect(after.dates).toEqual(before.dates); expect(afterBytes).toEqual(beforeBytes);
+  expect(JSON.stringify(source)).toBe(rawSource); expect(JSON.stringify(phases)).toBe(rawSavedPhases); expect(crewMoney(source)).toEqual(money);
+  expect(lifecycle.proposalWrite).not.toHaveBeenCalled(); expect(lifecycle.trackingWrite).not.toHaveBeenCalled();
+  expect(refused).toBe(labour === 'partial');
+  if (labour === 'partial') {
+   expect(reason).toBeNull(); expect(lifecycle.draftWrite).not.toHaveBeenCalled();
+   expect(after.durationLabel).toBe('Duration unknown, needs review'); expect(after.barLabel).toBe('Placeholder');
+   expect(after.placeholder).toBe(true); expect(after.partialWarning).toBe(true);
+   expect(after.finishWarning).toBe('Finish not confirmed: programme includes placeholder durations'); expect(actualPhase).toEqual(phases[0]);
+  } else {
+   expect(reason).toBe('Agreed access constraint'); expect(after.durationLabel).toBeNull(); expect(after.barLabel).toBe('7d');
+   expect(after.placeholder).toBe(false); expect(after.partialWarning).toBe(false); expect(after.finishWarning).toBeNull();
+   expect(actualPhase).toEqual({...phases[0], calculatedDays: labour === 'zero' ? 0 : 5});
+   if (labour === 'zero') { expect(before.durationLabel).toBe('0 working days (known zero)'); expect(before.placeholder).toBe(true); expect(before.finishWarning).not.toBeNull(); }
+  }
+ });
+}

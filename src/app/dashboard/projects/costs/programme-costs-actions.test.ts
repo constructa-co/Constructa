@@ -304,7 +304,7 @@ const UPDATE_GUIDANCE = 'Keep this panel open, delete all listed programme-cost 
 const D244_STATUS = 'The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.';
 const D244_NOTICE = 'These programme costs were added once and are not replaced automatically. To use the new figures, delete all the listed programme-cost lines in Preliminaries, then review and apply the new costs.';
 const D245_OFF_HIRE = 'The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.';
-function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnType<typeof programmeCostStepsFixture>['programme']>) {
+function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnType<typeof programmeCostStepsFixture>['programme']>, capture?: string) {
  if(!Array.isArray(project.programme_phases))throw Error('Synthetic programme must be an array');
  const input=minimalInput();input.project={...input.project,...project,programme_phases:project.programme_phases,id:PROJECT};input.estimate=estimate;input.vatRate=20;input.vatTreatment='standard';
  const snapshot=buildProposalPublicationSnapshot(input),doc=buildProposalDocument(snapshot);
@@ -320,7 +320,7 @@ function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnTyp
  const screenRows=[...screen.matchAll(/<li[^>]*data-selling-row[^>]*>([\s\S]*?)<\/li>/g)].map(m=>m[1]);
  expect(screenRows).toHaveLength(selling.length);expect(snapshot.commercial.fee_items).toHaveLength(selling.length);
  for(const line of selling){
-  const x=rows.find(row=>row[1]===line.description);expect(x,line.description).toBeDefined();expect(Number(x![5])).toBe(line.line_total);
+  const x=rows.find(row=>row[1]===line.description);expect(x,line.description).toBeDefined();expect(Number(x![5])).toBe(line.line_total);expect(Number(x![2])).toBe(line.quantity);expect(x![3]).toBe(line.unit);
   const item=items.find(row=>row.description===line.description);expect(item,line.description).toBeDefined();expect(Number(item!.amount.replace(/[£,]/g,''))).toBe(line.line_total);
   const price=line.line_total.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
   const screenRow=screenRows.find(row=>row.includes(line.description+'</p>'));expect(screenRow,line.description).toBeDefined();expect(screenRow).toContain('£'+price);
@@ -332,6 +332,12 @@ function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnTyp
  for(const value of [ex,vat,inc]){const price=value.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});expect(screen).toContain(price);expect(html).toContain(price);expect(pdfText).toContain(price);expect(rows.flat().map(String)).toContain(price);}
  expect(items.some(item=>/^(margin|overhead|risk|profit)\b/i.test(item.description))).toBe(false);
  for(const internal of ['PRIVATE_RESOURCE_SENTINEL','constructaProgrammeCost','operativeDayRatePence','offHireRule','minimumPaidGang'])expect(JSON.stringify(rows)+JSON.stringify(doc)+pdfText+screen+html).not.toContain(internal);
+ if(capture){
+  // Evidence only: retain the actual generated document bytes, never a reconstructed PDF.
+  // Negative control proves the same quantity assertion rejects a deliberately wrong expectation.
+  expect(()=>expect(Number(rows.find(row=>row[1]===selling[0].description)![2])).toBe(selling[0].quantity+1)).toThrow();
+  console.log('D249_RENDERED_PDF',JSON.stringify({case:capture,pdfBase64:Buffer.from(pdf,'latin1').toString('base64'),selling,rows,snapshotProgramme:snapshot.programme_plan,document:doc,screen,html,totals:[ex,vat,inc]}));
+ }
  return {amounts:[ex,vat,inc],clientRows:selling.map(line=>({description:line.description,amount:line.line_total})),pdfPages:(pdf.match(/\/Type \/Page\b/g)||[]).length};
 }
 for(const stageCount of [6,16])for(const count of [12,55])for(const saturday of [false,true])it(`D240 ${stageCount} stages ${count} lines ${saturday?'Saturday':'default'} first apply then saved manual change`,async()=>{
@@ -393,7 +399,7 @@ for(const stageCount of [6,16])for(const count of [12,55])for(const saturday of 
  const refreshed=readAppliedProgrammeCosts(mocks.lines as never);expect(refreshed.lineIds).toHaveLength(4);expect(refreshed.consistent).toBe(true);expect(refreshed.edited).toBe(false);expect(new Set(refreshed.lineIds).size).toBe(4);expect(refreshed.lineIds.some(id=>oldIds.includes(id))).toBe(false);
  const refreshedAmounts:Record<string,number>=Object.fromEntries(mocks.lines.filter(line=>refreshed.lineIds.includes(String(line.id))).map(line=>[JSON.parse(String(line.notes)).key,Math.round(Number(line.line_total)*100)]));expect(refreshedAmounts).toEqual(afterOracle.amounts);
  expect(mocks.lines).toHaveLength(count+4);expect(mocks.inserted).toHaveLength(2);expect(mocks.deleted.flat()).toEqual(oldIds);expect(mocks.recalc).toHaveBeenCalledTimes(6);expect(view.html()).toContain('data-programme-costs-status="up_to_date"');
- const refreshedEstimate={...estimate,estimate_lines:viewLines};const refreshedClient=cascadeClientOutputs(refreshedEstimate,changed);
+ const refreshedEstimate={...estimate,estimate_lines:viewLines};const refreshedClient=cascadeClientOutputs(refreshedEstimate,changed,`stages${stageCount}-lines${count}-${saturday?"Saturday":"default"}`);
  const freshEx=Math.floor((count*10000+Object.values(afterOracle.amounts).reduce((sum,n)=>sum+n,0))*12618375/10000000+.5),freshVat=Math.floor(freshEx*20/100+.5);
  expect(refreshedClient.amounts.map(n=>Math.round(n*100))).toEqual([freshEx,freshVat,freshEx+freshVat]);expect(refreshedClient.amounts[0]).toBeLessThan(beforeClient.amounts[0]);
  console.log('D241_DELETE_REAPPLY_MATRIX',JSON.stringify({stageCount,count,saturday,oldIds,partial:{remaining:partial.lineIds,edited:partial.edited,consistent:partial.consistent,status:'review',apply:partialAttempt},allDeleted:{tagged:removed.lineIds,status:'not_applied',applyOffered:true},newIds:refreshed.lineIds,refreshedAmounts,expected:afterOracle.amounts,recalcCount:mocks.recalc.mock.calls.length,deleteCalls:mocks.deleted,insertCount:mocks.inserted.length,refreshedClient,expectedClientPence:[freshEx,freshVat,freshEx+freshVat],limits:'in-memory DB + retained real panel hook replay; confirmed parent prop updates stand in for EstimateClient reducer, not live DB/UI/persistence proof'}));

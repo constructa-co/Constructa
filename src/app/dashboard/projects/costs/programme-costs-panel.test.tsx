@@ -204,8 +204,9 @@ describe("programme costs review panel", () => {
         expect(html).toContain("The figures above differ from the programme cost lines on the estimate. Those lines stay unchanged.");
         expect(html).toContain("This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:");
         // D242 explains the existing manual delete/reapply route; no replacement handler is added.
+        expect(html).not.toMatch(/delete these lines|apply again|until you review and apply/);
         expect(html).toContain("data-programme-costs-update-guidance");
-        expect(html).toContain("Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance applies until then, and reloading may lose your settings.");
+        expect(html).toContain("Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance may apply until then, and reloading may lose your settings.");
         expect(html).toContain("Site supervision – day shifts (£1,260.00)");
         expect(html).not.toContain("data-programme-costs-ack");
     });

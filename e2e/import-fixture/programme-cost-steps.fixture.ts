@@ -115,7 +115,7 @@ for (const lines of [12, 55]) for (const width of [375, 1440]) {
         await page.screenshot({ path: info.outputPath(`d242-guidance-${lines}-${width}.png`), fullPage: true });
         const guidance = panel.locator("[data-programme-costs-update-guidance]");
         await expect(guidance).toBeVisible();
-        await expect(guidance).toHaveText("Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance applies until then, and reloading may lose your settings.");
+        await expect(guidance).toHaveText("Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance may apply until then, and reloading may lose your settings.");
         const text = await guidance.innerText();
         await panel.locator('button[aria-controls="programme-costs-body"]').click();
         await expect(guidance).toBeVisible();

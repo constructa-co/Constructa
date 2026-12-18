@@ -300,7 +300,7 @@ function cascadeOracle(source: { start_date: string; programme_phases: Array<{na
  const periods=Math.max(1,Math.ceil(((Date.parse(charged)-Date.parse(on))/day+1)/7));
  return {stages,windows,on,off,charged,amounts:{'gang:day':windows.length*3*20000,'supervision:day':windows.length*12000,'hire:plant':periods*12000,'hire:plant:transport':13000}};
 }
-const UPDATE_GUIDANCE = 'Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance applies until then, and reloading may lose your settings.';
+const UPDATE_GUIDANCE = 'Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance may apply until then, and reloading may lose your settings.';
 function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnType<typeof programmeCostStepsFixture>['programme']>) {
  if(!Array.isArray(project.programme_phases))throw Error('Synthetic programme must be an array');
  const input=minimalInput();input.project={...input.project,...project,programme_phases:project.programme_phases,id:PROJECT};input.estimate=estimate;input.vatRate=20;input.vatTreatment='standard';

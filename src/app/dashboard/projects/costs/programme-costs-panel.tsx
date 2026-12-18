@@ -416,7 +416,7 @@ export default function ProgrammeCostsPanel({
             </p>
             {status === "review" && appliedNow?.ok && applied.appliedSignature !== appliedNow.result.signature && (
                 <p className={`mt-2 text-sm ${s.body}`} data-programme-costs-update-guidance>
-                    Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance applies until then, and reloading may lose your settings.
+                    Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance may apply until then, and reloading may lose your settings.
                 </p>
             )}
             {crewHeadline && <p className={`mt-1 text-sm ${s.errorText}`} data-crew-check-headline>{crewHeadline}</p>}

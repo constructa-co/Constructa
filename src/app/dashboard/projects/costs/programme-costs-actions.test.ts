@@ -375,7 +375,8 @@ function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnTyp
    const cover=decoded.indexOf('PRICE INCLUDING VAT');expect(cover).toBeGreaterThanOrEqual(0);expect(decoded[cover+1]).toBe(money(inc));
   };
   // Each validator rejects a deliberately corrupted decoded output; then accepts real outputs.
-  const mutation=(name:string,run:()=>void)=>{expect(run,name).toThrow();};
+  let rejectedControls=0;
+  const mutation=(name:string,run:()=>void)=>{expect(run,name).toThrow();rejectedControls++;};
   mutation('screen quantity RED',()=>assertQuantities(screen.replace(/(<dd[^>]*>)1(<\/dd>)/,'$1999$2'),rows,items));
   const wrongWorkbook=rows.map(row=>row[1]===selling[0].description?row.map((v,i)=>i===3?'WRONG_UNIT':v):row);
   mutation('Excel unit RED',()=>assertQuantities(screen,wrongWorkbook,items));
@@ -390,8 +391,9 @@ function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnTyp
   const firstAt=tokens.indexOf(normal(selling[0].description));const amountAt=tokens.findIndex((t,i)=>i>firstAt&&/^£[\d,.]+$/.test(t));
   mutation('PDF own row amount RED',()=>assertAmounts(tokens.map((t,i)=>i===amountAt?'£0.01':t)));
   const totalAt=tokens.indexOf('Total before VAT');mutation('PDF total RED',()=>assertAmounts(tokens.map((t,i)=>i===totalAt+1?'£0.01':t)));
+  const headlineAt=tokens.indexOf('FINISH');mutation('PDF headline finish RED',()=>assertProgramme(tokens.map((t,i)=>i===headlineAt+1?'WRONG FINISH':t)));
   assertQuantities(screen,rows,items);assertProgramme(tokens);assertAmounts(tokens);
-  console.log('D250_ASSERTIONS',JSON.stringify({case:capture,negativeControlsRejected:9,realOutput:'GREEN',rows:selling.length,stages:plan.stages.length}));
+  console.log('D250_ASSERTIONS',JSON.stringify({case:capture,negativeControlsRejected:rejectedControls,realOutput:'GREEN',rows:selling.length,stages:plan.stages.length}));
   // Evidence only: retain the actual generated document bytes, never a reconstructed PDF.
   // Negative control proves the same quantity assertion rejects a deliberately wrong expectation.
   expect(()=>expect(Number(rows.find(row=>row[1]===selling[0].description)![2])).toBe(selling[0].quantity+1)).toThrow();

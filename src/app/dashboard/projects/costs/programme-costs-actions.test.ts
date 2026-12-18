@@ -303,6 +303,7 @@ function cascadeOracle(source: { start_date: string; programme_phases: Array<{na
 const UPDATE_GUIDANCE = 'Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance may apply until then, and reloading may lose your settings.';
 const D244_STATUS = 'The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.';
 const D244_NOTICE = 'These programme costs were added once and are not replaced automatically. To use the new figures, delete all the listed programme-cost lines in Preliminaries, then review and apply the new costs.';
+const D245_OFF_HIRE = 'The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.';
 function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnType<typeof programmeCostStepsFixture>['programme']>) {
  if(!Array.isArray(project.programme_phases))throw Error('Synthetic programme must be an array');
  const input=minimalInput();input.project={...input.project,...project,programme_phases:project.programme_phases,id:PROJECT};input.estimate=estimate;input.vatRate=20;input.vatTreatment='standard';
@@ -325,7 +326,7 @@ function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnTyp
   const screenRow=screenRows.find(row=>row.includes(line.description+'</p>'));expect(screenRow,line.description).toBeDefined();expect(screenRow).toContain('£'+price);
   expect(html).toContain(price);expect(pdfText).toContain(price);
  }
- for(const fragment of [UPDATE_GUIDANCE,D244_STATUS,D244_NOTICE,'data-programme-costs-update-guidance','Keep this panel open, delete all listed'])expect(JSON.stringify(rows)+JSON.stringify(doc)+pdfText+screen+html).not.toContain(fragment);
+ for(const fragment of [UPDATE_GUIDANCE,D244_STATUS,D244_NOTICE,D245_OFF_HIRE,'data-programme-costs-update-guidance','Keep this panel open, delete all listed'])expect(JSON.stringify(rows)+JSON.stringify(doc)+pdfText+screen+html).not.toContain(fragment);
  const financial=computeContractSum(estimate,estimate.estimate_lines),ex=roundMoney(financial.contractSum),vat=roundMoney(ex*.2),inc=roundMoney(ex+vat);
  expect([snapshot.commercial.contract_sum_ex_vat,snapshot.commercial.vat_amount,snapshot.commercial.contract_sum_inc_vat]).toEqual([ex,vat,inc]);
  for(const value of [ex,vat,inc]){const price=value.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});expect(screen).toContain(price);expect(html).toContain(price);expect(pdfText).toContain(price);expect(rows.flat().map(String)).toContain(price);}
@@ -404,6 +405,8 @@ for(const stageCount of [6,16])for(const count of [12,55])for(const saturday of 
  expect(panel).toContain('data-programme-costs-update-guidance');expect(panel).toContain(UPDATE_GUIDANCE);
  expect(panel).toContain(D244_STATUS);expect(panel).toContain(D244_NOTICE);expect(panel).not.toContain('This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:');
  expect(partialHtml).toContain(UPDATE_GUIDANCE);expect(partialHtml).toContain('A programme cost line on the estimate was edited or deleted after it was applied, so it no longer matches the programme. The estimate keeps the price it has now.');expect(partialHtml).not.toContain(D244_STATUS);expect(partialHtml).toContain(D244_NOTICE);expect(partialHtml).not.toContain('This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:');
+ expect(panel).toContain('data-off-hire-moved');expect(panel).toContain(D245_OFF_HIRE);expect(panel).not.toContain('The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged: this version adds programme costs once and cannot update them.');
+ expect(partialHtml).toContain('data-off-hire-moved');expect(partialHtml).toContain(D245_OFF_HIRE);expect(partialHtml).not.toContain('The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged: this version adds programme costs once and cannot update them.');expect(view.html()).not.toContain('data-off-hire-moved');
  expect(panelBefore).toContain('This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:');for(const hidden of [panelBefore,notApplied,removedHtml,view.html()]){expect(hidden).not.toContain(D244_STATUS);expect(hidden).not.toContain(D244_NOTICE);}
 
 

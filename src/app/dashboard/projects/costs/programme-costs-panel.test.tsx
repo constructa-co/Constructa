@@ -283,7 +283,7 @@ describe("programme costs review panel", () => {
         // Drainage now finishes Thu 1 April 2027 (20 working days, Easter skipped): 23 calendar days later.
         expect(html).toContain('data-off-hire-off="2027-04-01"');
         expect(html).toContain("(moved +23 days)");
-        expect(html).toContain("The hire costs saved on the estimate stay unchanged: this version adds programme costs once and cannot update them.");
+        expect(html).toContain('The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.');
         expect(html).not.toContain("To use the new dates");
         expect(html).toContain("On the estimate: 4 × week");
         expect(html).toContain("Plant hire – 3 t dumper (£480.00)");
@@ -433,5 +433,32 @@ describe("D244 split status and open-notice copy", () => {
     it("keeps the new status and unchanged guidance with the changed programme collapsed", () => {
         const html = render([LABOUR, ...appliedLinesFrom(INPUTS)], { programme: changed, defaultOpen: false });
         expect(html).toContain(status);expect(html).toContain("data-programme-costs-update-guidance");expect(html).not.toContain(notice);
+    });
+});
+
+
+describe("D245 conditional off-hire sentence", () => {
+    const newText = 'The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.';
+    const oldText = 'The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged: this version adds programme costs once and cannot update them.';
+    it("uses new off-hire wording with guidance in a changed-programme partial deletion", () => {
+        const changed = { ...PROGRAMME, programme_phases: [PROGRAMME.programme_phases[0], { ...PROGRAMME.programme_phases[1], calculatedDays: 20 }] };
+        const html = render([LABOUR, ...appliedLinesFrom(INPUTS).slice(1)], { programme: changed });
+        expect(html).toContain("data-programme-costs-update-guidance");expect(html).toContain("data-off-hire-moved");
+        expect(html).toContain(newText);expect(html).not.toContain(oldText);expect(html).not.toContain("data-programme-costs-apply");
+    });
+    it("keeps the old sentence for a moved hire note with guidance hidden", () => {
+        const applied = appliedLinesFrom(INPUTS).map(line => {
+            const note = JSON.parse(line.notes!);if (note.hire) note.hire.onHire = "2027-02-28";
+            return { ...line, notes: JSON.stringify(note) };
+        });
+        for (const rows of [applied, applied.slice(1)]) {
+            const html = render([LABOUR, ...rows]);
+            expect(html).not.toContain("data-programme-costs-update-guidance");expect(html).toContain("data-off-hire-moved");
+            expect(html).toContain(oldText);expect(html).not.toContain(newText);
+        }
+    });
+    it("adds no warning for unchanged applied hire dates", () => {
+        const html = render([LABOUR, ...appliedLinesFrom(INPUTS)]);
+        expect(html).not.toContain("data-off-hire-moved");expect(html).not.toContain(newText);expect(html).not.toContain(oldText);
     });
 });

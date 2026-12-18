@@ -301,6 +301,8 @@ function cascadeOracle(source: { start_date: string; programme_phases: Array<{na
  return {stages,windows,on,off,charged,amounts:{'gang:day':windows.length*3*20000,'supervision:day':windows.length*12000,'hire:plant':periods*12000,'hire:plant:transport':13000}};
 }
 const UPDATE_GUIDANCE = 'Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance may apply until then, and reloading may lose your settings.';
+const D244_STATUS = 'The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.';
+const D244_NOTICE = 'These programme costs were added once and are not replaced automatically. To use the new figures, delete all the listed programme-cost lines in Preliminaries, then review and apply the new costs.';
 function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnType<typeof programmeCostStepsFixture>['programme']>) {
  if(!Array.isArray(project.programme_phases))throw Error('Synthetic programme must be an array');
  const input=minimalInput();input.project={...input.project,...project,programme_phases:project.programme_phases,id:PROJECT};input.estimate=estimate;input.vatRate=20;input.vatTreatment='standard';
@@ -323,7 +325,7 @@ function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnTyp
   const screenRow=screenRows.find(row=>row.includes(line.description+'</p>'));expect(screenRow,line.description).toBeDefined();expect(screenRow).toContain('£'+price);
   expect(html).toContain(price);expect(pdfText).toContain(price);
  }
- for(const fragment of [UPDATE_GUIDANCE,'data-programme-costs-update-guidance','Keep this panel open, delete all listed'])expect(JSON.stringify(rows)+JSON.stringify(doc)+pdfText+screen+html).not.toContain(fragment);
+ for(const fragment of [UPDATE_GUIDANCE,D244_STATUS,D244_NOTICE,'data-programme-costs-update-guidance','Keep this panel open, delete all listed'])expect(JSON.stringify(rows)+JSON.stringify(doc)+pdfText+screen+html).not.toContain(fragment);
  const financial=computeContractSum(estimate,estimate.estimate_lines),ex=roundMoney(financial.contractSum),vat=roundMoney(ex*.2),inc=roundMoney(ex+vat);
  expect([snapshot.commercial.contract_sum_ex_vat,snapshot.commercial.vat_amount,snapshot.commercial.contract_sum_inc_vat]).toEqual([ex,vat,inc]);
  for(const value of [ex,vat,inc]){const price=value.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});expect(screen).toContain(price);expect(html).toContain(price);expect(pdfText).toContain(price);expect(rows.flat().map(String)).toContain(price);}
@@ -361,7 +363,7 @@ for(const stageCount of [6,16])for(const count of [12,55])for(const saturday of 
  expect(JSON.stringify(first.lines)).toBe(appliedBefore);expect(JSON.stringify(mocks.lines.slice(count))).toBe(appliedBefore);
  const panel=renderToStaticMarkup(createElement(ProgrammeCostsPanel,{projectId:PROJECT,estimate,lines:estimate.estimate_lines,programme:changed,s:workspaceStyles(true),defaultOpen:true,onApplied:()=>{throw Error('not a UI apply test');}}));
  expect(panel).toContain('data-off-hire-on="'+afterOracle.on+'"');expect(panel).toContain('data-off-hire-off="'+afterOracle.off+'"');expect(panel).toContain('data-off-hire-charged="'+afterOracle.charged+'"');
- expect(panel).toContain('data-programme-costs-status="review"');expect(panel).toContain('This version adds programme costs once and cannot update or replace them.');expect(panel).not.toContain('data-programme-costs-apply');
+ expect(panel).toContain('data-programme-costs-status="review"');expect(panel).not.toContain('data-programme-costs-apply');
  for(const line of repriced.result.lines)expect(panel).toContain((line.totalPence/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}));
  const afterClient=cascadeClientOutputs(estimate,changed);expect(afterClient.amounts).toEqual(beforeClient.amounts);expect(afterClient.clientRows).toEqual(beforeClient.clientRows);
  console.log('D240_CASCADE_MATRIX',JSON.stringify({stageCount,count,saturday,manualBefore:7,manualAfter:3,manualReasonScope:'saved fixture manual duration; real reason receipt separately D238, no planner Apply here',beforeDates:beforeTrace.stages,afterDates:afterTrace.stages,beforeTrace,afterTrace,beforePreview,afterPreview,appliedAmounts,preliminaries:{percentageDroppedPence:plan.prelimsPctPenceDropped,appliedPence:Object.values(appliedAmounts).reduce((sum,n)=>sum+n,0)},expectedClientPence:[expectedExPence,expectedVatPence,expectedExPence+expectedVatPence],appliedBefore:appliedPricesBefore,appliedAfter:mocks.lines.slice(count).map(line=>({description:line.description,amount:line.line_total})),secondApply:second,beforeClient,afterClient}));
@@ -400,6 +402,10 @@ for(const stageCount of [6,16])for(const count of [12,55])for(const saturday of 
  expect(notApplied).not.toContain('data-programme-costs-update-guidance');
  expect(removedHtml).not.toContain('data-programme-costs-update-guidance');expect(view.html()).not.toContain('data-programme-costs-update-guidance');
  expect(panel).toContain('data-programme-costs-update-guidance');expect(panel).toContain(UPDATE_GUIDANCE);
+ expect(panel).toContain(D244_STATUS);expect(panel).toContain(D244_NOTICE);expect(panel).not.toContain('This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:');
+ expect(partialHtml).toContain(UPDATE_GUIDANCE);expect(partialHtml).toContain('A programme cost line on the estimate was edited or deleted after it was applied, so it no longer matches the programme. The estimate keeps the price it has now.');expect(partialHtml).not.toContain(D244_STATUS);expect(partialHtml).toContain(D244_NOTICE);expect(partialHtml).not.toContain('This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:');
+ expect(panelBefore).toContain('This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:');for(const hidden of [panelBefore,notApplied,removedHtml,view.html()]){expect(hidden).not.toContain(D244_STATUS);expect(hidden).not.toContain(D244_NOTICE);}
+
 
 
 });

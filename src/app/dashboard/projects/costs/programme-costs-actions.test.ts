@@ -333,6 +333,60 @@ function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnTyp
  expect(items.some(item=>/^(margin|overhead|risk|profit)\b/i.test(item.description))).toBe(false);
  for(const internal of ['PRIVATE_RESOURCE_SENTINEL','constructaProgrammeCost','operativeDayRatePence','offHireRule','minimumPaidGang'])expect(JSON.stringify(rows)+JSON.stringify(doc)+pdfText+screen+html).not.toContain(internal);
  if(capture){
+  const normal = (s: string) => s.replace(/[–—]/g,'-').replace(/&amp;/g,'&').replace(/&#x27;/g,"'").replace(/&quot;/g,'"');
+  const tokens = pdfText.split('\n').map(normal);
+  const money = (n: number) => '£'+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const assertQuantities = (markup: string, workbook: typeof rows, proposal: typeof items) => {
+   const rendered = [...markup.matchAll(/<li[^>]*data-selling-row[^>]*>([\s\S]*?)<\/li>/g)].map(m=>m[1]);
+   expect(rendered).toHaveLength(selling.length);expect(proposal).toHaveLength(selling.length);
+   selling.forEach((line,i)=>{
+    expect(rendered[i]).toContain(line.description+'</p>');
+    const cells=[...rendered[i].matchAll(/<dd[^>]*>([\s\S]*?)<\/dd>/g)].map(m=>m[1]);
+    const x=workbook.filter(row=>row[1]===line.description);expect(x).toHaveLength(1);
+    expect(cells[0]).toBe(String(line.quantity));expect(cells[1]).toBe(line.unit);
+    expect(Number(x[0][2])).toBe(line.quantity);expect(x[0][3]).toBe(line.unit);
+    expect(proposal[i].description).toBe(line.description);
+    const implicit=line.quantity===1&&['item','sum',''].includes(line.unit.trim().toLowerCase());
+    expect(proposal[i].quantity).toBe(implicit?'':`${line.quantity} ${line.unit==='week'&&line.quantity!==1?'weeks':line.unit}`);
+   });
+  };
+  const plan=snapshot.programme_plan;if(!plan)throw Error('D250 needs committed programme');
+  const shortDate=(iso:string)=>{const [y,m,d]=iso.split('-').map(Number);return `${d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]}${y?'':''}`;};
+  const assertProgramme=(decoded: string[])=>{
+   const names=decoded.filter(t=>/^Synthetic stage \d+$/.test(t));expect(names).toEqual(plan.stages.map(st=>st.name));
+   for(const st of plan.stages){const at=decoded.indexOf(st.name);expect(at).toBeGreaterThanOrEqual(0);
+    const label=decoded[at+1];const range=`${shortDate(st.start_date)} to ${shortDate(st.end_date)} ${st.end_date.slice(0,4)} - ${st.working_days} working days`;
+    expect(label===range||label===range+' (1 week)').toBe(true);
+   }
+  };
+  const assertAmounts=(decoded:string[])=>{
+   for(let i=0;i<selling.length;i++){
+    const line=selling[i],description=normal(line.description);expect(decoded.filter(t=>t===description)).toHaveLength(1);
+    const begin=decoded.indexOf(description),next=i+1<selling.length?decoded.indexOf(normal(selling[i+1].description),begin+1):decoded.indexOf('Total before VAT',begin+1);
+    expect(next).toBeGreaterThan(begin);const own=decoded.slice(begin+1,next);
+    expect(own.filter(t=>/^£[\d,.]+$/.test(t))).toEqual([money(line.line_total)]);
+   }
+   for(const [label,value] of [['Total before VAT',ex],['VAT at 20%',vat]] as const){const at=decoded.indexOf(label);expect(at).toBeGreaterThanOrEqual(0);expect(decoded[at+1]).toBe(money(value));}
+   const cover=decoded.indexOf('PRICE INCLUDING VAT');expect(cover).toBeGreaterThanOrEqual(0);expect(decoded[cover+1]).toBe(money(inc));
+  };
+  // Each validator rejects a deliberately corrupted decoded output; then accepts real outputs.
+  const mutation=(name:string,run:()=>void)=>{expect(run,name).toThrow();};
+  mutation('screen quantity RED',()=>assertQuantities(screen.replace(/(<dd[^>]*>)1(<\/dd>)/,'$1999$2'),rows,items));
+  const wrongWorkbook=rows.map(row=>row[1]===selling[0].description?row.map((v,i)=>i===3?'WRONG_UNIT':v):row);
+  mutation('Excel unit RED',()=>assertQuantities(screen,wrongWorkbook,items));
+  mutation('proposal quantity RED',()=>assertQuantities(screen,rows,items.map((item,i)=>i===0?{...item,quantity:'999 item'}:item)));
+  const stageAt=tokens.indexOf(plan.stages[0].name);
+  mutation('PDF stage name RED',()=>assertProgramme(tokens.map((t,i)=>i===stageAt?'WRONG STAGE':t)));
+  const secondAt=tokens.indexOf(plan.stages[1].name);
+  const reordered=[...tokens];[reordered[stageAt],reordered[secondAt]]=[reordered[secondAt],reordered[stageAt]];
+  mutation('PDF stage order RED',()=>assertProgramme(reordered));
+  mutation('PDF stage date RED',()=>assertProgramme(tokens.map((t,i)=>i===stageAt+1?t.replace('Jan','Dec'):t)));
+  mutation('PDF duration RED',()=>assertProgramme(tokens.map((t,i)=>i===stageAt+1?t.replace('5 working','999 working'):t)));
+  const firstAt=tokens.indexOf(normal(selling[0].description));const amountAt=tokens.findIndex((t,i)=>i>firstAt&&/^£[\d,.]+$/.test(t));
+  mutation('PDF own row amount RED',()=>assertAmounts(tokens.map((t,i)=>i===amountAt?'£0.01':t)));
+  const totalAt=tokens.indexOf('Total before VAT');mutation('PDF total RED',()=>assertAmounts(tokens.map((t,i)=>i===totalAt+1?'£0.01':t)));
+  assertQuantities(screen,rows,items);assertProgramme(tokens);assertAmounts(tokens);
+  console.log('D250_ASSERTIONS',JSON.stringify({case:capture,negativeControlsRejected:9,realOutput:'GREEN',rows:selling.length,stages:plan.stages.length}));
   // Evidence only: retain the actual generated document bytes, never a reconstructed PDF.
   // Negative control proves the same quantity assertion rejects a deliberately wrong expectation.
   expect(()=>expect(Number(rows.find(row=>row[1]===selling[0].description)![2])).toBe(selling[0].quantity+1)).toThrow();

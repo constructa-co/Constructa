@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
     deleted: [] as string[][],
     inserted: [] as Record<string, unknown>[][],
     insertError: null as { message: string; code?: string } | null,
+    persistMutations: false,
 }));
 vi.mock("@/lib/supabase/project-resource-access", () => ({
     requireEstimateAccess: mocks.access,
@@ -25,6 +26,22 @@ vi.mock("@/lib/supabase/project-resource-access", () => ({
 vi.mock("./estimate-total", () => ({ recalcEstimateTotal: mocks.recalc }));
 
 import { applyProgrammeCostsAction } from "./programme-costs-actions";
+import { deleteSimplePriceLineAction } from "./simple-actions";
+import { readAppliedProgrammeCosts } from "@/lib/programme-costs";
+vi.mock("@/lib/supabase/auth-utils", () => ({ requireAuth: vi.fn(), getActiveOrganizationId: vi.fn() }));
+const replay = vi.hoisted(() => ({ enabled: false, cursor: 0, dirty: false,
+ slots: [] as Array<{ value?: unknown; deps?: unknown[]; cleanup?: () => void }>, pending: [] as Array<() => void> }));
+vi.mock("react", async importOriginal => {
+ const original = await importOriginal<typeof import("react")>();
+ const slot = () => replay.slots[replay.cursor++] ??= {};
+ return { ...original,
+  useState: (initial: unknown) => { if(!replay.enabled)return original.useState(initial);const cell=slot();if(!('value'in cell))cell.value=typeof initial==='function'?initial():initial;return [cell.value,(next:unknown)=>{const value=typeof next==='function'?next(cell.value):next;if(!Object.is(value,cell.value)){cell.value=value;replay.dirty=true;}}]; },
+  useRef: (initial: unknown) => { if(!replay.enabled)return original.useRef(initial);const cell=slot();if(!('value'in cell))cell.value={current:initial};return cell.value; },
+  useMemo: (factory:()=>unknown,deps:unknown[]) => replay.enabled ? factory() : original.useMemo(factory,deps),
+  useEffect: (effect:()=>void|(()=>void),deps?:unknown[]) => { if(!replay.enabled)return original.useEffect(effect,deps);const cell=slot();if(!deps||!cell.deps||deps.length!==cell.deps.length||deps.some((v,i)=>!Object.is(v,cell.deps![i])))replay.pending.push(()=>{cell.cleanup?.();cell.cleanup=effect()||undefined;});cell.deps=deps; },
+ };
+});
+
 
 // Synthetic programme: Mon 1 – Fri 5 March 2027 and Wed 3 – Tue 9 March 2027.
 const SOURCE = {
@@ -52,7 +69,14 @@ function supabase() {
                 then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: mocks.lines, error: null }).then(resolve),
                 delete: () => {
                     const del: Record<string, unknown> = {
-                        eq: () => del,
+                        eq: (key: string, value: unknown) => { filters[key] = value; return del; },
+                        then: (resolve: (value: unknown) => unknown) => {
+                            if (!mocks.persistMutations || table !== "estimate_lines" || typeof filters.id !== "string" || filters.estimate_id !== ESTIMATE) throw Error("Unexpected synthetic delete target");
+                            const removed = mocks.lines.filter(line => line.id === filters.id && line.estimate_id === filters.estimate_id);
+                            mocks.deleted.push(removed.map(line => String(line.id)));
+                            mocks.lines = mocks.lines.filter(line => !(line.id === filters.id && line.estimate_id === filters.estimate_id));
+                            return Promise.resolve({ error: null }).then(resolve);
+                        },
                         in: (_key: string, ids: string[]) => { mocks.deleted.push(ids); return del; },
                         select: async () => ({ data: (mocks.deleted.at(-1) ?? []).map((id) => ({ id })), error: null }),
                     };
@@ -61,6 +85,10 @@ function supabase() {
                 insert: (rows: Record<string, unknown>[]) => ({
                     select: async () => {
                         mocks.inserted.push(rows);
+                        if (mocks.persistMutations && !mocks.insertError) {
+                            if (rows.some(row => mocks.lines.some(line => line.id === row.id))) return { data: null, error: { code: "23505", message: "Synthetic duplicate id" } };
+                            mocks.lines.push(...rows.map(row => ({ ...row })));
+                        }
                         return mocks.insertError ? { data: null, error: mocks.insertError } : { data: rows.map((row, index) => ({ id: `new-${index}`, ...row })), error: null };
                     },
                 }),
@@ -81,7 +109,7 @@ beforeEach(() => {
     mocks.project = { ...SOURCE };
     mocks.estimate = { id: ESTIMATE, project_id: PROJECT, prelims_pct: 10, overhead_pct: 0, risk_pct: 0, profit_pct: 0, discount_pct: 0 };
     mocks.lines = [LABOUR];
-    mocks.deleted = []; mocks.inserted = []; mocks.insertError = null;
+    mocks.deleted = []; mocks.inserted = []; mocks.insertError = null; mocks.persistMutations = false;
     const access = { estimateId: ESTIMATE, projectId: PROJECT, supabase: supabase(), user: { id: "user" } };
     mocks.access.mockReset().mockResolvedValue(access);
     mocks.editable.mockReset().mockResolvedValue(access);
@@ -246,6 +274,19 @@ import { buildProposalDocument } from '@/lib/proposal-document';
 import { renderProposalBrochure } from '@/lib/pdf/proposal-brochure';
 import type { Estimate } from './types';
 
+type ReplayNode = { type: unknown; props: Record<string, unknown> };
+function replayNodes(value: unknown): ReplayNode[] {
+ if(Array.isArray(value))return value.flatMap(replayNodes);
+ if(!value||typeof value!=='object'||!('props'in value))return [];
+ const node=value as ReplayNode;return [node,...replayNodes(node.props.children)];
+}
+function mountedCostPanel(props: Parameters<typeof ProgrammeCostsPanel>[0]) {
+ replay.slots=[];replay.cursor=0;replay.dirty=false;replay.pending=[];let tree:ReturnType<typeof ProgrammeCostsPanel>;
+ const render=()=>{replay.cursor=0;replay.dirty=false;replay.pending=[];replay.enabled=true;try{tree=ProgrammeCostsPanel(props);}finally{replay.enabled=false;}for(const effect of replay.pending)effect();};
+ const flush=()=>{let n=0;while(replay.dirty){expect(++n).toBeLessThan(10);render();}};
+ render();flush();return {flush,nodes:()=>replayNodes(tree),html:()=>renderToStaticMarkup(tree),update:(next:Partial<typeof props>)=>{Object.assign(props,next);render();flush();}};
+}
+
 // Independent Jan/Feb2027 oracle: no holidays; inclusive weekdays. No production calendar helper.
 function cascadeOracle(source: { start_date: string; programme_phases: Array<{name:string;startOffset:number;calculatedDays:number;manualDays:number|null}> }, saturday: boolean) {
  const day = 86400000, origin = Date.parse(source.start_date + 'T00:00:00Z');
@@ -322,4 +363,34 @@ for(const stageCount of [6,16])for(const count of [12,55])for(const saturday of 
  for(const line of repriced.result.lines)expect(panel).toContain((line.totalPence/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}));
  const afterClient=cascadeClientOutputs(estimate,changed);expect(afterClient.amounts).toEqual(beforeClient.amounts);expect(afterClient.clientRows).toEqual(beforeClient.clientRows);
  console.log('D240_CASCADE_MATRIX',JSON.stringify({stageCount,count,saturday,manualBefore:7,manualAfter:3,manualReasonScope:'saved fixture manual duration; real reason receipt separately D238, no planner Apply here',beforeDates:beforeTrace.stages,afterDates:afterTrace.stages,beforeTrace,afterTrace,beforePreview,afterPreview,appliedAmounts,preliminaries:{percentageDroppedPence:plan.prelimsPctPenceDropped,appliedPence:Object.values(appliedAmounts).reduce((sum,n)=>sum+n,0)},expectedClientPence:[expectedExPence,expectedVatPence,expectedExPence+expectedVatPence],appliedBefore:appliedPricesBefore,appliedAfter:mocks.lines.slice(count).map(line=>({description:line.description,amount:line.line_total})),secondApply:second,beforeClient,afterClient}));
+ // D241 extends this same case: confirmed deletes update the retained panel props, never re-seed its draft.
+ mocks.persistMutations=true;
+ let viewLines=estimate.estimate_lines;
+ const applyRequests:Array<ReturnType<typeof applyProgrammeCostsAction>>=[];
+ const view:ReturnType<typeof mountedCostPanel>=mountedCostPanel({projectId:PROJECT,estimate,lines:viewLines,programme:changed,s:workspaceStyles(true),defaultOpen:true,
+  apply:request=>{const promise=applyProgrammeCostsAction(request);applyRequests.push(promise);return promise;},
+  onApplied:({lines:added})=>{const ids=new Set(added.map(line=>line.id));viewLines=[...viewLines.filter(line=>!ids.has(line.id)),...added];view.update({estimate:{...estimate,estimate_lines:viewLines},lines:viewLines});}});
+ const oldIds=first.lines.map(line=>line.id),oldTaggedCount=readAppliedProgrammeCosts(mocks.lines as never).lineIds.length;expect(oldTaggedCount).toBe(4);
+ const deleteConfirmed=async(id:string)=>{const result=await deleteSimplePriceLineAction(ESTIMATE,id);expect(result).toEqual({ok:true});viewLines=viewLines.filter(line=>line.id!==id);view.update({estimate:{...estimate,estimate_lines:viewLines},lines:viewLines});};
+ await deleteConfirmed(oldIds[0]);
+ const partial=readAppliedProgrammeCosts(mocks.lines as never),partialHtml=view.html();
+ expect(partial.lineIds).toHaveLength(3);expect(partial.edited).toBe(true);expect(partialHtml).toContain('data-programme-costs-status="review"');expect(partialHtml).not.toContain('data-programme-costs-apply');
+ const partialPlan=planProgrammeCostApplication(mocks.estimate!,mocks.lines as never,repriced.result.lines);
+ const partialAttempt=await applyProgrammeCostsAction({projectId:PROJECT,estimateId:ESTIMATE,inputs,acknowledgement:{signature:repriced.result.signature,beforePence:partialPlan.beforePence,afterPence:partialPlan.afterPence}});
+ expect(partialAttempt).toMatchObject({ok:false,alreadyApplied:true});expect(mocks.inserted).toHaveLength(1);expect(mocks.recalc).toHaveBeenCalledTimes(2);
+ for(const id of oldIds.slice(1))await deleteConfirmed(id);
+ const removed=readAppliedProgrammeCosts(mocks.lines as never),removedHtml=view.html();expect(removed.lineIds).toEqual([]);expect(mocks.lines.map(line=>line.id)).toEqual(base.map(line=>line.id));
+ expect(removedHtml).toContain('data-programme-costs-status="not_applied"');expect(removedHtml).toContain('data-programme-costs-apply');
+ const ack=view.nodes().find(node=>'data-programme-costs-ack'in node.props);expect(ack).toBeDefined();(ack!.props.onChange as (event:{target:{checked:boolean}})=>void)({target:{checked:true}});view.flush();
+ const button=view.nodes().find(node=>node.type==='button'&&node.props.children==='Apply programme costs to the estimate');expect(button).toBeDefined();expect(button!.props.disabled).toBe(false);
+ (button!.props.onClick as()=>void)();view.flush();expect(applyRequests).toHaveLength(1);const reapplied=await applyRequests[0];for(let tick=0;tick<12;tick++)await Promise.resolve();view.flush();
+ expect(reapplied.ok).toBe(true);if(!reapplied.ok)throw Error(reapplied.error);
+ const refreshed=readAppliedProgrammeCosts(mocks.lines as never);expect(refreshed.lineIds).toHaveLength(4);expect(refreshed.consistent).toBe(true);expect(refreshed.edited).toBe(false);expect(new Set(refreshed.lineIds).size).toBe(4);expect(refreshed.lineIds.some(id=>oldIds.includes(id))).toBe(false);
+ const refreshedAmounts:Record<string,number>=Object.fromEntries(mocks.lines.filter(line=>refreshed.lineIds.includes(String(line.id))).map(line=>[JSON.parse(String(line.notes)).key,Math.round(Number(line.line_total)*100)]));expect(refreshedAmounts).toEqual(afterOracle.amounts);
+ expect(mocks.lines).toHaveLength(count+4);expect(mocks.inserted).toHaveLength(2);expect(mocks.deleted.flat()).toEqual(oldIds);expect(mocks.recalc).toHaveBeenCalledTimes(6);expect(view.html()).toContain('data-programme-costs-status="up_to_date"');
+ const refreshedEstimate={...estimate,estimate_lines:viewLines};const refreshedClient=cascadeClientOutputs(refreshedEstimate,changed);
+ const freshEx=Math.floor((count*10000+Object.values(afterOracle.amounts).reduce((sum,n)=>sum+n,0))*12618375/10000000+.5),freshVat=Math.floor(freshEx*20/100+.5);
+ expect(refreshedClient.amounts.map(n=>Math.round(n*100))).toEqual([freshEx,freshVat,freshEx+freshVat]);expect(refreshedClient.amounts[0]).toBeLessThan(beforeClient.amounts[0]);
+ console.log('D241_DELETE_REAPPLY_MATRIX',JSON.stringify({stageCount,count,saturday,oldIds,partial:{remaining:partial.lineIds,edited:partial.edited,consistent:partial.consistent,status:'review',apply:partialAttempt},allDeleted:{tagged:removed.lineIds,status:'not_applied',applyOffered:true},newIds:refreshed.lineIds,refreshedAmounts,expected:afterOracle.amounts,recalcCount:mocks.recalc.mock.calls.length,deleteCalls:mocks.deleted,insertCount:mocks.inserted.length,refreshedClient,expectedClientPence:[freshEx,freshVat,freshEx+freshVat],limits:'in-memory DB + retained real panel hook replay; confirmed parent prop updates stand in for EstimateClient reducer, not live DB/UI/persistence proof'}));
+
 });

@@ -1,9 +1,19 @@
 "use client";
 import ProgrammeCostsPanel from "@/app/dashboard/projects/costs/programme-costs-panel";
 import { programmeCostStepsFixture } from "@/lib/__fixtures__/programme-cost-steps";
+import { computeProgrammeCosts, programmeCostLineNote } from "@/lib/programme-costs";
 import { workspaceStyles } from "@/lib/workspace-styles";
-export default function CostStepsHost({ count, missingHours = false }: { count: number; missingHours?: boolean }) {
+export default function CostStepsHost({ count, missingHours = false, applied, lineCount = 12 }: { count: number; missingHours?: boolean; applied?: "same" | "changed"; lineCount?: number }) {
     const data = programmeCostStepsFixture(count, { missingHours });
+    if (applied) {
+        const priced = computeProgrammeCosts(data.programme, data.inputs);
+        if (!priced.ok) throw new Error(priced.errors.join("; "));
+        const base = data.lines[0];
+        data.lines = Array.from({ length: lineCount }, (_, i) => ({ ...base, id: `synthetic-work-${i}`, description: `Synthetic work ${i + 1}`, unit_rate: 100, line_total: 100 }));
+        data.lines.push(...priced.result.lines.map((line, i) => ({ ...base, id: `synthetic-applied-${i}`, description: line.description, trade_section: "Preliminaries", quantity: line.quantity, unit: line.unit, unit_rate: line.unitRatePence / 100, line_total: line.totalPence / 100, notes: programmeCostLineNote(line, priced.result.signature, data.inputs) })));
+        data.estimate = { ...data.estimate, estimate_lines: data.lines };
+        if (applied === "changed" && Array.isArray(data.programme.programme_phases)) data.programme = { ...data.programme, programme_phases: data.programme.programme_phases.map((phase, i) => i === count - 1 ? { ...phase, manualDays: 3 } : phase) };
+    }
     return <ProgrammeCostsPanel projectId={`synthetic-steps-${count}`} estimate={data.estimate} lines={data.lines} programme={data.programme} s={workspaceStyles(false)} initialInputs={data.inputs} defaultOpen
         onApplied={() => { throw new Error("No apply permitted in this offline review."); }}
         apply={async () => ({ ok: false, error: "Offline apply refused; no estimate changed." })} />;

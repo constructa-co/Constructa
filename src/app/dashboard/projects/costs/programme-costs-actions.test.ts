@@ -300,6 +300,7 @@ function cascadeOracle(source: { start_date: string; programme_phases: Array<{na
  const periods=Math.max(1,Math.ceil(((Date.parse(charged)-Date.parse(on))/day+1)/7));
  return {stages,windows,on,off,charged,amounts:{'gang:day':windows.length*3*20000,'supervision:day':windows.length*12000,'hire:plant':periods*12000,'hire:plant:transport':13000}};
 }
+const UPDATE_GUIDANCE = 'Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance applies until then, and reloading may lose your settings.';
 function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnType<typeof programmeCostStepsFixture>['programme']>) {
  if(!Array.isArray(project.programme_phases))throw Error('Synthetic programme must be an array');
  const input=minimalInput();input.project={...input.project,...project,programme_phases:project.programme_phases,id:PROJECT};input.estimate=estimate;input.vatRate=20;input.vatTreatment='standard';
@@ -322,6 +323,7 @@ function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnTyp
   const screenRow=screenRows.find(row=>row.includes(line.description+'</p>'));expect(screenRow,line.description).toBeDefined();expect(screenRow).toContain('£'+price);
   expect(html).toContain(price);expect(pdfText).toContain(price);
  }
+ for(const fragment of [UPDATE_GUIDANCE,'data-programme-costs-update-guidance','Keep this panel open, delete all listed'])expect(JSON.stringify(rows)+JSON.stringify(doc)+pdfText+screen+html).not.toContain(fragment);
  const financial=computeContractSum(estimate,estimate.estimate_lines),ex=roundMoney(financial.contractSum),vat=roundMoney(ex*.2),inc=roundMoney(ex+vat);
  expect([snapshot.commercial.contract_sum_ex_vat,snapshot.commercial.vat_amount,snapshot.commercial.contract_sum_inc_vat]).toEqual([ex,vat,inc]);
  for(const value of [ex,vat,inc]){const price=value.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});expect(screen).toContain(price);expect(html).toContain(price);expect(pdfText).toContain(price);expect(rows.flat().map(String)).toContain(price);}
@@ -392,5 +394,12 @@ for(const stageCount of [6,16])for(const count of [12,55])for(const saturday of 
  const freshEx=Math.floor((count*10000+Object.values(afterOracle.amounts).reduce((sum,n)=>sum+n,0))*12618375/10000000+.5),freshVat=Math.floor(freshEx*20/100+.5);
  expect(refreshedClient.amounts.map(n=>Math.round(n*100))).toEqual([freshEx,freshVat,freshEx+freshVat]);expect(refreshedClient.amounts[0]).toBeLessThan(beforeClient.amounts[0]);
  console.log('D241_DELETE_REAPPLY_MATRIX',JSON.stringify({stageCount,count,saturday,oldIds,partial:{remaining:partial.lineIds,edited:partial.edited,consistent:partial.consistent,status:'review',apply:partialAttempt},allDeleted:{tagged:removed.lineIds,status:'not_applied',applyOffered:true},newIds:refreshed.lineIds,refreshedAmounts,expected:afterOracle.amounts,recalcCount:mocks.recalc.mock.calls.length,deleteCalls:mocks.deleted,insertCount:mocks.inserted.length,refreshedClient,expectedClientPence:[freshEx,freshVat,freshEx+freshVat],limits:'in-memory DB + retained real panel hook replay; confirmed parent prop updates stand in for EstimateClient reducer, not live DB/UI/persistence proof'}));
+ console.log('D242_GUIDANCE_IDENTITY',JSON.stringify({stageCount,count,saturday,beforeClient,afterClient,refreshedClient,expectedClientPence:[freshEx,freshVat,freshEx+freshVat]}));
+ expect(panelBefore).not.toContain('data-programme-costs-update-guidance');
+ const notApplied=renderToStaticMarkup(createElement(ProgrammeCostsPanel,{projectId:PROJECT,estimate:{...estimate,estimate_lines:base as unknown as EstimateLine[]},lines:base as unknown as EstimateLine[],programme:changed,s:workspaceStyles(true),defaultOpen:true,initialInputs:inputs,onApplied:()=>{throw Error('No apply');}}));
+ expect(notApplied).not.toContain('data-programme-costs-update-guidance');
+ expect(removedHtml).not.toContain('data-programme-costs-update-guidance');expect(view.html()).not.toContain('data-programme-costs-update-guidance');
+ expect(panel).toContain('data-programme-costs-update-guidance');expect(panel).toContain(UPDATE_GUIDANCE);
+
 
 });

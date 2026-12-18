@@ -203,8 +203,9 @@ describe("programme costs review panel", () => {
         expect(html).toContain("The costs saved on the estimate stay unchanged: this version cannot update them.");
         expect(html).toContain("The figures above differ from the programme cost lines on the estimate. Those lines stay unchanged.");
         expect(html).toContain("This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:");
-        // No delete-first or review-and-apply guidance: replacing an applied set is not supported.
-        expect(html).not.toMatch(/delete these lines|apply again|until you review and apply/);
+        // D242 explains the existing manual delete/reapply route; no replacement handler is added.
+        expect(html).toContain("data-programme-costs-update-guidance");
+        expect(html).toContain("Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance applies until then, and reloading may lose your settings.");
         expect(html).toContain("Site supervision – day shifts (£1,260.00)");
         expect(html).not.toContain("data-programme-costs-ack");
     });
@@ -379,4 +380,22 @@ it("keeps merged labour provenance and refresh warnings outside the closed labou
     expect(html).toContain('aria-describedby="programme-costs-double-charge-guidance"');
     expect(html).toContain('placeholder="Confirm number"');
     expect(html).not.toMatch(/<details[^>]*open[^>]*data-programme-cost-step="labour"/);
+});
+
+
+describe("D242 changed-programme guidance boundaries", () => {
+    it("is absent before apply, on unchanged costs, and on an edited-only applied line", () => {
+        const applied = appliedLinesFrom(INPUTS);
+        for (const lines of [[LABOUR], [LABOUR, ...applied], [LABOUR, ...applied.map((line, i) => i === 0 ? { ...line, line_total: line.line_total + 1 } : line)], [LABOUR, ...applied.slice(1)]]) {
+            expect(render(lines)).not.toContain("data-programme-costs-update-guidance");
+            expect(render(lines)).not.toContain("Keep this panel open, delete all listed");
+        }
+    });
+    it("keeps the guidance visible with the panel closed, without adding an Apply control", () => {
+        const changed = { ...PROGRAMME, programme_phases: PROGRAMME.programme_phases.map((p, i) => i === 1 ? { ...p, manualDays: 3 } : p) };
+        const html = render([LABOUR, ...appliedLinesFrom(INPUTS)], { programme: changed, defaultOpen: false });
+        expect(html).toContain("data-programme-costs-update-guidance");
+        expect(html).not.toContain('id="programme-costs-body"');
+        expect(html).not.toContain("data-programme-costs-apply");
+    });
 });

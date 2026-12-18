@@ -99,3 +99,34 @@ for (const count of [6, 16]) {
         await writeFile(info.outputPath(`cost-steps-missing-${count}-375.json`), JSON.stringify({ count, width: 375, money, lines, warning: await warning.innerText(), partial: await partial.innerText(), closed: await labour.getAttribute("open") === null, unexpected: blocked, refusedLocalNavigation: refusedNavigation }));
     });
 }
+
+
+for (const lines of [12, 55]) for (const width of [375, 1440]) {
+    test(`D242 changed programme guidance ${lines} lines at ${width}px`, async ({ page, context }, info) => {
+        test.skip(info.project.name !== "desktop", "Explicit mouse viewports; not touch or full keyboard proof.");
+        await page.setViewportSize({ width, height: 900 });
+        const blocked: string[] = [];
+        await context.route("**/*", route => { const url = new URL(route.request().url()); if (url.hostname !== "127.0.0.1" || route.request().method() !== "GET") { blocked.push(route.request().method() + " " + url.pathname); return route.abort(); } return route.continue(); });
+        const count = lines === 55 ? 16 : 6;
+        await page.goto(`/admin-e2e-import-fixture/programme-cost-steps?count=${count}&lines=${lines}&applied=changed`);
+        const panel = page.locator("[data-programme-costs]");
+        await expect(panel).toHaveAttribute("data-programme-costs-status", "review");
+        const money = await panel.locator("[data-programme-cost-line]").allTextContents();
+        await page.screenshot({ path: info.outputPath(`d242-guidance-${lines}-${width}.png`), fullPage: true });
+        const guidance = panel.locator("[data-programme-costs-update-guidance]");
+        await expect(guidance).toBeVisible();
+        await expect(guidance).toHaveText("Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance applies until then, and reloading may lose your settings.");
+        const text = await guidance.innerText();
+        await panel.locator('button[aria-controls="programme-costs-body"]').click();
+        await expect(guidance).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await writeFile(info.outputPath(`d242-guidance-${lines}-${width}.json`), JSON.stringify({ lines, width, text, money, blocked }));
+        await page.goto(`/admin-e2e-import-fixture/programme-cost-steps?count=${count}&lines=${lines}&applied=same`);
+        await expect(panel).toHaveAttribute("data-programme-costs-status", "up_to_date");
+        await expect(panel.locator("[data-programme-costs-update-guidance]")).toHaveCount(0);
+        await page.goto(`/admin-e2e-import-fixture/programme-cost-steps?count=${count}`);
+        await expect(panel).toHaveAttribute("data-programme-costs-status", "not_applied");
+        await expect(panel.locator("[data-programme-costs-update-guidance]")).toHaveCount(0);
+        expect(blocked).toEqual([]);
+    });
+}

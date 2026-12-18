@@ -226,3 +226,92 @@ describe("applying programme costs to the estimate (first apply only, insert onl
         expect(mocks.recalc).not.toHaveBeenCalled();
     });
 });
+
+
+// D240: same-case integration using the existing action's in-memory authorised DB seam.
+// No real DB, provider, router, planner Apply or supplier instruction is exercised.
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as XLSX from 'xlsx';
+import ProgrammeCostsPanel from './programme-costs-panel';
+import ClientSellingPricePreview from './client-selling-price-preview';
+import ProposalDocumentView from '@/components/proposal/proposal-document-view';
+import { workspaceStyles } from '@/lib/workspace-styles';
+import { programmeCostStepsFixture } from '@/lib/__fixtures__/programme-cost-steps';
+import { minimalInput } from '@/lib/__fixtures__/proposal';
+import { computeContractSum, roundMoney } from '@/lib/financial';
+import { buildClientSafeBoQLines, buildClientBoQWorkbook, serializeClientBoQWorkbook } from '@/lib/client-boq-export';
+import { buildProposalPublicationSnapshot } from '@/lib/proposal-publication';
+import { buildProposalDocument } from '@/lib/proposal-document';
+import { renderProposalBrochure } from '@/lib/pdf/proposal-brochure';
+import type { Estimate, EstimateLine } from './types';
+
+// Independent Jan/Feb2027 oracle: no holidays; inclusive weekdays. No production calendar helper.
+function cascadeOracle(source: { start_date: string; programme_phases: Array<{name:string;startOffset:number;calculatedDays:number;manualDays:number|null}> }, saturday: boolean) {
+ const day = 86400000, origin = Date.parse(source.start_date + 'T00:00:00Z');
+ const stages = source.programme_phases.map(p => {
+  const dates:string[]=[];let ms=origin+p.startOffset*day;
+  while(dates.length<(p.manualDays??p.calculatedDays)){const w=new Date(ms).getUTCDay();if(w>=1&&w<=(saturday?6:5))dates.push(new Date(ms).toISOString().slice(0,10));ms+=day;}
+  return {name:p.name,dates,start:dates[0],finish:dates[dates.length-1]};
+ });
+ const windows=[...new Set(stages.flatMap(p=>p.dates))].sort();
+ const on=stages[0].start,off=stages.at(-1)!.finish,charged=new Date(Date.parse(off+'T00:00:00Z')+day).toISOString().slice(0,10);
+ const periods=Math.max(1,Math.ceil(((Date.parse(charged)-Date.parse(on))/day+1)/7));
+ return {stages,windows,on,off,charged,amounts:{'gang:day':windows.length*3*20000,'supervision:day':windows.length*12000,'hire:plant':periods*12000,'hire:plant:transport':13000}};
+}
+function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnType<typeof programmeCostStepsFixture>['programme']>) {
+ const input=minimalInput();input.project={...input.project,...project,id:PROJECT};input.estimate=estimate;input.vatRate=20;input.vatTreatment='standard';
+ const snapshot=buildProposalPublicationSnapshot(input),doc=buildProposalDocument(snapshot);
+ const html=renderToStaticMarkup(createElement(ProposalDocumentView,{doc}));
+ const screen=renderToStaticMarkup(createElement(ClientSellingPricePreview,{estimate,lines:estimate.estimate_lines,project:{is_vat_reverse_charge:false},openEditsExcluded:false,confirmationUncertain:false,styles:workspaceStyles(true)}));
+ const bytes=serializeClientBoQWorkbook(buildClientBoQWorkbook(estimate));const wb=XLSX.read(bytes,{type:'array'});
+ const rows=XLSX.utils.sheet_to_json<Array<string|number>>(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+ const pdf=Buffer.from(renderProposalBrochure(doc).doc.output('arraybuffer')).toString('latin1');
+ expect(pdf.startsWith('%PDF-')).toBe(true);expect(pdf).toContain('/Type /Page');
+ const pdfText=[...pdf.matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj/g)].map(m=>m[1].replace(/\\([()\\])/g,'$1')).join('\n');
+ const items=doc.sections.flatMap(section=>section.blocks.flatMap(block=>block.type==='price'?block.groups.flatMap(g=>g.items):[]));
+ const selling=buildClientSafeBoQLines(estimate,estimate.estimate_lines).exportLines;
+ const screenRows=[...screen.matchAll(/<li[^>]*data-selling-row[^>]*>([\s\S]*?)<\/li>/g)].map(m=>m[1]);
+ expect(screenRows).toHaveLength(selling.length);expect(snapshot.commercial.fee_items).toHaveLength(selling.length);
+ for(const line of selling){
+  const x=rows.find(row=>row[1]===line.description);expect(x,line.description).toBeDefined();expect(Number(x![5])).toBe(line.line_total);
+  const item=items.find(row=>row.description===line.description);expect(item,line.description).toBeDefined();expect(Number(item!.amount.replace(/[£,]/g,''))).toBe(line.line_total);
+  const price=line.line_total.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const screenRow=screenRows.find(row=>row.includes(line.description));expect(screenRow,line.description).toBeDefined();expect(screenRow).toContain('£'+price);
+  expect(html).toContain(price);expect(pdfText).toContain(price);
+ }
+ const financial=computeContractSum(estimate,estimate.estimate_lines),ex=roundMoney(financial.contractSum),vat=roundMoney(ex*.2),inc=roundMoney(ex+vat);
+ expect([snapshot.commercial.contract_sum_ex_vat,snapshot.commercial.vat_amount,snapshot.commercial.contract_sum_inc_vat]).toEqual([ex,vat,inc]);
+ for(const value of [ex,vat,inc]){const price=value.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});expect(screen).toContain(price);expect(html).toContain(price);expect(pdfText).toContain(price);expect(rows.flat().map(String)).toContain(price);}
+ expect(items.some(item=>/^(margin|overhead|risk|profit)\b/i.test(item.description))).toBe(false);
+ expect(JSON.stringify(rows)+JSON.stringify(doc)+pdfText+screen).not.toContain('PRIVATE_RESOURCE_SENTINEL');
+ return {amounts:[ex,vat,inc],clientRows:selling.map(line=>({description:line.description,amount:line.line_total})),pdfPages:(pdf.match(/\/Type \/Page\b/g)||[]).length};
+}
+for(const stageCount of [6,16])for(const count of [12,55])for(const saturday of [false,true])it(`D240 ${stageCount} stages ${count} lines ${saturday?'Saturday':'default'} first apply then saved manual change`,async()=>{
+ const fixture=programmeCostStepsFixture(stageCount);
+ const source={...fixture.programme,id:PROJECT,start_date:'2027-01-04',programme_phases:fixture.programme.programme_phases as Array<{name:string;calculatedDays:number;manualDays:number|null;manhours:number;startOffset:number}>,...(saturday?{programme_working_pattern:{version:1,weekdays:[1,2,3,4,5,6]}}:{})};
+ source.programme_phases=source.programme_phases.map((p,i)=>({...p,manualDays:i===stageCount-1?7:null}));
+ const inputs={...fixture.inputs,stages:fixture.inputs.stages.map(p=>({...p,costedOperatives:0}))}; // explicit priced operatives, never a guessed productive crew
+ const base=Array.from({length:count},(_,i)=>({id:`work-${i}`,estimate_id:ESTIMATE,description:`SYNTH work ${i+1}`,quantity:1,unit:'item',unit_rate:100,line_total:100,trade_section:'Works',line_type:'general',pricing_mode:'simple',notes:'PRIVATE_RESOURCE_SENTINEL',estimate_line_components:[]}));
+ mocks.project=source;mocks.estimate={id:ESTIMATE,project_id:PROJECT,version_name:'Synthetic',is_active:true,total_cost:count*100,prelims_pct:10,overhead_pct:10,risk_pct:5,profit_pct:15,discount_pct:5};mocks.lines=base;
+ const initial=computeProgrammeCosts(source,inputs);if(!initial.ok)throw Error(initial.errors.join(';'));
+ const beforeOracle=cascadeOracle(source,saturday),beforePreview=Object.fromEntries(initial.result.lines.map(line=>[line.key,line.totalPence]));expect(beforePreview).toEqual(beforeOracle.amounts);
+ const plan=planProgrammeCostApplication(mocks.estimate,base as never,initial.result.lines);expect(plan.prelimsBasisChange).toBe('pct_to_lines');expect(plan.prelimsPctPenceDropped).toBe(count*100*10);
+ const first=await applyProgrammeCostsAction({projectId:PROJECT,estimateId:ESTIMATE,inputs,acknowledgement:{signature:initial.result.signature,beforePence:plan.beforePence,afterPence:plan.afterPence}});expect(first.ok).toBe(true);if(!first.ok)throw Error(first.error);
+ expect(mocks.inserted).toHaveLength(1);expect(mocks.deleted).toEqual([]);expect(mocks.recalc).toHaveBeenCalledOnce();
+ mocks.lines=[...base,...first.lines];const appliedBefore=JSON.stringify(first.lines),estimate={...mocks.estimate,estimate_lines:mocks.lines} as unknown as Estimate;
+ const beforeClient=cascadeClientOutputs(estimate,source);
+ const changed={...source,programme_phases:source.programme_phases.map((p,i)=>i===stageCount-1?{...p,manualDays:3}:p)};mocks.project=changed;
+ const repriced=computeProgrammeCosts(changed,inputs);if(!repriced.ok)throw Error(repriced.errors.join(';'));
+ const afterOracle=cascadeOracle(changed,saturday),afterPreview=Object.fromEntries(repriced.result.lines.map(line=>[line.key,line.totalPence]));expect(afterPreview).toEqual(afterOracle.amounts);
+ expect(afterPreview['supervision:day']).toBeLessThan(beforePreview['supervision:day']);expect(afterPreview['hire:plant:transport']).toBe(13000);
+ const nextPlan=planProgrammeCostApplication(mocks.estimate,mocks.lines as never,repriced.result.lines);
+ const second=await applyProgrammeCostsAction({projectId:PROJECT,estimateId:ESTIMATE,inputs,acknowledgement:{signature:repriced.result.signature,beforePence:nextPlan.beforePence,afterPence:nextPlan.afterPence}});
+ expect(second).toMatchObject({ok:false,alreadyApplied:true});expect(mocks.inserted).toHaveLength(1);expect(mocks.deleted).toEqual([]);expect(mocks.recalc).toHaveBeenCalledOnce();
+ expect(JSON.stringify(first.lines)).toBe(appliedBefore);expect(JSON.stringify(mocks.lines.slice(count))).toBe(appliedBefore);
+ const panel=renderToStaticMarkup(createElement(ProgrammeCostsPanel,{projectId:PROJECT,estimate,lines:estimate.estimate_lines,programme:changed,s:workspaceStyles(true),defaultOpen:true,onApplied:()=>{throw Error('not a UI apply test');}}));
+ expect(panel).toContain('data-programme-costs-status="review"');expect(panel).toContain('This version adds programme costs once and cannot update or replace them.');expect(panel).not.toContain('data-programme-costs-apply');
+ for(const line of repriced.result.lines)expect(panel).toContain((line.totalPence/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}));
+ const afterClient=cascadeClientOutputs(estimate,changed);expect(afterClient.amounts).toEqual(beforeClient.amounts);expect(afterClient.clientRows).toEqual(beforeClient.clientRows);
+ console.log('D240_CASCADE_MATRIX',JSON.stringify({stageCount,count,saturday,manualBefore:7,manualAfter:3,manualReasonScope:'saved fixture manual duration; real reason receipt separately D238, no planner Apply here',beforeDates:beforeOracle.stages,afterDates:afterOracle.stages,beforePreview,afterPreview,appliedBefore:first.lines.map(line=>({description:line.description,amount:line.line_total})),appliedAfter:mocks.lines.slice(count).map(line=>({description:line.description,amount:line.line_total})),secondApply:second,beforeClient,afterClient}));
+});

@@ -362,7 +362,7 @@ function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnTyp
     const label=decoded[at+1];const range=`${shortDate(st.start_date)} to ${shortDate(st.end_date)} ${st.end_date.slice(0,4)} - ${st.working_days} working days`;
     expect(label===range||label===range+' (1 week)').toBe(true);
    }
-   for(const [label,iso] of [['START ON SITE',plan.start_date],['FINISH',plan.end_date]] as const){if(!iso)throw Error('D250 needs headline dates');const short=`${shortDate(iso)} ${iso.slice(0,4)}`;const long=new Date(iso+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});const positions=decoded.flatMap((t,i)=>t===label?[i]:[]);expect(positions).toHaveLength(2);for(const i of positions)expect([short,long]).toContain(decoded[i+1]);}
+   for(const [label,iso] of [['START ON SITE',plan.start_date],['FINISH',plan.end_date]] as const){if(!iso)throw Error('D250 needs headline dates');const short=`${shortDate(iso)} ${iso.slice(0,4)}`;const long=new Date(iso+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).replace(',','');const positions=decoded.flatMap((t,i)=>t===label?[i]:[]);expect(positions).toHaveLength(2);for(const i of positions)expect([short,long]).toContain(decoded[i+1]);}
   };
   const assertAmounts=(decoded:string[])=>{
    for(let i=0;i<selling.length;i++){

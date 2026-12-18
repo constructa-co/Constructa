@@ -272,7 +272,7 @@ import { buildClientSafeBoQLines, buildClientBoQWorkbook, serializeClientBoQWork
 import { buildProposalPublicationSnapshot } from '@/lib/proposal-publication';
 import { buildProposalDocument } from '@/lib/proposal-document';
 import { renderProposalBrochure } from '@/lib/pdf/proposal-brochure';
-import type { Estimate } from './types';
+import type { Estimate, EstimateLine } from './types';
 
 type ReplayNode = { type: unknown; props: Record<string, unknown> };
 function replayNodes(value: unknown): ReplayNode[] {

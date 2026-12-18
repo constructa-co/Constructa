@@ -414,6 +414,11 @@ export default function ProgrammeCostsPanel({
                     ? "A programme cost line on the estimate was edited or deleted after it was applied, so it no longer matches the programme. The estimate keeps the price it has now."
                     : statusText[status]}
             </p>
+            {status === "review" && appliedNow?.ok && applied.appliedSignature !== appliedNow.result.signature && (
+                <p className={`mt-2 text-sm ${s.body}`} data-programme-costs-update-guidance>
+                    Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance applies until then, and reloading may lose your settings.
+                </p>
+            )}
             {crewHeadline && <p className={`mt-1 text-sm ${s.errorText}`} data-crew-check-headline>{crewHeadline}</p>}
 
             {open && (

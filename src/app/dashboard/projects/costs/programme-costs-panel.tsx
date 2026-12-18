@@ -389,7 +389,9 @@ export default function ProgrammeCostsPanel({
     const statusText: Record<typeof status, string> = {
         not_applied: "Not on the estimate.",
         up_to_date: "On the estimate and matching the saved programme.",
-        review: "The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged: this version cannot update them.",
+        review: status === "review" && appliedNow?.ok && applied.appliedSignature !== appliedNow.result.signature
+            ? "The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs."
+            : "The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged: this version cannot update them.",
         inconsistent: "The estimate has more than one set of programme cost lines, which may charge the same cost twice. Delete the extra lines from the estimate.",
     };
     const scheduleHref = `/dashboard/projects/schedule?projectId=${encodeURIComponent(projectId)}`;
@@ -694,7 +696,9 @@ export default function ProgrammeCostsPanel({
                                             : "The figures above differ from the programme cost lines on the estimate. Those lines stay unchanged."}
                                     </p>
                                     <p>
-                                        This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:
+                                        {status === "review" && appliedNow?.ok && applied.appliedSignature !== appliedNow.result.signature
+                                            ? "These programme costs were added once and are not replaced automatically. To use the new figures, delete all the listed programme-cost lines in Preliminaries, then review and apply the new costs."
+                                            : "This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:"}
                                     </p>
                                     <ul className="list-disc pl-5">{appliedLines.map((line) => <li key={line.id}>{line.description} ({formatGBP(Number(line.line_total) || 0)})</li>)}</ul>
                                 </div>

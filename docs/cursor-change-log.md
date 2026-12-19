@@ -1888,3 +1888,5 @@ Normally merged current main into the held crew-duration draft. Kept both change
 ## D260 — 19 December 2026: phone programme card context (held draft)
 
 Contractor phone stage cards now include four-digit years, label existing rounded values as labour hours, and name the start/end dates of the existing whole-programme mini-bar scale. Bar geometry, stage dates/durations/hours, calendars, saved data, desktop date formatting and all client outputs are unchanged. Long-name coverage uses the existing guarded synthetic phone-programme fixture at 375/1440. Test-only baseline 2a3670aa produced thirteen intended unit failures before this display change; cloud browser before/after evidence and exact-head required checks are recorded in the private D260 handoff. Draft only; no merge authority.
+
+D260 validation follow-up: cloud CI on1def44d4 exposed four older weekend/Wednesday/Sunday calendar assertions still expecting yearless phone dates. Update only those three expected strings (weekend case runs twice); no application bytes, assertions, date values or calendar rules changed. Preserve initial failure receipt.

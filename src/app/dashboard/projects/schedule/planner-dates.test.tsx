@@ -132,7 +132,7 @@ describe("five-day detailed planner date presentation", () => {
         const html = renderToStaticMarkup(<ClientSchedulePage project={{ id: "weekend", name: "Example", start_date: "2026-10-16",
             programme_phases: [phase("Works", 0, 2)], programme_working_pattern: { version: 1, weekdays } }} projectId="weekend" estimate={null} plannerDraftViewerScope="viewer-test" />);
         expect(html).toContain('value="2026-10-16"');
-        expect(html).toContain("16 Oct – 17 Oct");
+        expect(html).toContain("16 Oct 2026 – 17 Oct 2026");
         expect(html).toContain("2 working days / 2 calendar days");
         expect(html).toContain('aria-label="W1: 2026-10-12 to 2026-10-18"');
         for (const day of [0, 1, 2, 3, 4, 5, 6]) expect(html).toContain(`data-planner-calendar-day="${day}" data-working-day="${weekdays.includes(day) ? "true" : "false"}"`);
@@ -144,7 +144,7 @@ describe("five-day detailed planner date presentation", () => {
         const html = renderToStaticMarkup(<ClientSchedulePage project={{ id: "midweek", name: "Example", start_date: "2026-10-21",
             programme_phases: [phase("Works", 0, 1)], programme_working_pattern: { version: 1, weekdays: [1, 2, 3, 4, 5] } }} projectId="midweek" estimate={null} plannerDraftViewerScope="viewer-test" />);
         expect(html).toContain('value="2026-10-21"');
-        expect(html).toContain("21 Oct – 21 Oct");
+        expect(html).toContain("21 Oct 2026 – 21 Oct 2026");
         expect(html).toContain('aria-label="W1: 2026-10-19 to 2026-10-25"');
     });
 
@@ -171,7 +171,7 @@ describe("five-day detailed planner date presentation", () => {
             programme_phases: saved, programme_working_pattern: { version: 1, weekdays: [0] } }} projectId="sunday-only" estimate={null} plannerDraftViewerScope="viewer-test" />);
         expect(JSON.stringify(saved)).toBe(before);
         expect(html).toContain('value="2026-10-16"');
-        expect(html).toContain("18 Oct – 25 Oct");
+        expect(html).toContain("18 Oct 2026 – 25 Oct 2026");
         expect(html).not.toContain("17 Oct");
         expect(html).toContain("2 weeks");
         expect(html).toContain("2 working days / 8 calendar days");

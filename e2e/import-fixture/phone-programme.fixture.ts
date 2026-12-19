@@ -98,7 +98,8 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         expect(wording.labourLabel).toBe("Labour hours");
         expect(wording.help).toContain("Drag the bar to move it or the handle on its right to change its length.");
         expect(wording.help).toContain("Marks and handles do not add days.");
-        expect(await page.locator("body").textContent()).not.toMatch(/Manhours|manhours|Weekly move and resize snapping is unchanged|ticks and grips are controls/);
+        // Check displayed wording, excluding Next serialized props and unchanged manhours data keys.
+        expect(await page.locator("body").innerText()).not.toMatch(/Manhours|manhours|Weekly move and resize snapping is unchanged|ticks and grips are controls/);
         if (scenario === "commercial") expect(wording.grid).toContain("Moving a bar or changing its length still snaps to weeks.");
         expect(wording.pageWidth).toBeLessThanOrEqual(width);
         if (width === 375) {

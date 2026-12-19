@@ -1067,7 +1067,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         setPhases(previous => previous === phases ? regenerated : previous);
                         toast.success("Estimate stages prepared; existing programme autosave will save them");
                     } else {
-                        toast.error("No manhours found — add labour components to the estimate first");
+                        toast.error("No labour hours found — add labour components to the estimate first");
                     }
                 }
             } catch {
@@ -1214,12 +1214,12 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         { label: "Start",       value: fmtDateFull(displayedStart), sub: displayPlan ? "First working day" : "Monday WC" },
                         { label: "Completion",  value: fmtDateFull(projectEnd), sub: "Estimated" },
                         {
-                            label: "Manhours",
+                            label: "Labour hours",
                             value: totalManhours > 0 ? `${Math.round(totalManhours)}h` : "—",
-                            sub: totalManhours > 0 ? `${personDaysOfLabour} person-days of labour` : "No manhours",
+                            sub: totalManhours > 0 ? `${personDaysOfLabour} person-days of labour` : "No labour hours",
                             subTitle:
                                 totalManhours > 0
-                                    ? "Total manhours divided by this job's productive hours per day — one person's effort, not how long the programme runs with your crew."
+                                    ? "Total labour hours divided by this job's productive hours per day — one person's effort, not how long the programme runs with your crew."
                                     : undefined,
                         },
                     ].map(({ label, value, sub, subTitle }) => (
@@ -1237,7 +1237,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 <div className="hidden lg:flex items-center gap-4 text-xs text-slate-400 flex-wrap">
                     <span>Drag bar to move · Drag right edge to resize · Snaps to week</span>
                     {weekHeaders[0].weeks > 1 && (
-                        <span>Grid columns group up to {weekHeaders[0].weeks} calendar weeks; the last column may be shorter. Weekly move and resize snapping is unchanged.</span>
+                        <span>Grid columns group up to {weekHeaders[0].weeks} calendar weeks; the last column may be shorter. Moving a bar or changing its length still snaps to weeks.</span>
                     )}
                     {tonesInUse.size > 1 && (
                         <span data-planner-legend className="flex items-center gap-3">
@@ -1286,7 +1286,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         <p className="text-sm font-medium text-slate-300">No programme phases yet</p>
                         <p className="text-xs text-slate-400 max-w-xs">
                             {estimate
-                                ? "Add labour components with manhours to estimate lines, then click Regenerate."
+                                ? "Add labour hours to the estimate’s labour components, then click Regenerate."
                                 : "Set an estimate as active to auto-generate the programme."}
                         </p>
                         <button type="button" onClick={addPhase}
@@ -1582,7 +1582,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     </button>
                     <div className="flex items-center gap-3">
                         <p className="text-[11px] text-slate-400">
-                            Days = working days ({daysPerWeek}d/wk). Coloured bar = calendar span; ticks and grips are controls, not extra days. ★ = finishing in the final week.
+                            Days are working days ({daysPerWeek} per week). The coloured bar shows calendar time. Drag the bar to move it or the handle on its right to change its length. Marks and handles do not add days. ★ marks stages finishing in the final week.
                         </p>
                         <button
                             type="button"

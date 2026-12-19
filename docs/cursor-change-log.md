@@ -1883,3 +1883,9 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Actual baseline cloud failures: two closed-label/name component targets, two simple parent grouped-context targets and two Advanced ordinal-context targets. Minimal repair compacts only grouped closed buttons and passes actual line/description/current-section accessible context; no editor state, callback, action, pricing or grouping changes. Seven new unit and eight browser regressions unchanged. Local candidate pending independent review and immutable BEFORE inspection.
 - Independent review found three obsolete Advanced browser text expectations; updated exact compact text plus full current-activity accessible names. Ungrouped simple accessible name now remains identical to visible wording. Suppressed only the repeated saved-row section span when a visible grouped heading exists; quantity/rate/type/badges remain. Two focused tests precede this follow-up; no claim of separate cloud RED for those refinements.
 - Targeted review corrected the legacy fixture's initial paving accessible ordinal to Line 2 (excavation precedes it in Groundworks); after sole-line regroup it remains Line 1. Product and all new regressions unchanged.
+
+
+## 20 December 2026 — D266 sign-in presentation
+- Sign-in-only journey adds Programme before Proposal. Shared signup/setup/terms-panel defaults remain unchanged; existing phone overview hiding remains.
+- Login-only server layout supplies Sign in | Constructa title. Sign-in password placeholder dots removed; value, autocomplete, show/hide, auth handlers, validation and redirects unchanged. Dormant signup password hints retained.
+- No new signup/apply/request-access link: future options require Rob's product direction. Test-first unit/browser evidence and independent review recorded privately; draft held, cloud-only checks.

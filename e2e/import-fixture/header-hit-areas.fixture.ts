@@ -20,7 +20,7 @@ for (const width of [375, 800, 801, 1440]) test(`header hit areas ${width}`, asy
     const measure = () => header.evaluate(root => {
         const box = (el: Element) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
         const all = [...root.querySelectorAll('a,summary')];
-        return { header: box(root), targets: all.filter(el => el.getClientRects().length && el.getBoundingClientRect().width > 0).map(el => {
+        return { header: box(root), targets: all.filter(el => (!el.closest('details:not([open])') || el.tagName === 'SUMMARY') && el.getClientRects().length && el.getBoundingClientRect().width > 0).map(el => {
             const rect = el.getBoundingClientRect(); const texts = []; const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
             while (walk.nextNode()) { const node = walk.currentNode; if (!node.textContent?.trim()) continue; const range = document.createRange(); range.selectNodeContents(node); const r = range.getBoundingClientRect(); texts.push({ text: node.textContent, x: r.x, y: r.y, width: r.width, height: r.height }); }
             const hit = (x: number, y: number) => document.elementFromPoint(x,y)?.closest('a,summary') === el;

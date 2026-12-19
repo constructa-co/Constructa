@@ -1,59 +1,15 @@
-/**
- * Client-safe priced BoQ export — fresh workbook, all-in rates only.
- * All-in line maths mirror `buildFeeItems` in `proposal-publication.ts` (not
- * duplicated in the UI). Internal margins never appear in cells, names or metadata.
- */
+/** XLSX workbook adapter; pure pricing API remains backward compatible. */
 import * as XLSX from "xlsx";
-import { clientRoundingTargetIndex } from "./client-rounding-target";
 import type { WorkBook, WorkSheet } from "xlsx";
-import { computeContractSum, isPricedPreliminariesLine, roundMoney, toNumber } from "@/lib/financial";
-import { isFaceValueLineType } from "@/lib/estimate-line-type";
-import { vatFor } from "@/lib/proposal-review";
-import { orderedEstimateSections } from "@/lib/estimate-batch-sections";
-import { clientDisplayRate as clientBoQDisplayRate } from "./client-display-rate";
-export { clientBoQDisplayRate };
-import type { Estimate, EstimateLine } from "@/app/dashboard/projects/costs/types";
-
-/** The one job setting the export needs: how VAT is charged on this job. */
-export type BoQExportProject = { is_vat_reverse_charge?: boolean | null };
-
-/** Fixed client-facing workbook title (no internal version labels). */
-export const CLIENT_BOQ_EXPORT_TITLE = "Client BoQ";
-
-/** Fixed download name — never embeds `version_name` or source filename. */
-export const CLIENT_BOQ_EXPORT_FILENAME = "ClientCopy_BoQ.xlsx";
-
-export const CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL =
-    "Rounding reconciliation (contract sum tie-out)";
-
-export const CLIENT_BOQ_RATE_PRECISION_NOTE =
-    "Rates shown to up to 8 decimal places; line totals are rounded to pennies.";
-
-export const CLIENT_BOQ_ROUNDING_NOTE =
-    "Any rounding pennies are included in one priced item where available, otherwise shown separately. Allowances stay as stated.";
-
-export const CLIENT_BOQ_RATE_FOOTNOTE =
-    "Note: Where Rate (£) is blank, Total (£) is the contract line amount (Qty × Rate may differ after rounding).";
-
-export class ClientBoQExportError extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = "ClientBoQExportError";
-    }
-}
-
-export type ClientBoQExportLine = {
-    client_ref: string;
-    section: string;
-    description: string;
-    quantity: number;
-    unit: string;
-    /** Shown rate when Qty × Rate ties to Total; otherwise null and Total is authoritative. */
-    unit_rate: number | null;
-    line_total: number;
-    is_rounding_reconciliation?: boolean;
-    total_authoritative?: boolean;
-};
+import { roundMoney } from "./financial";
+import { orderedEstimateSections } from "./estimate-batch-sections";
+import type { Estimate } from "@/app/dashboard/projects/costs/types";
+import { CLIENT_BOQ_EXPORT_TITLE, CLIENT_BOQ_EXPORT_FILENAME, CLIENT_BOQ_LOCKED_ROWS_FILENAME, CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL, CLIENT_BOQ_RATE_PRECISION_NOTE, CLIENT_BOQ_ROUNDING_NOTE, CLIENT_BOQ_RATE_FOOTNOTE, ClientBoQExportError, formatGBP, buildClientSafeBoQLines, clientBoQDisplayRate } from "./client-boq-pricing";
+import type { BoQExportProject, ClientBoQExportOptions, ClientBoQExportLine } from "./client-boq-pricing";
+export { CLIENT_BOQ_EXPORT_TITLE, CLIENT_BOQ_EXPORT_FILENAME, CLIENT_BOQ_LOCKED_ROWS_FILENAME, CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL, CLIENT_BOQ_RATE_PRECISION_NOTE, CLIENT_BOQ_ROUNDING_NOTE, CLIENT_BOQ_RATE_FOOTNOTE, ClientBoQExportError, formatGBP, buildClientSafeBoQLines, clientBoQDisplayRate };
+export type { BoQExportProject, ClientBoQExportOptions, ClientBoQExportLine };
+import { clientBoQSummaryRows } from "./client-boq-summary";
+export { clientBoQSummaryRows };
 
 const FORBIDDEN_SUMMARY_LABELS = [
     /^Overhead \(/i,
@@ -64,160 +20,13 @@ const FORBIDDEN_SUMMARY_LABELS = [
     /^Total Construction Cost$/i,
 ];
 
-const REVERSE_CHARGE_NOTE =
-    "The VAT domestic reverse charge applies to these works. The customer accounts for the VAT to HMRC.";
-
-function formatGBP(n: number): string {
-    return n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-/**
- * Marked-up client lines with penny tie-out to `computeContractSum` (same rules
- * as proposal publication fee items).
- */
-export function buildClientSafeBoQLines(
-    estimate: Estimate,
-    lines: EstimateLine[],
-): { exportLines: ClientBoQExportLine[]; contractSum: number } {
-    const breakdown = computeContractSum(estimate, lines);
-    const multiplier = breakdown.ohRiskProfitMultiplier;
-    const contractSum = roundMoney(breakdown.contractSum);
-
-    type Item = {
-        id: string;
-        client_ref: string;
-        section: string;
-        description: string;
-        quantity: number;
-        unit: string;
-        amount_ex_vat: number;
-        line_type?: string;
-        roundingReconciliation?: boolean;
-    };
-
-    const items: Item[] = lines
-        .filter((line) => toNumber(line.line_total) !== 0)
-        .map((line) => {
-            const faceValue = isFaceValueLineType(line.line_type);
-            return {
-                id: line.id,
-                client_ref: (line.client_ref ?? "").trim(),
-                section: (line.trade_section ?? "General").trim() || "General",
-                description: (line.description ?? "Works").trim() || "Works",
-                quantity: toNumber(line.quantity),
-                unit: (line.unit ?? "item").trim() || "item",
-                amount_ex_vat: faceValue
-                    ? roundMoney(toNumber(line.line_total))
-                    : roundMoney(toNumber(line.line_total) * multiplier),
-                ...(faceValue ? { line_type: line.line_type } : {}),
-            };
-        });
-
-    const hasExplicitPrelims = lines.some(isPricedPreliminariesLine);
-    if (!hasExplicitPrelims && breakdown.prelimsTotal > 0) {
-        items.push({
-            id: `preliminaries-${estimate.id}`,
-            client_ref: "",
-            section: "Preliminaries",
-            description: "Project preliminaries",
-            quantity: 1,
-            unit: "sum",
-            amount_ex_vat: roundMoney(breakdown.prelimsTotal * multiplier),
-        });
-    }
-
-    if (items.length > 0) {
-        const itemTotal = roundMoney(items.reduce((sum, line) => sum + line.amount_ex_vat, 0));
-        const residual = roundMoney(contractSum - itemTotal);
-        if (residual !== 0) {
-            const markedUpCount = items.filter((line) => !line.line_type).length || 1;
-            const maxRounding = roundMoney(Math.min(1, markedUpCount * 0.02));
-            if (Math.abs(residual) > maxRounding) {
-                throw new ClientBoQExportError(
-                    `Contract sum tie-out gap of £${formatGBP(residual)} exceeds the rounding tolerance (£${formatGBP(maxRounding)}). Use internal export for review.`,
-                );
-            }
-            // Match publication fee items: stable saved-line identity selects
-            // the penny target, never a face-value PC/provisional allowance. This
-            // changes only client presentation, not the stored estimate.
-            const residualIndex = clientRoundingTargetIndex(items);
-            if (residualIndex >= 0) {
-                const target = items[residualIndex];
-                const adjusted = roundMoney(target.amount_ex_vat + residual);
-                if ((target.amount_ex_vat > 0 && adjusted < 0) || (target.amount_ex_vat < 0 && adjusted > 0)) {
-                    throw new ClientBoQExportError("Rounding would reverse a priced item's sign. Use internal export for review.");
-                }
-                target.amount_ex_vat = adjusted;
-            } else {
-                // No adjustable work line: retain an explicit reconciliation,
-                // rather than changing any allowance's typed face value.
-                items.push({
-                    id: `price-adjustment-${estimate.id}`,
-                    client_ref: "",
-                    section: "General",
-                    description: CLIENT_BOQ_ROUNDING_RECONCILIATION_LABEL,
-                    quantity: 1,
-                    unit: "sum",
-                    amount_ex_vat: residual,
-                    roundingReconciliation: true,
-                });
-            }
-        }
-    }
-
-    const exportLines: ClientBoQExportLine[] = items.map((item) => {
-        const qty = item.quantity;
-        const line_total = item.amount_ex_vat;
-        const { unit_rate, total_authoritative } = clientBoQDisplayRate(qty, line_total);
-        return {
-            client_ref: item.client_ref,
-            section: item.section,
-            description: item.description,
-            quantity: qty,
-            unit: item.unit,
-            unit_rate,
-            line_total,
-            ...(item.roundingReconciliation ? { is_rounding_reconciliation: true } : {}),
-            ...(total_authoritative ? { total_authoritative: true } : {}),
-        };
-    });
-
-    const linesSum = roundMoney(exportLines.reduce((s, l) => s + l.line_total, 0));
-    if (linesSum !== contractSum) {
-        throw new ClientBoQExportError(
-            `Client BoQ tie-out failed: Σ line totals ${linesSum} ≠ contract sum ${contractSum}.`,
-        );
-    }
-
-    return { exportLines, contractSum };
-}
-
-/** Client-facing summary: contract sum and VAT only (no margin rows). */
-export function clientBoQSummaryRows(estimate: Estimate, project?: BoQExportProject): [string, string][] {
-    const contractSum = roundMoney(computeContractSum(estimate, estimate.estimate_lines).contractSum);
-    const { vatRate, vatTreatment } = vatFor(project ?? {});
-    const vat = roundMoney((contractSum * vatRate) / 100);
-
-    const rows: [string, string][] = [["CONTRACT SUM (exc. VAT)", formatGBP(contractSum)]];
-    if (vatRate > 0) {
-        rows.push([`VAT (${vatRate}%)`, formatGBP(vat)]);
-        rows.push(["TOTAL inc. VAT", formatGBP(roundMoney(contractSum + vat))]);
-    } else {
-        rows.push([
-            vatTreatment === "domestic_reverse_charge" ? REVERSE_CHARGE_NOTE : "No VAT is charged.",
-            "",
-        ]);
-    }
-    return rows;
-}
-
 export type ClientBoQSheetRow = (string | number)[];
 
-export function buildClientBoQSheetRows(estimate: Estimate, project?: BoQExportProject): ClientBoQSheetRow[] {
-    const { exportLines } = buildClientSafeBoQLines(estimate, estimate.estimate_lines);
+export function buildClientBoQSheetRows(estimate: Estimate, project?: BoQExportProject, options: ClientBoQExportOptions = {}): ClientBoQSheetRow[] {
+    const { exportLines } = buildClientSafeBoQLines(estimate, estimate.estimate_lines, options);
     const needsBlankRateNote = exportLines.some((l) => l.total_authoritative);
     const rows: ClientBoQSheetRow[] = [
-        [CLIENT_BOQ_EXPORT_TITLE],
+        [options.presentation === "locked_client_rows" ? "Client BoQ — client rows only" : CLIENT_BOQ_EXPORT_TITLE],
         [],
         ["Ref", "Description", "Qty", "Unit", "Rate (£)", "Total (£)"],
         ["", CLIENT_BOQ_RATE_PRECISION_NOTE, "", "", "", ""],
@@ -225,6 +34,13 @@ export function buildClientBoQSheetRows(estimate: Estimate, project?: BoQExportP
     ];
     if (needsBlankRateNote) {
         rows.push(["", CLIENT_BOQ_RATE_FOOTNOTE, "", "", "", ""]);
+    }
+
+    if (options.presentation === "locked_client_rows") {
+        rows.push(["", "All-in client rates; project allowances are included. Face-value allowances are unchanged.", "", "", "", ""]);
+        for (const line of exportLines) rows.push([line.client_ref, line.description, line.quantity, line.unit, line.unit_rate ?? "", line.line_total]);
+        for (const [label, value] of clientBoQSummaryRows(estimate, project)) rows.push(["", "", "", "", label, value]);
+        return rows; // preserve verified prefix / loaded-tail order; never add priced summary/reconciliation rows
     }
 
     const bySection = new Map<string, ClientBoQExportLine[]>();
@@ -346,8 +162,8 @@ export function sanitiseClientBoQWorkbookForWrite(workbook: WorkBook): void {
     delete workbook.Props;
 }
 
-export function buildClientBoQWorkbook(estimate: Estimate, project?: BoQExportProject): WorkBook {
-    const rows = buildClientBoQSheetRows(estimate, project);
+export function buildClientBoQWorkbook(estimate: Estimate, project?: BoQExportProject, options: ClientBoQExportOptions = {}): WorkBook {
+    const rows = buildClientBoQSheetRows(estimate, project, options);
     const wb = createClientBoQWorkbook(rows);
     const leaks = inspectClientBoQWorkbookForLeaks(wb);
     if (leaks.length) {

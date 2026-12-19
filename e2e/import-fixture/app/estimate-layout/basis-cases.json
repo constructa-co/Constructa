@@ -1,0 +1,3282 @@
+{
+  "domestic": {
+    "saved": {
+      "project": {
+        "id": "fixture-project-domestic",
+        "name": "TEST DATA — synthetic domestic bathroom",
+        "client_name": "TEST DATA — Synthetic client",
+        "start_date": "2026-11-02",
+        "scope_text": "Take down the old gate and fit a new one.",
+        "payment_schedule": [
+          {
+            "id": "p1",
+            "stage": "Deposit",
+            "description": "On booking",
+            "percentage": 30
+          },
+          {
+            "id": "p2",
+            "stage": "First fix complete",
+            "description": "When plumbing is tested",
+            "percentage": 40
+          },
+          {
+            "id": "p3",
+            "stage": "Completion",
+            "description": "On handover",
+            "percentage": 30
+          }
+        ],
+        "programme_phases": [
+          {
+            "name": "Works on site",
+            "calculatedDays": 2,
+            "manualDays": 2,
+            "manhours": 0,
+            "startOffset": 0
+          }
+        ],
+        "brief_scope": "Strip out the existing bathroom and make good the walls.",
+        "brief_trade_sections": [
+          "Domestic bill"
+        ],
+        "proposal_introduction": "Thank you for showing us round on Tuesday.\nThis proposal sets out the work we discussed, what it costs and when we can do it.",
+        "is_vat_reverse_charge": false,
+        "programme_duration": null,
+        "experience": {
+          "catalogKey": "fixture-estimate-layout-domestic",
+          "selected": [
+            "cs-1"
+          ],
+          "options": [
+            {
+              "tick": "cs-1",
+              "title": "Shower room, 3 Sample Street",
+              "detail": "Bathroom refurbishment"
+            },
+            {
+              "tick": "cs-2",
+              "title": "Kitchen, 8 Test Lane",
+              "detail": "Kitchen"
+            }
+          ],
+          "retained": [],
+          "notes": [
+            "These are saved selection checks, not approval to send. Existing proposal limits and readiness checks still apply."
+          ]
+        },
+        "full_scope": {
+          "scope_text": "Strip out the existing bathroom and make good the walls.\n- Remove the bath, basin, WC and wall tiles\n- First fix plumbing for a walk-in shower, basin and WC\n- Board and tank the shower area\n- Tile the floor and the shower walls\n- Fit the sanitaryware you have chosen and connect it\nLeave the room clean and ready to use.",
+          "brief_scope": "Strip out the existing bathroom and make good the walls."
+        },
+        "scope_notes": {
+          "exclusions_text": "Decorating outside the bathroom\nMoving the soil stack\nSupplying the sanitaryware",
+          "clarifications_text": "Price assumes the floor joists are sound\nWater will be off for one working day",
+          "contract_exclusions": null,
+          "contract_clarifications": null
+        }
+      },
+      "estimate": {
+        "id": "fixture-estimate-domestic",
+        "project_id": "fixture-project-domestic",
+        "version_name": "Estimate v1",
+        "prelims_pct": 10,
+        "overhead_pct": 10,
+        "risk_pct": 5,
+        "profit_pct": 15,
+        "discount_pct": 5,
+        "discount_reason": "",
+        "total_cost": 3249.87,
+        "is_active": true,
+        "estimate_lines": [
+          {
+            "id": "same-1",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D001",
+            "description": "SYNTH-D-001",
+            "trade_section": "Measured work",
+            "quantity": 1.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 128.96,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-2",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D002",
+            "description": "SYNTH-D-002",
+            "trade_section": "Measured work",
+            "quantity": 1.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 154.76,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-3",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D003",
+            "description": "SYNTH-D-003",
+            "trade_section": "Measured work",
+            "quantity": 1.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 180.55,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-4",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D004",
+            "description": "SYNTH-D-004",
+            "trade_section": "Measured work",
+            "quantity": 2,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 206.34,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-5",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D005",
+            "description": "SYNTH-D-005",
+            "trade_section": "Measured work",
+            "quantity": 2.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 232.13,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-6",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D006",
+            "description": "SYNTH-D-006",
+            "trade_section": "Measured work",
+            "quantity": 2.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 257.93,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-7",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D007",
+            "description": "SYNTH-D-007",
+            "trade_section": "Measured work",
+            "quantity": 2.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 283.72,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-8",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D008",
+            "description": "SYNTH-D-008",
+            "trade_section": "Measured work",
+            "quantity": 3,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 309.51,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-9",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D009",
+            "description": "SYNTH-D-009",
+            "trade_section": "Measured work",
+            "quantity": 3.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 335.3,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-10",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D010",
+            "description": "SYNTH-D-010",
+            "trade_section": "Measured work",
+            "quantity": 3.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 361.1,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-11",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D011",
+            "description": "SYNTH-D-011",
+            "trade_section": "Measured work",
+            "quantity": 3.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 386.89,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-12",
+            "estimate_id": "fixture-estimate-domestic",
+            "client_ref": "D012",
+            "description": "SYNTH-D-012",
+            "trade_section": "Measured work",
+            "quantity": 4,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 412.68,
+            "line_type": "pc_sum",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          }
+        ],
+        "is_client_boq": true
+      }
+    },
+    "expected": {
+      "lines": [
+        {
+          "id": "same-1",
+          "ref": "D001",
+          "description": "SYNTH-D-001",
+          "quantity": 1.25,
+          "amount": 128.96
+        },
+        {
+          "id": "same-2",
+          "ref": "D002",
+          "description": "SYNTH-D-002",
+          "quantity": 1.5,
+          "amount": 154.76
+        },
+        {
+          "id": "same-3",
+          "ref": "D003",
+          "description": "SYNTH-D-003",
+          "quantity": 1.75,
+          "amount": 180.55
+        },
+        {
+          "id": "same-4",
+          "ref": "D004",
+          "description": "SYNTH-D-004",
+          "quantity": 2,
+          "amount": 206.34
+        },
+        {
+          "id": "same-5",
+          "ref": "D005",
+          "description": "SYNTH-D-005",
+          "quantity": 2.25,
+          "amount": 232.13
+        },
+        {
+          "id": "same-6",
+          "ref": "D006",
+          "description": "SYNTH-D-006",
+          "quantity": 2.5,
+          "amount": 257.93
+        },
+        {
+          "id": "same-7",
+          "ref": "D007",
+          "description": "SYNTH-D-007",
+          "quantity": 2.75,
+          "amount": 283.72
+        },
+        {
+          "id": "same-8",
+          "ref": "D008",
+          "description": "SYNTH-D-008",
+          "quantity": 3,
+          "amount": 309.51
+        },
+        {
+          "id": "same-9",
+          "ref": "D009",
+          "description": "SYNTH-D-009",
+          "quantity": 3.25,
+          "amount": 335.3
+        },
+        {
+          "id": "same-10",
+          "ref": "D010",
+          "description": "SYNTH-D-010",
+          "quantity": 3.5,
+          "amount": 361.1
+        },
+        {
+          "id": "same-11",
+          "ref": "D011",
+          "description": "SYNTH-D-011",
+          "quantity": 3.75,
+          "amount": 386.89
+        },
+        {
+          "id": "same-12",
+          "ref": "D012",
+          "description": "SYNTH-D-012",
+          "quantity": 4,
+          "amount": 412.68
+        }
+      ],
+      "amounts": [
+        4350.76,
+        870.15,
+        5220.91
+      ],
+      "clientRows": [
+        {
+          "id": "same-1",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-001",
+          "quantity": 1.25,
+          "unit": "m2",
+          "amount_ex_vat": 162.73,
+          "client_ref": "D001"
+        },
+        {
+          "id": "same-2",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-002",
+          "quantity": 1.5,
+          "unit": "m2",
+          "amount_ex_vat": 195.28,
+          "client_ref": "D002"
+        },
+        {
+          "id": "same-3",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-003",
+          "quantity": 1.75,
+          "unit": "m2",
+          "amount_ex_vat": 227.82,
+          "client_ref": "D003"
+        },
+        {
+          "id": "same-4",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-004",
+          "quantity": 2,
+          "unit": "m2",
+          "amount_ex_vat": 260.37,
+          "client_ref": "D004"
+        },
+        {
+          "id": "same-5",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-005",
+          "quantity": 2.25,
+          "unit": "m2",
+          "amount_ex_vat": 292.91,
+          "client_ref": "D005"
+        },
+        {
+          "id": "same-6",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-006",
+          "quantity": 2.5,
+          "unit": "m2",
+          "amount_ex_vat": 325.47,
+          "client_ref": "D006"
+        },
+        {
+          "id": "same-7",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-007",
+          "quantity": 2.75,
+          "unit": "m2",
+          "amount_ex_vat": 358.01,
+          "client_ref": "D007"
+        },
+        {
+          "id": "same-8",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-008",
+          "quantity": 3,
+          "unit": "m2",
+          "amount_ex_vat": 390.55,
+          "client_ref": "D008"
+        },
+        {
+          "id": "same-9",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-009",
+          "quantity": 3.25,
+          "unit": "m2",
+          "amount_ex_vat": 423.09,
+          "client_ref": "D009"
+        },
+        {
+          "id": "same-10",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-010",
+          "quantity": 3.5,
+          "unit": "m2",
+          "amount_ex_vat": 455.65,
+          "client_ref": "D010"
+        },
+        {
+          "id": "same-11",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-011",
+          "quantity": 3.75,
+          "unit": "m2",
+          "amount_ex_vat": 488.19,
+          "client_ref": "D011"
+        },
+        {
+          "id": "same-12",
+          "trade_section": "Measured work",
+          "description": "SYNTH-D-012",
+          "quantity": 4,
+          "unit": "m2",
+          "amount_ex_vat": 412.68,
+          "line_type": "pc_sum",
+          "client_ref": "D012"
+        },
+        {
+          "id": "preliminaries-fixture-estimate-domestic",
+          "trade_section": "Preliminaries",
+          "description": "Project preliminaries",
+          "quantity": 1,
+          "unit": "sum",
+          "amount_ex_vat": 358.01
+        }
+      ],
+      "standardRows": [
+        {
+          "description": "SYNTH-D-001",
+          "ref": "D001",
+          "quantity": 1.25,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 162.73
+        },
+        {
+          "description": "SYNTH-D-002",
+          "ref": "D002",
+          "quantity": 1.5,
+          "unit": "m2",
+          "rate": 130.18666667,
+          "amount": 195.28
+        },
+        {
+          "description": "SYNTH-D-003",
+          "ref": "D003",
+          "quantity": 1.75,
+          "unit": "m2",
+          "rate": 130.18285714,
+          "amount": 227.82
+        },
+        {
+          "description": "SYNTH-D-004",
+          "ref": "D004",
+          "quantity": 2,
+          "unit": "m2",
+          "rate": 130.185,
+          "amount": 260.37
+        },
+        {
+          "description": "SYNTH-D-005",
+          "ref": "D005",
+          "quantity": 2.25,
+          "unit": "m2",
+          "rate": 130.18222222,
+          "amount": 292.91
+        },
+        {
+          "description": "SYNTH-D-006",
+          "ref": "D006",
+          "quantity": 2.5,
+          "unit": "m2",
+          "rate": 130.188,
+          "amount": 325.47
+        },
+        {
+          "description": "SYNTH-D-007",
+          "ref": "D007",
+          "quantity": 2.75,
+          "unit": "m2",
+          "rate": 130.18545455,
+          "amount": 358.01
+        },
+        {
+          "description": "SYNTH-D-008",
+          "ref": "D008",
+          "quantity": 3,
+          "unit": "m2",
+          "rate": 130.18333333,
+          "amount": 390.55
+        },
+        {
+          "description": "SYNTH-D-009",
+          "ref": "D009",
+          "quantity": 3.25,
+          "unit": "m2",
+          "rate": 130.18153846,
+          "amount": 423.09
+        },
+        {
+          "description": "SYNTH-D-010",
+          "ref": "D010",
+          "quantity": 3.5,
+          "unit": "m2",
+          "rate": 130.18571429,
+          "amount": 455.65
+        },
+        {
+          "description": "SYNTH-D-011",
+          "ref": "D011",
+          "quantity": 3.75,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 488.19
+        },
+        {
+          "description": "SYNTH-D-012",
+          "ref": "D012",
+          "quantity": 4,
+          "unit": "m2",
+          "rate": 103.17,
+          "amount": 412.68
+        },
+        {
+          "description": "Project preliminaries",
+          "ref": "",
+          "quantity": 1,
+          "unit": "sum",
+          "rate": 358.01,
+          "amount": 358.01
+        }
+      ]
+    }
+  },
+  "commercial": {
+    "saved": {
+      "project": {
+        "id": "fixture-project-commercial",
+        "name": "TEST DATA — synthetic commercial fit-out",
+        "client_name": "TEST DATA — Synthetic client",
+        "start_date": "2026-11-02",
+        "scope_text": "Take down the old gate and fit a new one.",
+        "payment_schedule": [
+          {
+            "id": "p1",
+            "stage": "Deposit",
+            "description": "On booking",
+            "percentage": 30
+          },
+          {
+            "id": "p2",
+            "stage": "First fix complete",
+            "description": "When plumbing is tested",
+            "percentage": 40
+          },
+          {
+            "id": "p3",
+            "stage": "Completion",
+            "description": "On handover",
+            "percentage": 30
+          }
+        ],
+        "programme_phases": [
+          {
+            "name": "Works on site",
+            "calculatedDays": 2,
+            "manualDays": 2,
+            "manhours": 0,
+            "startOffset": 0
+          }
+        ],
+        "brief_scope": "Strip out the existing bathroom and make good the walls.",
+        "brief_trade_sections": [
+          "Visible 01",
+          "Visible 02",
+          "Visible 03",
+          "Visible 04",
+          "Visible 05",
+          "Visible 06",
+          "Visible 07",
+          "Visible 08",
+          "Visible 09",
+          "Visible 10",
+          "Visible 11",
+          "Visible 12",
+          "Visible 13",
+          "Visible 14",
+          "Visible 15",
+          "Visible 16"
+        ],
+        "proposal_introduction": "Thank you for showing us round on Tuesday.\nThis proposal sets out the work we discussed, what it costs and when we can do it.",
+        "is_vat_reverse_charge": false,
+        "programme_duration": null,
+        "experience": {
+          "catalogKey": "fixture-estimate-layout-commercial",
+          "selected": [
+            "cs-1"
+          ],
+          "options": [
+            {
+              "tick": "cs-1",
+              "title": "Shower room, 3 Sample Street",
+              "detail": "Bathroom refurbishment"
+            },
+            {
+              "tick": "cs-2",
+              "title": "Kitchen, 8 Test Lane",
+              "detail": "Kitchen"
+            }
+          ],
+          "retained": [],
+          "notes": [
+            "These are saved selection checks, not approval to send. Existing proposal limits and readiness checks still apply."
+          ]
+        },
+        "full_scope": {
+          "scope_text": "Strip out the existing bathroom and make good the walls.\n- Remove the bath, basin, WC and wall tiles\n- First fix plumbing for a walk-in shower, basin and WC\n- Board and tank the shower area\n- Tile the floor and the shower walls\n- Fit the sanitaryware you have chosen and connect it\nLeave the room clean and ready to use.",
+          "brief_scope": "Strip out the existing bathroom and make good the walls."
+        },
+        "scope_notes": {
+          "exclusions_text": "Decorating outside the bathroom\nMoving the soil stack\nSupplying the sanitaryware",
+          "clarifications_text": "Price assumes the floor joists are sound\nWater will be off for one working day",
+          "contract_exclusions": null,
+          "contract_clarifications": null
+        }
+      },
+      "estimate": {
+        "id": "fixture-estimate-commercial",
+        "project_id": "fixture-project-commercial",
+        "version_name": "Estimate v1",
+        "prelims_pct": 10,
+        "overhead_pct": 10,
+        "risk_pct": 5,
+        "profit_pct": 15,
+        "discount_pct": 5,
+        "discount_reason": "",
+        "total_cost": 45394.87,
+        "is_active": true,
+        "estimate_lines": [
+          {
+            "id": "same-1",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S001",
+            "description": "SYNTH-S-001",
+            "trade_section": "Measured work",
+            "quantity": 1.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 128.96,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-2",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S002",
+            "description": "SYNTH-S-002",
+            "trade_section": "Measured work",
+            "quantity": 1.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 154.76,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-3",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S003",
+            "description": "SYNTH-S-003",
+            "trade_section": "Measured work",
+            "quantity": 1.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 180.55,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-4",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S004",
+            "description": "SYNTH-S-004",
+            "trade_section": "Measured work",
+            "quantity": 2,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 206.34,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-5",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S005",
+            "description": "SYNTH-S-005",
+            "trade_section": "Measured work",
+            "quantity": 2.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 232.13,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-6",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S006",
+            "description": "SYNTH-S-006",
+            "trade_section": "Measured work",
+            "quantity": 2.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 257.93,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-7",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S007",
+            "description": "SYNTH-S-007",
+            "trade_section": "Measured work",
+            "quantity": 2.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 283.72,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-8",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S008",
+            "description": "SYNTH-S-008",
+            "trade_section": "Measured work",
+            "quantity": 3,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 309.51,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-9",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S009",
+            "description": "SYNTH-S-009",
+            "trade_section": "Measured work",
+            "quantity": 3.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 335.3,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-10",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S010",
+            "description": "SYNTH-S-010",
+            "trade_section": "Measured work",
+            "quantity": 3.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 361.1,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-11",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S011",
+            "description": "SYNTH-S-011",
+            "trade_section": "Measured work",
+            "quantity": 3.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 386.89,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-12",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S012",
+            "description": "SYNTH-S-012",
+            "trade_section": "Measured work",
+            "quantity": 4,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 412.68,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-13",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S013",
+            "description": "SYNTH-S-013",
+            "trade_section": "Measured work",
+            "quantity": 4.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 438.47,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-14",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S014",
+            "description": "SYNTH-S-014",
+            "trade_section": "Measured work",
+            "quantity": 4.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 464.27,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-15",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S015",
+            "description": "SYNTH-S-015",
+            "trade_section": "Measured work",
+            "quantity": 4.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 490.06,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-16",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S016",
+            "description": "SYNTH-S-016",
+            "trade_section": "Measured work",
+            "quantity": 5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 515.85,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-17",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S017",
+            "description": "SYNTH-S-017",
+            "trade_section": "Measured work",
+            "quantity": 5.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 541.64,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-18",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S018",
+            "description": "SYNTH-S-018",
+            "trade_section": "Measured work",
+            "quantity": 5.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 567.44,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-19",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S019",
+            "description": "SYNTH-S-019",
+            "trade_section": "Measured work",
+            "quantity": 5.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 593.23,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-20",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S020",
+            "description": "SYNTH-S-020",
+            "trade_section": "Measured work",
+            "quantity": 6,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 619.02,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-21",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S021",
+            "description": "SYNTH-S-021",
+            "trade_section": "Measured work",
+            "quantity": 6.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 644.81,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-22",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S022",
+            "description": "SYNTH-S-022",
+            "trade_section": "Measured work",
+            "quantity": 6.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 670.61,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-23",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S023",
+            "description": "SYNTH-S-023",
+            "trade_section": "Measured work",
+            "quantity": 6.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 696.4,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-24",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S024",
+            "description": "SYNTH-S-024",
+            "trade_section": "Measured work",
+            "quantity": 7,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 722.19,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-25",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S025",
+            "description": "SYNTH-S-025",
+            "trade_section": "Measured work",
+            "quantity": 7.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 747.98,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-26",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S026",
+            "description": "SYNTH-S-026",
+            "trade_section": "Measured work",
+            "quantity": 7.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 773.78,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-27",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S027",
+            "description": "SYNTH-S-027",
+            "trade_section": "Measured work",
+            "quantity": 7.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 799.57,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-28",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S028",
+            "description": "SYNTH-S-028",
+            "trade_section": "Measured work",
+            "quantity": 8,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 825.36,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-29",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S029",
+            "description": "SYNTH-S-029",
+            "trade_section": "Measured work",
+            "quantity": 8.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 851.15,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-30",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S030",
+            "description": "SYNTH-S-030",
+            "trade_section": "Measured work",
+            "quantity": 8.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 876.95,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-31",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S031",
+            "description": "SYNTH-S-031",
+            "trade_section": "Measured work",
+            "quantity": 8.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 902.74,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-32",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S032",
+            "description": "SYNTH-S-032",
+            "trade_section": "Measured work",
+            "quantity": 9,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 928.53,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-33",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S033",
+            "description": "SYNTH-S-033",
+            "trade_section": "Measured work",
+            "quantity": 9.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 954.32,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-34",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S034",
+            "description": "SYNTH-S-034",
+            "trade_section": "Measured work",
+            "quantity": 9.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 980.12,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-35",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S035",
+            "description": "SYNTH-S-035",
+            "trade_section": "Measured work",
+            "quantity": 9.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1005.91,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-36",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S036",
+            "description": "SYNTH-S-036",
+            "trade_section": "Measured work",
+            "quantity": 10,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1031.7,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-37",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S037",
+            "description": "SYNTH-S-037",
+            "trade_section": "Measured work",
+            "quantity": 10.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1057.49,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-38",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S038",
+            "description": "SYNTH-S-038",
+            "trade_section": "Measured work",
+            "quantity": 10.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1083.29,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-39",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S039",
+            "description": "SYNTH-S-039",
+            "trade_section": "Measured work",
+            "quantity": 10.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1109.08,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-40",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S040",
+            "description": "SYNTH-S-040",
+            "trade_section": "Measured work",
+            "quantity": 11,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1134.87,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-41",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S041",
+            "description": "SYNTH-S-041",
+            "trade_section": "Measured work",
+            "quantity": 11.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1160.66,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-42",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S042",
+            "description": "SYNTH-S-042",
+            "trade_section": "Measured work",
+            "quantity": 11.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1186.46,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-43",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S043",
+            "description": "SYNTH-S-043",
+            "trade_section": "Measured work",
+            "quantity": 11.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1212.25,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-44",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S044",
+            "description": "SYNTH-S-044",
+            "trade_section": "Measured work",
+            "quantity": 12,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1238.04,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-45",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S045",
+            "description": "SYNTH-S-045",
+            "trade_section": "Measured work",
+            "quantity": 12.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1263.83,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-46",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S046",
+            "description": "SYNTH-S-046",
+            "trade_section": "Measured work",
+            "quantity": 12.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1289.63,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-47",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S047",
+            "description": "SYNTH-S-047",
+            "trade_section": "Measured work",
+            "quantity": 12.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1315.42,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-48",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S048",
+            "description": "SYNTH-S-048",
+            "trade_section": "Measured work",
+            "quantity": 13,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1341.21,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-49",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S049",
+            "description": "SYNTH-S-049",
+            "trade_section": "Measured work",
+            "quantity": 13.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1367,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-50",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S050",
+            "description": "SYNTH-S-050",
+            "trade_section": "Measured work",
+            "quantity": 13.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1392.8,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-51",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S051",
+            "description": "SYNTH-S-051",
+            "trade_section": "Measured work",
+            "quantity": 13.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1418.59,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-52",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S052",
+            "description": "SYNTH-S-052",
+            "trade_section": "Measured work",
+            "quantity": 14,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1444.38,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-53",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S053",
+            "description": "SYNTH-S-053",
+            "trade_section": "Measured work",
+            "quantity": 14.25,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1470.17,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-54",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S054",
+            "description": "SYNTH-S-054",
+            "trade_section": "Measured work",
+            "quantity": 14.5,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1495.97,
+            "line_type": "general",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          },
+          {
+            "id": "same-55",
+            "estimate_id": "fixture-estimate-commercial",
+            "client_ref": "S055",
+            "description": "SYNTH-S-055",
+            "trade_section": "Measured work",
+            "quantity": 14.75,
+            "unit": "m2",
+            "unit_rate": 103.17,
+            "line_total": 1521.76,
+            "line_type": "pc_sum",
+            "pricing_mode": "simple",
+            "estimate_line_components": [
+              {
+                "description": "PRIVATE_RESOURCE_SENTINEL",
+                "component_type": "labour",
+                "unit_rate": 0.1234,
+                "total_manhours": 2
+              }
+            ]
+          }
+        ],
+        "is_client_boq": true
+      }
+    },
+    "expected": {
+      "lines": [
+        {
+          "id": "same-1",
+          "ref": "S001",
+          "description": "SYNTH-S-001",
+          "quantity": 1.25,
+          "amount": 128.96
+        },
+        {
+          "id": "same-2",
+          "ref": "S002",
+          "description": "SYNTH-S-002",
+          "quantity": 1.5,
+          "amount": 154.76
+        },
+        {
+          "id": "same-3",
+          "ref": "S003",
+          "description": "SYNTH-S-003",
+          "quantity": 1.75,
+          "amount": 180.55
+        },
+        {
+          "id": "same-4",
+          "ref": "S004",
+          "description": "SYNTH-S-004",
+          "quantity": 2,
+          "amount": 206.34
+        },
+        {
+          "id": "same-5",
+          "ref": "S005",
+          "description": "SYNTH-S-005",
+          "quantity": 2.25,
+          "amount": 232.13
+        },
+        {
+          "id": "same-6",
+          "ref": "S006",
+          "description": "SYNTH-S-006",
+          "quantity": 2.5,
+          "amount": 257.93
+        },
+        {
+          "id": "same-7",
+          "ref": "S007",
+          "description": "SYNTH-S-007",
+          "quantity": 2.75,
+          "amount": 283.72
+        },
+        {
+          "id": "same-8",
+          "ref": "S008",
+          "description": "SYNTH-S-008",
+          "quantity": 3,
+          "amount": 309.51
+        },
+        {
+          "id": "same-9",
+          "ref": "S009",
+          "description": "SYNTH-S-009",
+          "quantity": 3.25,
+          "amount": 335.3
+        },
+        {
+          "id": "same-10",
+          "ref": "S010",
+          "description": "SYNTH-S-010",
+          "quantity": 3.5,
+          "amount": 361.1
+        },
+        {
+          "id": "same-11",
+          "ref": "S011",
+          "description": "SYNTH-S-011",
+          "quantity": 3.75,
+          "amount": 386.89
+        },
+        {
+          "id": "same-12",
+          "ref": "S012",
+          "description": "SYNTH-S-012",
+          "quantity": 4,
+          "amount": 412.68
+        },
+        {
+          "id": "same-13",
+          "ref": "S013",
+          "description": "SYNTH-S-013",
+          "quantity": 4.25,
+          "amount": 438.47
+        },
+        {
+          "id": "same-14",
+          "ref": "S014",
+          "description": "SYNTH-S-014",
+          "quantity": 4.5,
+          "amount": 464.27
+        },
+        {
+          "id": "same-15",
+          "ref": "S015",
+          "description": "SYNTH-S-015",
+          "quantity": 4.75,
+          "amount": 490.06
+        },
+        {
+          "id": "same-16",
+          "ref": "S016",
+          "description": "SYNTH-S-016",
+          "quantity": 5,
+          "amount": 515.85
+        },
+        {
+          "id": "same-17",
+          "ref": "S017",
+          "description": "SYNTH-S-017",
+          "quantity": 5.25,
+          "amount": 541.64
+        },
+        {
+          "id": "same-18",
+          "ref": "S018",
+          "description": "SYNTH-S-018",
+          "quantity": 5.5,
+          "amount": 567.44
+        },
+        {
+          "id": "same-19",
+          "ref": "S019",
+          "description": "SYNTH-S-019",
+          "quantity": 5.75,
+          "amount": 593.23
+        },
+        {
+          "id": "same-20",
+          "ref": "S020",
+          "description": "SYNTH-S-020",
+          "quantity": 6,
+          "amount": 619.02
+        },
+        {
+          "id": "same-21",
+          "ref": "S021",
+          "description": "SYNTH-S-021",
+          "quantity": 6.25,
+          "amount": 644.81
+        },
+        {
+          "id": "same-22",
+          "ref": "S022",
+          "description": "SYNTH-S-022",
+          "quantity": 6.5,
+          "amount": 670.61
+        },
+        {
+          "id": "same-23",
+          "ref": "S023",
+          "description": "SYNTH-S-023",
+          "quantity": 6.75,
+          "amount": 696.4
+        },
+        {
+          "id": "same-24",
+          "ref": "S024",
+          "description": "SYNTH-S-024",
+          "quantity": 7,
+          "amount": 722.19
+        },
+        {
+          "id": "same-25",
+          "ref": "S025",
+          "description": "SYNTH-S-025",
+          "quantity": 7.25,
+          "amount": 747.98
+        },
+        {
+          "id": "same-26",
+          "ref": "S026",
+          "description": "SYNTH-S-026",
+          "quantity": 7.5,
+          "amount": 773.78
+        },
+        {
+          "id": "same-27",
+          "ref": "S027",
+          "description": "SYNTH-S-027",
+          "quantity": 7.75,
+          "amount": 799.57
+        },
+        {
+          "id": "same-28",
+          "ref": "S028",
+          "description": "SYNTH-S-028",
+          "quantity": 8,
+          "amount": 825.36
+        },
+        {
+          "id": "same-29",
+          "ref": "S029",
+          "description": "SYNTH-S-029",
+          "quantity": 8.25,
+          "amount": 851.15
+        },
+        {
+          "id": "same-30",
+          "ref": "S030",
+          "description": "SYNTH-S-030",
+          "quantity": 8.5,
+          "amount": 876.95
+        },
+        {
+          "id": "same-31",
+          "ref": "S031",
+          "description": "SYNTH-S-031",
+          "quantity": 8.75,
+          "amount": 902.74
+        },
+        {
+          "id": "same-32",
+          "ref": "S032",
+          "description": "SYNTH-S-032",
+          "quantity": 9,
+          "amount": 928.53
+        },
+        {
+          "id": "same-33",
+          "ref": "S033",
+          "description": "SYNTH-S-033",
+          "quantity": 9.25,
+          "amount": 954.32
+        },
+        {
+          "id": "same-34",
+          "ref": "S034",
+          "description": "SYNTH-S-034",
+          "quantity": 9.5,
+          "amount": 980.12
+        },
+        {
+          "id": "same-35",
+          "ref": "S035",
+          "description": "SYNTH-S-035",
+          "quantity": 9.75,
+          "amount": 1005.91
+        },
+        {
+          "id": "same-36",
+          "ref": "S036",
+          "description": "SYNTH-S-036",
+          "quantity": 10,
+          "amount": 1031.7
+        },
+        {
+          "id": "same-37",
+          "ref": "S037",
+          "description": "SYNTH-S-037",
+          "quantity": 10.25,
+          "amount": 1057.49
+        },
+        {
+          "id": "same-38",
+          "ref": "S038",
+          "description": "SYNTH-S-038",
+          "quantity": 10.5,
+          "amount": 1083.29
+        },
+        {
+          "id": "same-39",
+          "ref": "S039",
+          "description": "SYNTH-S-039",
+          "quantity": 10.75,
+          "amount": 1109.08
+        },
+        {
+          "id": "same-40",
+          "ref": "S040",
+          "description": "SYNTH-S-040",
+          "quantity": 11,
+          "amount": 1134.87
+        },
+        {
+          "id": "same-41",
+          "ref": "S041",
+          "description": "SYNTH-S-041",
+          "quantity": 11.25,
+          "amount": 1160.66
+        },
+        {
+          "id": "same-42",
+          "ref": "S042",
+          "description": "SYNTH-S-042",
+          "quantity": 11.5,
+          "amount": 1186.46
+        },
+        {
+          "id": "same-43",
+          "ref": "S043",
+          "description": "SYNTH-S-043",
+          "quantity": 11.75,
+          "amount": 1212.25
+        },
+        {
+          "id": "same-44",
+          "ref": "S044",
+          "description": "SYNTH-S-044",
+          "quantity": 12,
+          "amount": 1238.04
+        },
+        {
+          "id": "same-45",
+          "ref": "S045",
+          "description": "SYNTH-S-045",
+          "quantity": 12.25,
+          "amount": 1263.83
+        },
+        {
+          "id": "same-46",
+          "ref": "S046",
+          "description": "SYNTH-S-046",
+          "quantity": 12.5,
+          "amount": 1289.63
+        },
+        {
+          "id": "same-47",
+          "ref": "S047",
+          "description": "SYNTH-S-047",
+          "quantity": 12.75,
+          "amount": 1315.42
+        },
+        {
+          "id": "same-48",
+          "ref": "S048",
+          "description": "SYNTH-S-048",
+          "quantity": 13,
+          "amount": 1341.21
+        },
+        {
+          "id": "same-49",
+          "ref": "S049",
+          "description": "SYNTH-S-049",
+          "quantity": 13.25,
+          "amount": 1367
+        },
+        {
+          "id": "same-50",
+          "ref": "S050",
+          "description": "SYNTH-S-050",
+          "quantity": 13.5,
+          "amount": 1392.8
+        },
+        {
+          "id": "same-51",
+          "ref": "S051",
+          "description": "SYNTH-S-051",
+          "quantity": 13.75,
+          "amount": 1418.59
+        },
+        {
+          "id": "same-52",
+          "ref": "S052",
+          "description": "SYNTH-S-052",
+          "quantity": 14,
+          "amount": 1444.38
+        },
+        {
+          "id": "same-53",
+          "ref": "S053",
+          "description": "SYNTH-S-053",
+          "quantity": 14.25,
+          "amount": 1470.17
+        },
+        {
+          "id": "same-54",
+          "ref": "S054",
+          "description": "SYNTH-S-054",
+          "quantity": 14.5,
+          "amount": 1495.97
+        },
+        {
+          "id": "same-55",
+          "ref": "S055",
+          "description": "SYNTH-S-055",
+          "quantity": 14.75,
+          "amount": 1521.76
+        }
+      ],
+      "amounts": [
+        62418.57,
+        12483.71,
+        74902.28
+      ],
+      "clientRows": [
+        {
+          "id": "same-1",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-001",
+          "quantity": 1.25,
+          "unit": "m2",
+          "amount_ex_vat": 162.73,
+          "client_ref": "S001"
+        },
+        {
+          "id": "same-2",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-002",
+          "quantity": 1.5,
+          "unit": "m2",
+          "amount_ex_vat": 195.28,
+          "client_ref": "S002"
+        },
+        {
+          "id": "same-3",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-003",
+          "quantity": 1.75,
+          "unit": "m2",
+          "amount_ex_vat": 227.82,
+          "client_ref": "S003"
+        },
+        {
+          "id": "same-4",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-004",
+          "quantity": 2,
+          "unit": "m2",
+          "amount_ex_vat": 260.37,
+          "client_ref": "S004"
+        },
+        {
+          "id": "same-5",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-005",
+          "quantity": 2.25,
+          "unit": "m2",
+          "amount_ex_vat": 292.91,
+          "client_ref": "S005"
+        },
+        {
+          "id": "same-6",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-006",
+          "quantity": 2.5,
+          "unit": "m2",
+          "amount_ex_vat": 325.47,
+          "client_ref": "S006"
+        },
+        {
+          "id": "same-7",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-007",
+          "quantity": 2.75,
+          "unit": "m2",
+          "amount_ex_vat": 358.01,
+          "client_ref": "S007"
+        },
+        {
+          "id": "same-8",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-008",
+          "quantity": 3,
+          "unit": "m2",
+          "amount_ex_vat": 390.55,
+          "client_ref": "S008"
+        },
+        {
+          "id": "same-9",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-009",
+          "quantity": 3.25,
+          "unit": "m2",
+          "amount_ex_vat": 423.09,
+          "client_ref": "S009"
+        },
+        {
+          "id": "same-10",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-010",
+          "quantity": 3.5,
+          "unit": "m2",
+          "amount_ex_vat": 455.65,
+          "client_ref": "S010"
+        },
+        {
+          "id": "same-11",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-011",
+          "quantity": 3.75,
+          "unit": "m2",
+          "amount_ex_vat": 488.19,
+          "client_ref": "S011"
+        },
+        {
+          "id": "same-12",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-012",
+          "quantity": 4,
+          "unit": "m2",
+          "amount_ex_vat": 520.74,
+          "client_ref": "S012"
+        },
+        {
+          "id": "same-13",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-013",
+          "quantity": 4.25,
+          "unit": "m2",
+          "amount_ex_vat": 553.28,
+          "client_ref": "S013"
+        },
+        {
+          "id": "same-14",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-014",
+          "quantity": 4.5,
+          "unit": "m2",
+          "amount_ex_vat": 585.83,
+          "client_ref": "S014"
+        },
+        {
+          "id": "same-15",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-015",
+          "quantity": 4.75,
+          "unit": "m2",
+          "amount_ex_vat": 618.38,
+          "client_ref": "S015"
+        },
+        {
+          "id": "same-16",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-016",
+          "quantity": 5,
+          "unit": "m2",
+          "amount_ex_vat": 650.92,
+          "client_ref": "S016"
+        },
+        {
+          "id": "same-17",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-017",
+          "quantity": 5.25,
+          "unit": "m2",
+          "amount_ex_vat": 683.46,
+          "client_ref": "S017"
+        },
+        {
+          "id": "same-18",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-018",
+          "quantity": 5.5,
+          "unit": "m2",
+          "amount_ex_vat": 716.02,
+          "client_ref": "S018"
+        },
+        {
+          "id": "same-19",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-019",
+          "quantity": 5.75,
+          "unit": "m2",
+          "amount_ex_vat": 748.56,
+          "client_ref": "S019"
+        },
+        {
+          "id": "same-20",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-020",
+          "quantity": 6,
+          "unit": "m2",
+          "amount_ex_vat": 781.1,
+          "client_ref": "S020"
+        },
+        {
+          "id": "same-21",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-021",
+          "quantity": 6.25,
+          "unit": "m2",
+          "amount_ex_vat": 813.65,
+          "client_ref": "S021"
+        },
+        {
+          "id": "same-22",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-022",
+          "quantity": 6.5,
+          "unit": "m2",
+          "amount_ex_vat": 846.2,
+          "client_ref": "S022"
+        },
+        {
+          "id": "same-23",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-023",
+          "quantity": 6.75,
+          "unit": "m2",
+          "amount_ex_vat": 878.74,
+          "client_ref": "S023"
+        },
+        {
+          "id": "same-24",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-024",
+          "quantity": 7,
+          "unit": "m2",
+          "amount_ex_vat": 911.29,
+          "client_ref": "S024"
+        },
+        {
+          "id": "same-25",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-025",
+          "quantity": 7.25,
+          "unit": "m2",
+          "amount_ex_vat": 943.83,
+          "client_ref": "S025"
+        },
+        {
+          "id": "same-26",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-026",
+          "quantity": 7.5,
+          "unit": "m2",
+          "amount_ex_vat": 976.38,
+          "client_ref": "S026"
+        },
+        {
+          "id": "same-27",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-027",
+          "quantity": 7.75,
+          "unit": "m2",
+          "amount_ex_vat": 1008.93,
+          "client_ref": "S027"
+        },
+        {
+          "id": "same-28",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-028",
+          "quantity": 8,
+          "unit": "m2",
+          "amount_ex_vat": 1041.47,
+          "client_ref": "S028"
+        },
+        {
+          "id": "same-29",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-029",
+          "quantity": 8.25,
+          "unit": "m2",
+          "amount_ex_vat": 1074.01,
+          "client_ref": "S029"
+        },
+        {
+          "id": "same-30",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-030",
+          "quantity": 8.5,
+          "unit": "m2",
+          "amount_ex_vat": 1106.57,
+          "client_ref": "S030"
+        },
+        {
+          "id": "same-31",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-031",
+          "quantity": 8.75,
+          "unit": "m2",
+          "amount_ex_vat": 1139.11,
+          "client_ref": "S031"
+        },
+        {
+          "id": "same-32",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-032",
+          "quantity": 9,
+          "unit": "m2",
+          "amount_ex_vat": 1171.65,
+          "client_ref": "S032"
+        },
+        {
+          "id": "same-33",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-033",
+          "quantity": 9.25,
+          "unit": "m2",
+          "amount_ex_vat": 1204.2,
+          "client_ref": "S033"
+        },
+        {
+          "id": "same-34",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-034",
+          "quantity": 9.5,
+          "unit": "m2",
+          "amount_ex_vat": 1236.75,
+          "client_ref": "S034"
+        },
+        {
+          "id": "same-35",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-035",
+          "quantity": 9.75,
+          "unit": "m2",
+          "amount_ex_vat": 1269.29,
+          "client_ref": "S035"
+        },
+        {
+          "id": "same-36",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-036",
+          "quantity": 10,
+          "unit": "m2",
+          "amount_ex_vat": 1301.84,
+          "client_ref": "S036"
+        },
+        {
+          "id": "same-37",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-037",
+          "quantity": 10.25,
+          "unit": "m2",
+          "amount_ex_vat": 1334.38,
+          "client_ref": "S037"
+        },
+        {
+          "id": "same-38",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-038",
+          "quantity": 10.5,
+          "unit": "m2",
+          "amount_ex_vat": 1366.94,
+          "client_ref": "S038"
+        },
+        {
+          "id": "same-39",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-039",
+          "quantity": 10.75,
+          "unit": "m2",
+          "amount_ex_vat": 1399.48,
+          "client_ref": "S039"
+        },
+        {
+          "id": "same-40",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-040",
+          "quantity": 11,
+          "unit": "m2",
+          "amount_ex_vat": 1432.02,
+          "client_ref": "S040"
+        },
+        {
+          "id": "same-41",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-041",
+          "quantity": 11.25,
+          "unit": "m2",
+          "amount_ex_vat": 1464.56,
+          "client_ref": "S041"
+        },
+        {
+          "id": "same-42",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-042",
+          "quantity": 11.5,
+          "unit": "m2",
+          "amount_ex_vat": 1497.12,
+          "client_ref": "S042"
+        },
+        {
+          "id": "same-43",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-043",
+          "quantity": 11.75,
+          "unit": "m2",
+          "amount_ex_vat": 1529.66,
+          "client_ref": "S043"
+        },
+        {
+          "id": "same-44",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-044",
+          "quantity": 12,
+          "unit": "m2",
+          "amount_ex_vat": 1562.21,
+          "client_ref": "S044"
+        },
+        {
+          "id": "same-45",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-045",
+          "quantity": 12.25,
+          "unit": "m2",
+          "amount_ex_vat": 1594.75,
+          "client_ref": "S045"
+        },
+        {
+          "id": "same-46",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-046",
+          "quantity": 12.5,
+          "unit": "m2",
+          "amount_ex_vat": 1627.3,
+          "client_ref": "S046"
+        },
+        {
+          "id": "same-47",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-047",
+          "quantity": 12.75,
+          "unit": "m2",
+          "amount_ex_vat": 1659.85,
+          "client_ref": "S047"
+        },
+        {
+          "id": "same-48",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-048",
+          "quantity": 13,
+          "unit": "m2",
+          "amount_ex_vat": 1692.39,
+          "client_ref": "S048"
+        },
+        {
+          "id": "same-49",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-049",
+          "quantity": 13.25,
+          "unit": "m2",
+          "amount_ex_vat": 1724.93,
+          "client_ref": "S049"
+        },
+        {
+          "id": "same-50",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-050",
+          "quantity": 13.5,
+          "unit": "m2",
+          "amount_ex_vat": 1757.49,
+          "client_ref": "S050"
+        },
+        {
+          "id": "same-51",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-051",
+          "quantity": 13.75,
+          "unit": "m2",
+          "amount_ex_vat": 1790.03,
+          "client_ref": "S051"
+        },
+        {
+          "id": "same-52",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-052",
+          "quantity": 14,
+          "unit": "m2",
+          "amount_ex_vat": 1822.57,
+          "client_ref": "S052"
+        },
+        {
+          "id": "same-53",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-053",
+          "quantity": 14.25,
+          "unit": "m2",
+          "amount_ex_vat": 1855.12,
+          "client_ref": "S053"
+        },
+        {
+          "id": "same-54",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-054",
+          "quantity": 14.5,
+          "unit": "m2",
+          "amount_ex_vat": 1887.67,
+          "client_ref": "S054"
+        },
+        {
+          "id": "same-55",
+          "trade_section": "Measured work",
+          "description": "SYNTH-S-055",
+          "quantity": 14.75,
+          "unit": "m2",
+          "amount_ex_vat": 1521.76,
+          "line_type": "pc_sum",
+          "client_ref": "S055"
+        },
+        {
+          "id": "preliminaries-fixture-estimate-commercial",
+          "trade_section": "Preliminaries",
+          "description": "Project preliminaries",
+          "quantity": 1,
+          "unit": "sum",
+          "amount_ex_vat": 5536.07
+        }
+      ],
+      "standardRows": [
+        {
+          "description": "SYNTH-S-001",
+          "ref": "S001",
+          "quantity": 1.25,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 162.73
+        },
+        {
+          "description": "SYNTH-S-002",
+          "ref": "S002",
+          "quantity": 1.5,
+          "unit": "m2",
+          "rate": 130.18666667,
+          "amount": 195.28
+        },
+        {
+          "description": "SYNTH-S-003",
+          "ref": "S003",
+          "quantity": 1.75,
+          "unit": "m2",
+          "rate": 130.18285714,
+          "amount": 227.82
+        },
+        {
+          "description": "SYNTH-S-004",
+          "ref": "S004",
+          "quantity": 2,
+          "unit": "m2",
+          "rate": 130.185,
+          "amount": 260.37
+        },
+        {
+          "description": "SYNTH-S-005",
+          "ref": "S005",
+          "quantity": 2.25,
+          "unit": "m2",
+          "rate": 130.18222222,
+          "amount": 292.91
+        },
+        {
+          "description": "SYNTH-S-006",
+          "ref": "S006",
+          "quantity": 2.5,
+          "unit": "m2",
+          "rate": 130.188,
+          "amount": 325.47
+        },
+        {
+          "description": "SYNTH-S-007",
+          "ref": "S007",
+          "quantity": 2.75,
+          "unit": "m2",
+          "rate": 130.18545455,
+          "amount": 358.01
+        },
+        {
+          "description": "SYNTH-S-008",
+          "ref": "S008",
+          "quantity": 3,
+          "unit": "m2",
+          "rate": 130.18333333,
+          "amount": 390.55
+        },
+        {
+          "description": "SYNTH-S-009",
+          "ref": "S009",
+          "quantity": 3.25,
+          "unit": "m2",
+          "rate": 130.18153846,
+          "amount": 423.09
+        },
+        {
+          "description": "SYNTH-S-010",
+          "ref": "S010",
+          "quantity": 3.5,
+          "unit": "m2",
+          "rate": 130.18571429,
+          "amount": 455.65
+        },
+        {
+          "description": "SYNTH-S-011",
+          "ref": "S011",
+          "quantity": 3.75,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 488.19
+        },
+        {
+          "description": "SYNTH-S-012",
+          "ref": "S012",
+          "quantity": 4,
+          "unit": "m2",
+          "rate": 130.185,
+          "amount": 520.74
+        },
+        {
+          "description": "SYNTH-S-013",
+          "ref": "S013",
+          "quantity": 4.25,
+          "unit": "m2",
+          "rate": 130.18352941,
+          "amount": 553.28
+        },
+        {
+          "description": "SYNTH-S-014",
+          "ref": "S014",
+          "quantity": 4.5,
+          "unit": "m2",
+          "rate": 130.18444444,
+          "amount": 585.83
+        },
+        {
+          "description": "SYNTH-S-015",
+          "ref": "S015",
+          "quantity": 4.75,
+          "unit": "m2",
+          "rate": 130.18526316,
+          "amount": 618.38
+        },
+        {
+          "description": "SYNTH-S-016",
+          "ref": "S016",
+          "quantity": 5,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 650.92
+        },
+        {
+          "description": "SYNTH-S-017",
+          "ref": "S017",
+          "quantity": 5.25,
+          "unit": "m2",
+          "rate": 130.18285714,
+          "amount": 683.46
+        },
+        {
+          "description": "SYNTH-S-018",
+          "ref": "S018",
+          "quantity": 5.5,
+          "unit": "m2",
+          "rate": 130.18545455,
+          "amount": 716.02
+        },
+        {
+          "description": "SYNTH-S-019",
+          "ref": "S019",
+          "quantity": 5.75,
+          "unit": "m2",
+          "rate": 130.18434783,
+          "amount": 748.56
+        },
+        {
+          "description": "SYNTH-S-020",
+          "ref": "S020",
+          "quantity": 6,
+          "unit": "m2",
+          "rate": 130.18333333,
+          "amount": 781.1
+        },
+        {
+          "description": "SYNTH-S-021",
+          "ref": "S021",
+          "quantity": 6.25,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 813.65
+        },
+        {
+          "description": "SYNTH-S-022",
+          "ref": "S022",
+          "quantity": 6.5,
+          "unit": "m2",
+          "rate": 130.18461538,
+          "amount": 846.2
+        },
+        {
+          "description": "SYNTH-S-023",
+          "ref": "S023",
+          "quantity": 6.75,
+          "unit": "m2",
+          "rate": 130.1837037,
+          "amount": 878.74
+        },
+        {
+          "description": "SYNTH-S-024",
+          "ref": "S024",
+          "quantity": 7,
+          "unit": "m2",
+          "rate": 130.18428571,
+          "amount": 911.29
+        },
+        {
+          "description": "SYNTH-S-025",
+          "ref": "S025",
+          "quantity": 7.25,
+          "unit": "m2",
+          "rate": 130.18344828,
+          "amount": 943.83
+        },
+        {
+          "description": "SYNTH-S-026",
+          "ref": "S026",
+          "quantity": 7.5,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 976.38
+        },
+        {
+          "description": "SYNTH-S-027",
+          "ref": "S027",
+          "quantity": 7.75,
+          "unit": "m2",
+          "rate": 130.18451613,
+          "amount": 1008.93
+        },
+        {
+          "description": "SYNTH-S-028",
+          "ref": "S028",
+          "quantity": 8,
+          "unit": "m2",
+          "rate": 130.18375,
+          "amount": 1041.47
+        },
+        {
+          "description": "SYNTH-S-029",
+          "ref": "S029",
+          "quantity": 8.25,
+          "unit": "m2",
+          "rate": 130.1830303,
+          "amount": 1074.01
+        },
+        {
+          "description": "SYNTH-S-030",
+          "ref": "S030",
+          "quantity": 8.5,
+          "unit": "m2",
+          "rate": 130.18470588,
+          "amount": 1106.57
+        },
+        {
+          "description": "SYNTH-S-031",
+          "ref": "S031",
+          "quantity": 8.75,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 1139.11
+        },
+        {
+          "description": "SYNTH-S-032",
+          "ref": "S032",
+          "quantity": 9,
+          "unit": "m2",
+          "rate": 130.18333333,
+          "amount": 1171.65
+        },
+        {
+          "description": "SYNTH-S-033",
+          "ref": "S033",
+          "quantity": 9.25,
+          "unit": "m2",
+          "rate": 130.18378378,
+          "amount": 1204.2
+        },
+        {
+          "description": "SYNTH-S-034",
+          "ref": "S034",
+          "quantity": 9.5,
+          "unit": "m2",
+          "rate": 130.18421053,
+          "amount": 1236.75
+        },
+        {
+          "description": "SYNTH-S-035",
+          "ref": "S035",
+          "quantity": 9.75,
+          "unit": "m2",
+          "rate": 130.18358974,
+          "amount": 1269.29
+        },
+        {
+          "description": "SYNTH-S-036",
+          "ref": "S036",
+          "quantity": 10,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 1301.84
+        },
+        {
+          "description": "SYNTH-S-037",
+          "ref": "S037",
+          "quantity": 10.25,
+          "unit": "m2",
+          "rate": 130.18341463,
+          "amount": 1334.38
+        },
+        {
+          "description": "SYNTH-S-038",
+          "ref": "S038",
+          "quantity": 10.5,
+          "unit": "m2",
+          "rate": 130.1847619,
+          "amount": 1366.94
+        },
+        {
+          "description": "SYNTH-S-039",
+          "ref": "S039",
+          "quantity": 10.75,
+          "unit": "m2",
+          "rate": 130.18418605,
+          "amount": 1399.48
+        },
+        {
+          "description": "SYNTH-S-040",
+          "ref": "S040",
+          "quantity": 11,
+          "unit": "m2",
+          "rate": 130.18363636,
+          "amount": 1432.02
+        },
+        {
+          "description": "SYNTH-S-041",
+          "ref": "S041",
+          "quantity": 11.25,
+          "unit": "m2",
+          "rate": 130.18311111,
+          "amount": 1464.56
+        },
+        {
+          "description": "SYNTH-S-042",
+          "ref": "S042",
+          "quantity": 11.5,
+          "unit": "m2",
+          "rate": 130.18434783,
+          "amount": 1497.12
+        },
+        {
+          "description": "SYNTH-S-043",
+          "ref": "S043",
+          "quantity": 11.75,
+          "unit": "m2",
+          "rate": 130.18382979,
+          "amount": 1529.66
+        },
+        {
+          "description": "SYNTH-S-044",
+          "ref": "S044",
+          "quantity": 12,
+          "unit": "m2",
+          "rate": 130.18416667,
+          "amount": 1562.21
+        },
+        {
+          "description": "SYNTH-S-045",
+          "ref": "S045",
+          "quantity": 12.25,
+          "unit": "m2",
+          "rate": 130.18367347,
+          "amount": 1594.75
+        },
+        {
+          "description": "SYNTH-S-046",
+          "ref": "S046",
+          "quantity": 12.5,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 1627.3
+        },
+        {
+          "description": "SYNTH-S-047",
+          "ref": "S047",
+          "quantity": 12.75,
+          "unit": "m2",
+          "rate": 130.18431373,
+          "amount": 1659.85
+        },
+        {
+          "description": "SYNTH-S-048",
+          "ref": "S048",
+          "quantity": 13,
+          "unit": "m2",
+          "rate": 130.18384615,
+          "amount": 1692.39
+        },
+        {
+          "description": "SYNTH-S-049",
+          "ref": "S049",
+          "quantity": 13.25,
+          "unit": "m2",
+          "rate": 130.18339623,
+          "amount": 1724.93
+        },
+        {
+          "description": "SYNTH-S-050",
+          "ref": "S050",
+          "quantity": 13.5,
+          "unit": "m2",
+          "rate": 130.18444444,
+          "amount": 1757.49
+        },
+        {
+          "description": "SYNTH-S-051",
+          "ref": "S051",
+          "quantity": 13.75,
+          "unit": "m2",
+          "rate": 130.184,
+          "amount": 1790.03
+        },
+        {
+          "description": "SYNTH-S-052",
+          "ref": "S052",
+          "quantity": 14,
+          "unit": "m2",
+          "rate": 130.18357143,
+          "amount": 1822.57
+        },
+        {
+          "description": "SYNTH-S-053",
+          "ref": "S053",
+          "quantity": 14.25,
+          "unit": "m2",
+          "rate": 130.18385965,
+          "amount": 1855.12
+        },
+        {
+          "description": "SYNTH-S-054",
+          "ref": "S054",
+          "quantity": 14.5,
+          "unit": "m2",
+          "rate": 130.18413793,
+          "amount": 1887.67
+        },
+        {
+          "description": "SYNTH-S-055",
+          "ref": "S055",
+          "quantity": 14.75,
+          "unit": "m2",
+          "rate": 103.17016949,
+          "amount": 1521.76
+        },
+        {
+          "description": "Project preliminaries",
+          "ref": "",
+          "quantity": 1,
+          "unit": "sum",
+          "rate": 5536.07,
+          "amount": 5536.07
+        }
+      ]
+    }
+  }
+}

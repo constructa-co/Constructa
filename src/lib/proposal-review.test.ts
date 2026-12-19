@@ -825,3 +825,19 @@ describe("send", () => {
         expect(retry).toHaveBeenCalledTimes(2);
     });
 });
+
+describe("safe rounding failure through the existing send consumer",()=>{
+ for(const count of [12,55] as const)for(const kind of ["gap","sign"] as const){
+  it(`retains ${kind} guidance without publication for ${count} lines`,async()=>{
+   const {roundingInput}=await import("./__fixtures__/proposal-rounding");const input=roundingInput(count,kind);
+   const current={...context,estimate:input.estimate};const store=storeFor(current);store.dispatch({type:"confirm/set",confirmed:true});const publish=vi.fn();
+   await expect(sendProposal(store,{save:okSave,publish,readiness:()=>({ready:true}),deliverByEmail:false,reviewedContent:async()=>{buildProposalPublicationSnapshot(input);return REVIEWED;}})).resolves.toBe("failed");
+   expect(publish).not.toHaveBeenCalled();expect(store.getState().send.error).toBe(kind==="gap"?"Rounding gap exceeds tolerance. Review the estimate before sending.":"Rounding would reverse a priced item's sign. Review the estimate before sending.");
+  });
+ }
+ it("does not leak an arbitrary exception message through send",async()=>{
+  const store=storeFor(context);store.dispatch({type:"confirm/set",confirmed:true});const publish=vi.fn();
+  await sendProposal(store,{save:okSave,publish,readiness:()=>({ready:true}),deliverByEmail:false,reviewedContent:async()=>{throw new Error("PRIVATE credential-shaped diagnostic");}});
+  expect(store.getState().send.error).toBe(PUBLISH_ERROR);expect(publish).not.toHaveBeenCalled();
+ });
+});

@@ -16,7 +16,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 import ClientSchedulePage from "./client-page";
 
 const phase = (name: string, startOffset: number, days = 5): PlannerPhase => ({
-    name, startOffset, calculatedDays: days, manualDays: days, manhours: 0,
+    name, startOffset, calculatedDays: days, manualDays: days, manhours: days * 8,
 });
 const phases = [phase("Demo", 0), phase("Install", 7), phase("Finishing works", 14)];
 
@@ -31,7 +31,7 @@ function render(stages = phases, start = "2026-10-19") {
 
 function phoneStageDates(html: string) {
     return [...html.matchAll(/data-planner-phone-phase-dates[^>]*>([^<]+(?:<[^/][^>]*>[^<]*)*)/g)]
-        .map(match => match[1].replace(/<[^>]+>/g, "").trim());
+        .map(match => match[1].split("<")[0].trim());
 }
 
 function desktopInlineDates(html: string) {
@@ -62,6 +62,8 @@ describe("CON-043 phone programme phase list", () => {
         const html = render();
         expect(phoneStageDates(html)).toEqual(["19 Oct – 23 Oct", "26 Oct – 30 Oct", "2 Nov – 6 Nov"]);
         expect(desktopInlineDates(html)).toEqual(phoneStageDates(html));
+        const hours = [...html.matchAll(/data-planner-phone-phase-dates[^>]*>[^<]*<span> · (\d+)h<\/span>/g)].map(m => m[1]);
+        expect(hours).toEqual(["40", "40", "40"]);
         const durations = [...html.matchAll(/data-planner-phone-phase-duration[^>]*>([^<]+)</g)].map(m => m[1].trim());
         expect(durations).toEqual(["5 working days (1 week)", "5 working days (1 week)", "5 working days (1 week)"]);
     });

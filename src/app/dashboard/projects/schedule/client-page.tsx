@@ -1,5 +1,10 @@
 "use client";
 
+import { stageDurationDisplay, type StageDurationDisplay } from "@/lib/stage-duration-display";
+
+import { deriveCrewDuration } from "@/lib/crew-derived-duration";
+import { stageCrewWork, stagePlannedCrew, crewReviewSourceKey, type CrewReviewLine } from "@/lib/stage-crew-review";
+
 import { useState, useTransition, useMemo, useEffect, useRef, useId } from "react";
 import { MAX_WORKING_DAYS, startDateInPastWarning } from "@/lib/simple-programme";
 import {
@@ -34,6 +39,7 @@ import {
     plannerPhasesOnOpen,
     plannerReviewStageIndexes,
     savedPlannerPhases,
+    suggestedStageName,
     sequenceSuggestedPhases,
     sequencePlannerPhases,
     type PlannerPhase,
@@ -46,7 +52,7 @@ import {
     reconcileDependenciesAfterMove,
     wouldCreateCircularDependency,
 } from "@/lib/programme-phase-dependencies";
-import { formatWorkingDuration } from "@/lib/programme-plan";
+import { formatWorkingDuration, phaseWorkingDays } from "@/lib/programme-plan";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 // Working days for lengths, calendar days from the project start for offsets.
@@ -58,6 +64,8 @@ type ProgrammeWrite = {
     operation: symbol;
     context: string;
     workingPattern?: unknown;
+    /** Internal queue intent only; never included in a server action payload. */
+    undoDraftRestore?: { owner: string; token: symbol };
 };
 // `warning` marks a committed write whose page refresh failed; it is not a failure.
 type ProgrammeWriteResult = { success: true; warning?: string } | { success: false; error: string };
@@ -75,7 +83,7 @@ interface EstimateLineComponent {
     total_manhours: number;
 }
 
-interface EstimateLine {
+interface EstimateLine extends CrewReviewLine {
     trade_section: string;
     quantity: number;
     estimate_line_components: EstimateLineComponent[];
@@ -198,6 +206,14 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     const skipNextAutoSave   = useRef(false);
     const autoSaveTimer      = useRef<NodeJS.Timeout | null>(null);
     const programmeStartRef  = useRef<Date | null>(null);
+    const undoDraftOwner = JSON.stringify([projectId, project.id, plannerDraftViewerScope]);
+    const pendingUndoDraft = useRef<{ phases: Phase[]; startDate: string; owner: string; pattern: string | undefined; token: symbol } | null>(null);
+    const undoDraftRestoreFor = (snapshot: Phase[], startDate: string) => {
+        const pending = pendingUndoDraft.current;
+        return pending?.phases === snapshot && pending.startDate === startDate && pending.owner === undoDraftOwner
+            && pending.pattern === JSON.stringify(expectedWorkingPattern) ? { owner: undoDraftOwner, token: pending.token } : undefined;
+    };
+
     // Regeneration and the existing coalesced autosave must not race each other.
     const [serializeProgrammeWrite] = useState(() => {
         let tail: Promise<unknown> | null = null;
@@ -229,6 +245,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     }, [projectId, project.id, plannerDraftStorageScope, project.programme_planner_draft, project.programme_phases, project.timeline_phases, project.start_date]);
     const [persistProgrammeWrite] = useState(() => createLatestWriteQueue(
         (input: ProgrammeWrite) => serializeProgrammeWrite(async (): Promise<{ input: ProgrammeWrite; result: ProgrammeWriteResult }> => {
+            if (input.undoDraftRestore && input.undoDraftRestore.owner !== undoDraftOwner)
+                return { input, result: { success: false, error: "Programme context changed. Review this job before saving restored stages." } };
             if (input.kind === "manual") {
                 const associationError = programmeTrackingAssociationError(
                     proposalPhasesRef.current, input.phases,
@@ -243,6 +261,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     input.startDate,
                 );
                 clearLocalPlannerDraft(project.id, plannerDraftStorageScope);
+                if (pendingUndoDraft.current?.owner === undoDraftOwner) pendingUndoDraft.current = null;
                 proposalPhasesRef.current = input.phases;
                 proposalStartRef.current = input.startDate;
                 if (knownPlannerDraft.current) knownPlannerDraft.current.record = null;
@@ -264,6 +283,13 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             const draftPlanning = phasesWithoutTrackingFields(input.phases);
 
             async function savePlannerDraft() {
+                const finish = (result: ProgrammeWriteResult) => {
+                    const pending = pendingUndoDraft.current;
+                    if (result.success && input.undoDraftRestore && pending?.phases === input.phases &&
+                        pending.startDate === input.startDate && pending.owner === input.undoDraftRestore.owner && pending.token === input.undoDraftRestore.token &&
+                        pending.pattern === JSON.stringify(input.workingPattern)) pendingUndoDraft.current = null;
+                    return result;
+                };
                 const remember = () => { if (knownPlannerDraft.current) knownPlannerDraft.current.record = {
                     context: draftContext, basisPhases: published, basisStart: publishedStart,
                     phases: draftPlanning, start: input.startDate,
@@ -277,12 +303,12 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         project.id, draftPlanning, input.startDate, plannerDraftStorageScope,
                     );
                     if (stored) remember();
-                    return stored
+                    return finish(stored
                         ? { success: true as const }
-                        : { success: false as const, error: "Planner draft could not be stored in this browser session." };
+                        : { success: false as const, error: "Planner draft could not be stored in this browser session." });
                 }
                 if (draftResult.success) remember();
-                return draftResult;
+                return finish(draftResult);
             }
 
             if (trackingDelta) {
@@ -312,7 +338,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 }
                 // A known older plan must first become equal to the restored baseline;
                 // the existing guarded clear deliberately refuses a different draft.
-                if (knownPlannerDraft.current?.record && programmePlanningChanged(knownPlannerDraft.current.record.phases, published, knownPlannerDraft.current.record.start, publishedStart)) {
+                if (input.undoDraftRestore || (knownPlannerDraft.current?.record && programmePlanningChanged(knownPlannerDraft.current.record.phases, published, knownPlannerDraft.current.record.start, publishedStart))) {
                     const restored = await savePlannerDraft();
                     if (!restored.success) return { input, result: restored };
                 }
@@ -433,11 +459,49 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         return () => { removalScopeRef.current = null; };
     }, [removalScope]);
 
+    type RemovalUndo = { before: Phase[]; after: Phase[]; index: number; name: string; context: string };
+    const removalContext = JSON.stringify([projectId, project.id, plannerDraftViewerScope, toInputDate(programmeStart),
+        workingPattern, project.start_date, project.region, project.programme_phases, project.timeline_phases]);
+    const removalContextRef = useRef(removalContext);
+    const [removalUndo, setRemovalUndo] = useState<RemovalUndo | null>(null);
+    const removalUndoRef = useRef<RemovalUndo | null>(null);
+    const removalFocus = useRef<{ phases: Phase[]; index: number } | null>(null);
+    const clearRemovalUndo = () => { removalUndoRef.current = null; setRemovalUndo(null); };
+    useEffect(() => {
+        removalContextRef.current = removalContext;
+        const snapshot = removalUndoRef.current;
+        if (snapshot && (snapshot.context !== removalContext || snapshot.after !== phases)) {
+            removalUndoRef.current = null;
+            setRemovalUndo(null);
+        }
+        const focus = removalFocus.current;
+        if (focus?.phases === phases) {
+            removalFocus.current = null;
+            if (typeof document !== "undefined" && typeof document.querySelector === "function")
+                document.querySelector<HTMLButtonElement>(focus.index < 0 ? "[data-programme-undo-button]" : `[data-planner-remove-stage="${focus.index}"]`)?.focus();
+        }
+    }, [phases, removalContext]);
+    useEffect(() => () => { removalUndoRef.current = null; removalFocus.current = null; }, []);
+    const undoRemoval = () => {
+        const snapshot = removalUndoRef.current;
+        if (!snapshot || !regenerationMounted.current || project.id !== projectId || isPending ||
+            manualSaveRequest.current || regenerationRequest.current ||
+            snapshot.context !== removalContextRef.current || snapshot.after !== phasesRef.current) return;
+        pendingUndoDraft.current = { phases: snapshot.before, startDate: toInputDate(programmeStart), owner: undoDraftOwner,
+            pattern: JSON.stringify(expectedWorkingPattern), token: Symbol("Undo restoration") };
+        clearRemovalUndo();
+        removalFocus.current = { phases: snapshot.before, index: snapshot.index };
+        phasesRef.current = snapshot.before;
+        setPhases(snapshot.before);
+    };
+
+
     const saveProgramme = async (kind: ProgrammeWrite["kind"], snapshot: Phase[], startDate: string) => {
         if (!workingPattern) return;
         const input: ProgrammeWrite = {
             phases: snapshot, startDate, kind, operation: Symbol(kind),
             workingPattern: expectedWorkingPattern,
+            undoDraftRestore: kind === "auto" ? undoDraftRestoreFor(snapshot, startDate) : undefined,
             context: JSON.stringify([projectId, project.id, snapshot, startDate, workingPattern]),
         };
         latestSaveOperation.current = input.operation;
@@ -519,6 +583,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     phases: phasesRef.current, startDate: startDateStr, kind: "auto",
                     operation: Symbol("unmount"), context: "unmount",
                     workingPattern: expectedWorkingPattern,
+                    undoDraftRestore: undoDraftRestoreFor(phasesRef.current, startDateStr),
                 }).catch(console.error);
             }
         };
@@ -721,8 +786,25 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     }, [daysPerWeek, programmeStart]);
 
     // ── Phase mutations ───────────────────────────────────────────────────
-    const updatePhaseName = (idx: number, name: string) =>
-        setPhases((prev) => { const u = [...prev]; u[idx] = { ...u[idx], name }; return u; });
+    // Reminder only: exact current-view phase identity, never a stored section mapping or classification.
+    type RenamedLabourReminder = { phase: Phase; context: string; originalName: string };
+    const [renamedLabourReminders, setRenamedLabourReminders] = useState<RenamedLabourReminder[]>([]);
+    const renameReminderContext = JSON.stringify([removalScope, crewReviewSourceKey(estimate)]);
+    const updatePhaseName = (idx: number, name: string) => {
+        const currentPhases = phasesRef.current, before = currentPhases[idx];
+        if (!before || before.name === name) return;
+        const prior = renamedLabourReminders.find(reminder => reminder.phase === before && reminder.context === renameReminderContext);
+        const uniqueSourceName = currentPhases.filter(phase => phase.name.trim() === before.name.trim()).length === 1 &&
+            estimate?.estimate_lines?.some(line => suggestedStageName(line.trade_section) === before.name.trim());
+        const wasWarned = phases[idx] === before && uniqueSourceName && durationDisplays[idx]?.label === "Duration unknown, needs review";
+        const renamed = { ...before, name };
+        setRenamedLabourReminders(reminders => {
+            const retained = reminders.filter(reminder => reminder.phase !== before && reminder.context === renameReminderContext && currentPhases.includes(reminder.phase));
+            return prior || wasWarned ? [...retained, { phase: renamed, context: renameReminderContext, originalName: prior?.originalName ?? before.name }] : retained;
+        });
+        // A queued stale edit cannot attach the reminder to a different stage at this index.
+        setPhases(prev => { if (prev[idx] !== before) return prev; const next = [...prev]; next[idx] = renamed; return next; });
+    };
 
     const [durationError, setDurationError] = useState<{ phase: Phase; message: string } | null>(null);
 
@@ -765,9 +847,12 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     const deletePhase = (idx: number) => {
         const phase = phases[idx];
         const current = () => removalScopeRef.current === removalScope && project.id === projectId &&
-            saveContextRef.current === saveContext && !isPending && !manualSaveRequest.current && !regenerationRequest.current;
+            saveContextRef.current === saveContext && !isPending && !manualSaveRequest.current && !regenerationRequest.current &&
+            regenerationMounted.current && phasesRef.current === phases && removalContextRef.current === removalContext;
+        const pending = removalUndoRef.current;
+        if (pending?.before === phases && pending.after !== phases) return;
         if (!Number.isInteger(idx) || !phase || !current() || typeof window === "undefined" || typeof window.confirm !== "function") return;
-        const snapshot = JSON.stringify(phases);
+        const sourceSnapshot = JSON.stringify(phases);
         const remaining = phases.filter((_, i) => i !== idx).map((p) => ({
             ...p,
             dependsOn: (p.dependsOn || []).filter((d) => d !== idx).map((d) => d > idx ? d - 1 : d),
@@ -777,10 +862,14 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             : "";
         const name = phase.name.trim() || "Unnamed stage";
         if (!window.confirm(`Remove stage ${idx + 1}: ${name}?\n\nThis changes your editing draft, which auto-saves. Existing live tracking can save separately. Starts-after links to this stage are removed; other stage dates are kept.${trackingWarning}`)) return;
-        if (!current()) return;
+        if (!current() || JSON.stringify(phasesRef.current) !== sourceSnapshot) return;
+        const snapshot = { before: phases, after: remaining, index: idx, name, context: removalContext };
+        removalUndoRef.current = snapshot;
+        removalFocus.current = { phases: remaining, index: -1 };
+        setRemovalUndo(snapshot);
         setPhases((prev) => {
-            // Defensive guard for a queued/reused handler; native confirm itself blocks page JavaScript.
-            return JSON.stringify(prev) === snapshot ? remaining : prev;
+            // Preserve confirmation's queued/reused-handler guard. Undo appears only for this accepted array.
+            return JSON.stringify(prev) === sourceSnapshot ? remaining : prev;
         });
     };
 
@@ -801,8 +890,111 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
         toast.success("Phases sequenced with no gaps");
     };
 
+    // Review-only inputs never enter Phase JSON. Applying uses the existing draft queue.
+    type CrewReview = { index: number; phases: Phase[]; context: string; token: symbol; size: string; hours: string; reason: string };
+    const [crewReview, setCrewReview] = useState<CrewReview | null>(null);
+    const [crewAppliedReceipt, setCrewAppliedReceipt] = useState<{ scope: string; phase: Phase; sourceContext: string; stage: string; hours: number | null; size: string; productive: string; calculated: number | null; chosen: number; reason: string; shortfall: number | null } | null>(null);
+    const crewSourceContext = JSON.stringify([removalContext, crewReviewSourceKey(estimate)]);
+    const durationDisplays = phases.map(phase => stageDurationDisplay(phase, estimate,
+        !!crewAppliedReceipt && crewAppliedReceipt.scope === removalScope && crewAppliedReceipt.phase === phase &&
+        crewAppliedReceipt.sourceContext === crewSourceContext && !!crewAppliedReceipt.reason.trim() &&
+        crewAppliedReceipt.chosen === phase.manualDays && phases.filter(p => p.name === phase.name).length === 1));
+    const hasDurationPlaceholder = durationDisplays.some(status => status.placeholder);
+    const placeholderHatch = "repeating-linear-gradient(135deg, transparent 0px, transparent 5px, rgba(0,0,0,.5) 5px, rgba(0,0,0,.5) 8px)";
+    const crewReviewGuard = useRef<{ context: string; token: symbol | null }>({ context: crewSourceContext, token: null });
+    useEffect(() => { crewReviewGuard.current.context = crewSourceContext; return () => { crewReviewGuard.current.token = null; }; }, [crewSourceContext]);
+    const openCrewReview = () => {
+        if (!phases.length) return;
+        const declared = stagePlannedCrew(phases, 0, estimate), token = Symbol("crew-review");
+        crewReviewGuard.current.token = token;
+        setCrewReview({ index: 0, phases, context: crewSourceContext, token, size: declared.size, hours: declared.hours, reason: "" });
+    };
+    const changeCrewReview = (patch: Partial<Pick<CrewReview, "size" | "hours" | "reason">>) => {
+        if (!crewReview) return;
+        const token = Symbol("crew-review-edit"); crewReviewGuard.current.token = token;
+        setCrewReview({ ...crewReview, ...patch, token });
+    };
+    const crewPhase = crewReview ? phases[crewReview.index] : null;
+    const crewWork = crewReview ? stageCrewWork(phases, crewReview.index, estimate) : null;
+    let crewResult: ReturnType<typeof deriveCrewDuration> | null = null;
+    let crewRefusal = "";
+    if (crewReview && crewPhase && crewWork) {
+        const stale = crewReview.phases !== phases || crewReview.context !== crewSourceContext;
+        const size = crewReview.size.trim() === "" ? null : Number(crewReview.size);
+        const hours = crewReview.hours.trim() === "" ? null : Number(crewReview.hours);
+        try {
+            crewResult = deriveCrewDuration({ work: crewWork.work, crewSize: size, productiveHoursPerShift: hours,
+                ...(crewPhase.manualDays != null && crewReview.reason.trim() ? { manual: { workingDays: crewPhase.manualDays, reason: crewReview.reason } } : {}) });
+        } catch { crewRefusal = "Enter a whole productive crew size from 1 to 1000 and productive hours above 0 and at most 24."; }
+        if (stale) crewRefusal = "The programme or priced work changed. Close this review and open it again.";
+        else if (!crewWork.known) crewRefusal = crewWork.reason;
+        else if (size === null || hours === null) crewRefusal = "Enter the productive crew size and that crew's productive hours per shift. Nothing is defaulted.";
+        else if (crewPhase.manualDays != null && !crewReview.reason.trim()) crewRefusal = "Your manual duration wins. Enter its reason for this review before applying.";
+        else if (crewResult && ((crewResult.workingDays ?? 0) > MAX_WORKING_DAYS || (crewResult.calculatedWorkingDays ?? 0) > MAX_WORKING_DAYS)) crewRefusal = `This duration exceeds the planner limit of ${MAX_WORKING_DAYS} working days. Nothing is applied.`;
+        else if (crewResult?.workingDays === 0) crewRefusal = "Known effort is zero. This planner cannot retain a dated zero-length stage; Apply is unavailable, and no one-day or five-day substitute is inserted.";
+    }
+    let crewProposed: Phase[] | null = null;
+    if (crewReview && crewPhase && crewResult && !crewRefusal && crewResult.workingDays !== null) {
+        const originalSequence = sequencePlannerPhases(phases, toInputDate(programmeStart), workingPattern);
+        const originalPlan = plannerDisplayPlan(toInputDate(programmeStart), phases, daysPerWeek, workingPattern, bankHolidayDivision);
+        const sequencedPlan = originalSequence ? plannerDisplayPlan(toInputDate(programmeStart), originalSequence, daysPerWeek, workingPattern, bankHolidayDivision) : null;
+        const dateKey = (plan: typeof originalPlan) => JSON.stringify(plan?.stages.map(stage => [stage.start_date, stage.end_date]));
+        const complex = !originalPlan || !sequencedPlan || dateKey(originalPlan) !== dateKey(sequencedPlan) || phases.some((p, i) => (p.dependsOn?.length ?? 0) > 0 || originalSequence?.[i]?.startOffset !== p.startOffset);
+        if (complex || !originalSequence) crewRefusal = "This programme has gaps, overlaps, dependencies or unplaceable stages. Review its sequence separately; this action will not overwrite that intent.";
+        else {
+            const changed = phases.map((p, i) => i === crewReview.index ? { ...p, calculatedDays: crewResult!.calculatedWorkingDays!, manualDays: p.manualDays } : p);
+            crewProposed = sequencePlannerPhases(changed, toInputDate(programmeStart), workingPattern);
+            if (!crewProposed || !plannerDisplayPlan(toInputDate(programmeStart), crewProposed, daysPerWeek, workingPattern, bankHolidayDivision)) crewRefusal = "The existing programme calendar cannot represent this change safely. Nothing is applied.";
+        }
+    }
+    const crewProposedPlan = crewProposed ? plannerDisplayPlan(toInputDate(programmeStart), crewProposed, daysPerWeek, workingPattern, bankHolidayDivision) : null;
+    const applyCrewReview = () => {
+        if (!crewReview || !crewProposed || crewRefusal || crewReviewGuard.current.token !== crewReview.token ||
+            crewReviewGuard.current.context !== crewReview.context || phasesRef.current !== crewReview.phases ||
+            removalScopeRef.current !== removalScope || isPending || manualSaveRequest.current || regenerationRequest.current) return;
+        crewReviewGuard.current.token = null;
+        const proposed = crewProposed;
+        setCrewAppliedReceipt({ scope: removalScope, phase: proposed[crewReview.index], sourceContext: crewSourceContext, stage: crewPhase!.name, hours: crewResult!.requiredManhours, size: crewReview.size, productive: crewReview.hours, calculated: crewResult!.calculatedWorkingDays, chosen: crewResult!.workingDays!, reason: crewReview.reason, shortfall: crewResult!.shortfallManhours });
+        clearRemovalUndo(); setPhases(current => current === crewReview.phases ? proposed : current); setCrewReview(null);
+    };
+    // Cost review follows effective dated work, not a calculated duration hidden by a manual choice.
+    // The shared raw-planning comparison still governs draft persistence above.
+    const savedCostReviewPlan = plannerDisplayPlan(project.start_date ?? "", existingPhases, daysPerWeek, workingPattern, bankHolidayDivision);
+    const effectiveCostReviewKey = (plan: NonNullable<typeof displayPlan>) => JSON.stringify({
+        start: plan.start_date, finish: plan.end_date, workingDays: plan.working_days, calendarDays: plan.calendar_days,
+        basis: plan.basis, pattern: plan.working_pattern ?? null, division: plan.bank_holiday_division,
+        stages: plan.stages.map(stage => [stage.start_date, stage.end_date, stage.working_days]),
+    });
+    // Identical empty or flagged-zero planning is not a change; differing invalid planning still needs review.
+    const crewCostsNeedReview = !displayPlan && !savedCostReviewPlan
+        ? programmePlanningChanged(phases, existingPhases, toInputDate(programmeStart), project.start_date ?? "")
+        : !displayPlan || !savedCostReviewPlan || effectiveCostReviewKey(displayPlan) !== effectiveCostReviewKey(savedCostReviewPlan);
+    const crewReviewPanel = crewReview && crewPhase ? <section data-crew-duration-review className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
+        <h2 className="font-semibold">Review one stage's productive crew duration</h2>
+        <label className="block">Stage for crew review<select aria-label="Stage for crew review" className="block min-h-11 w-full bg-slate-950 border border-slate-600 p-2" value={crewReview.index} onChange={e => {
+            const index = Number(e.target.value), declared = stagePlannedCrew(phases, index, estimate), token = Symbol("crew-review-stage");
+            crewReviewGuard.current.token = token; setCrewReview({ index, phases, context: crewSourceContext, token, size: declared.size, hours: declared.hours, reason: "" });
+        }}>{phases.map((p, i) => <option key={i} value={i}>{i + 1}. {p.name}</option>)}</select></label>
+        <p>Current working days: <strong>{durationDisplays[crewReview.index].label ?? crewPhase.manualDays ?? crewPhase.calculatedDays}</strong>. {durationDisplays[crewReview.index].placeholder && <>Calendar placeholder span: {phaseWorkingDays(crewPhase)} working days; stored dates are unchanged. </>}{crewWork?.reason}</p>
+        <div className="grid sm:grid-cols-2 gap-3">
+            <label>Productive crew size<input aria-label="Productive crew size" type="number" min={1} max={1000} step={1} value={crewReview.size} onChange={e => changeCrewReview({ size: e.target.value })} className="block w-full min-h-11 bg-slate-950 border border-slate-600 p-2" /></label>
+            <label>Productive hours per shift<input aria-label="Productive hours per shift" type="number" min={0} max={24} step="any" value={crewReview.hours} onChange={e => changeCrewReview({ hours: e.target.value })} className="block w-full min-h-11 bg-slate-950 border border-slate-600 p-2" /></label>
+        </div>
+        <p>Planned productive crew only: the minimum paid gang and costed operatives are not capacity. One crew shift per working day; no shared-crew or multi-shift availability is proved.</p>
+        <p>Confirmed stage person-hours: <strong data-crew-required-hours>{crewResult?.requiredManhours ?? "Unknown"}</strong>.</p>
+        <p>Crew-derived working days: <strong data-crew-calculated-days>{crewResult?.calculatedWorkingDays ?? "Unknown"}</strong>. Chosen review duration: <strong data-crew-derived-days>{crewWork?.known ? crewResult?.workingDays ?? "Unknown" : "Unknown"}</strong>.</p>
+        {crewResult?.needsReview && (crewResult.shortfallManhours ?? 0) > 0 && <p role="alert" data-crew-capacity-review className="text-amber-200">The manual duration has a productive-capacity shortfall of <strong data-crew-shortfall-hours>{crewResult.shortfallManhours}</strong> person-hours. Review is required; the reasoned manual duration remains your choice.</p>}
+        {crewPhase.manualDays != null && <label className="block">Manual duration reason<textarea aria-label="Manual duration reason" value={crewReview.reason} onChange={e => changeCrewReview({ reason: e.target.value })} className="block w-full min-h-11 bg-slate-950 border border-slate-600 p-2" /></label>}
+        <p>Inputs and manual reason are review-only and are not persisted; reloading cannot recover the reason. Saved programmes are not rewritten on open.</p>
+        {crewProposedPlan && !crewRefusal && <p>After Apply, this stage ends {crewProposedPlan.stages[crewReview.index]?.end_date}; {hasDurationPlaceholder ? <span data-crew-proposed-uncertain>{`the programme finish is not confirmed: placeholder durations remain (calendar placeholder finish ${crewProposedPlan.end_date})`}</span> : <>the programme finishes {crewProposedPlan.end_date}</>}. The existing calendar places the remaining stages.</p>}
+        {crewRefusal && <p role="alert" data-crew-duration-refusal className="text-amber-200">{crewRefusal}</p>}
+        <p>Only Apply changes the editing draft, which uses the existing draft autosave. It does not Save to Proposal, apply programme costs or reprice the estimate.</p>
+        <div className="flex flex-wrap gap-3"><button type="button" data-crew-review-apply disabled={!!crewRefusal || !crewProposed || isPending} onClick={applyCrewReview} className="min-h-11 px-4 rounded bg-emerald-800 disabled:opacity-50">Apply to draft</button><button type="button" onClick={() => { crewReviewGuard.current.token = null; setCrewReview(null); }} className="min-h-11 px-4 rounded border border-slate-600">Close crew review</button></div>
+    </section> : null;
+
     // ── Save / Regenerate ─────────────────────────────────────────────────
     const handleSave = () => {
+        clearRemovalUndo();
         if (isPending || manualSaveRequest.current || regenerationRequest.current ||
             !regenerationMounted.current || project.id !== projectId || saveContextRef.current !== saveContext) return;
         // Cancel any pending auto-save so we don't double-fire
@@ -823,6 +1015,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     };
 
     const handleRegenerate = () => {
+        clearRemovalUndo();
         if (isPending || regenerationRequest.current || regenerationUncertain.current ||
             !regenerationMounted.current || regenerationContextRef.current !== regenerationContext) return;
         // This replaces the programme, so the contractor's own stages are
@@ -895,7 +1088,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     };
 
     const phonePhaseSummaries = displayPlan ? plannerPhonePhaseSummaries({
-        phases, displayPlan, reviewStages, finalWeekMarkerSet, toneOf,
+        phases, displayPlan, reviewStages, finalWeekMarkerSet, toneOf, durationDisplays,
     }) : [];
 
     // ── Render ────────────────────────────────────────────────────────────
@@ -941,6 +1134,19 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 </div>
             </div>
 
+            {removalUndo && removalUndo.after === phases && removalUndo.context === removalContext && (
+                <div data-programme-removal-undo aria-live="polite" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+                    <p className="min-w-0 flex-1 text-sm text-amber-100 break-words">
+                        Removed {removalUndo.name}. Undo is another programme edit using the existing save rules.
+                        Auto-save and live tracking may already have saved changes; this does not roll back a publication.
+                    </p>
+                    <button type="button" data-programme-undo-button onClick={undoRemoval} disabled={isPending}
+                        aria-label={`Undo removal of ${removalUndo.name}`}
+                        className="min-h-11 px-4 py-2 rounded-lg bg-[#a5e8b8] text-[#10291b] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50">
+                        Undo removal
+                    </button>
+                </div>
+            )}
             {regenerationNotice && <p role="status" className="text-sm text-amber-400">{regenerationNotice}</p>}
             {trackingOverlayError && (
                 <p role="status" className="text-sm text-amber-400">{trackingOverlayError}</p>
@@ -984,11 +1190,27 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
 
             {pastStartWarning && <p role="note" className="text-xs text-amber-300" data-planner-past-start>{pastStartWarning}</p>}
             {displayPlan && <p className="text-xs text-slate-400" data-planner-calendar-basis>{programmeBasisNote(displayPlan)}</p>}
+            {phases.length > 0 && <button type="button" data-crew-review-open onClick={openCrewReview} className="min-h-11 px-4 py-2 rounded-lg border border-slate-600 text-left">Review stage crew duration</button>}
+            {crewReviewPanel}
+            {durationDisplays.map((status, index) => status.manualNote && <p key={index} className="text-sm text-amber-200"><strong>{phases[index].name}: </strong><span data-planner-manual-basis={index}>{status.manualNote}</span></p>)}
+            {renamedLabourReminders.map((reminder, key) => {
+                const index = phases.indexOf(reminder.phase);
+                if (index < 0 || reminder.context !== renameReminderContext || durationDisplays[index]?.label === "Duration unknown, needs review") return null;
+                return <p key={key} role="status" className="text-sm text-amber-200"><strong>Stage {index + 1}: {reminder.phase.name}. </strong><span data-planner-partial-labour-warning={index}>Labour basis needed review before rename; unchanged priced-work source. This reminder is only for this view.</span></p>;
+            })}
+            {crewAppliedReceipt?.scope === removalScope && <section data-crew-applied-receipt className="rounded-xl border border-slate-700 p-4 text-sm space-y-2">
+                <p>Last explicit crew review result: {crewAppliedReceipt.stage}. Confirmed hours {crewAppliedReceipt.hours ?? "Unknown"}; productive crew {crewAppliedReceipt.size} × {crewAppliedReceipt.productive} hours per shift; crew-derived {crewAppliedReceipt.calculated ?? "Unknown"} days; chosen {crewAppliedReceipt.chosen} days.</p>
+                {crewAppliedReceipt.reason && <p>Manual reason: <span data-crew-applied-reason>{crewAppliedReceipt.reason}</span></p>}
+                {(crewAppliedReceipt.shortfall ?? 0) > 0 && <p>Capacity shortfall at that review: {crewAppliedReceipt.shortfall} person-hours.</p>}
+                <p>This basis and reason are review-local, not saved with the programme. Reloading loses this receipt; later edits may change the draft.</p>
+                <button type="button" className="min-h-11 px-3 border border-slate-600 rounded" onClick={() => setCrewAppliedReceipt(null)}>Close review receipt</button>
+            </section>}
+            {crewCostsNeedReview && <p role="status" data-crew-cost-review className="text-sm text-amber-200">This draft differs from the saved proposal programme. Review programme-cost results before using them. No costs have been recalculated.</p>}
             {/* ── Summary strip ── */}
             {phases.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {[
-                        { label: "Duration",    value: displayPlan?.duration_label ?? `${totalDays}d`, sub: displayPlan ? `${displayPlan.working_days} working days / ${displayPlan.calendar_days} calendar days` : `${totalWeeks} calendar weeks` },
+                        { label: "Duration", value: hasDurationPlaceholder ? "Duration not confirmed" : displayPlan?.duration_label ?? `${totalDays}d`, sub: hasDurationPlaceholder ? `Calendar placeholder span: ${displayPlan?.duration_label ?? `${totalDays}d`}; stored dates unchanged` : displayPlan ? `${displayPlan.working_days} working days / ${displayPlan.calendar_days} calendar days` : `${totalWeeks} calendar weeks` },
                         { label: "Start",       value: fmtDateFull(displayedStart), sub: displayPlan ? "First working day" : "Monday WC" },
                         { label: "Completion",  value: fmtDateFull(projectEnd), sub: "Estimated" },
                         {
@@ -1004,7 +1226,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         <div key={label} className="bg-slate-800/50 border border-slate-700/50 rounded-xl px-4 py-3">
                             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">{label}</p>
                             <p className="text-base font-bold text-white">{value}</p>
-                            <p className="text-[10px] text-slate-400 mt-0.5" title={subTitle}>{sub}</p>
+                            <p {...(label === "Completion" && hasDurationPlaceholder ? { "data-planner-finish-uncertain": true } : {})} className="text-[10px] text-slate-400 mt-0.5" title={subTitle}>{label === "Completion" && hasDurationPlaceholder ? "Finish not confirmed: programme includes placeholder durations" : sub}</p>
                         </div>
                     ))}
                 </div>
@@ -1143,14 +1365,17 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                             <span className="lg:hidden mb-1 text-xs text-slate-300" aria-hidden="true">Phase / trade</span>
                                             <div className="flex items-center gap-1.5">
                                                 <div className={`w-2 h-2 rounded-full shrink-0 ${tone.dot}${isFinalWeek ? " ring-1 ring-offset-1 ring-offset-slate-900 ring-yellow-400" : ""}`} />
-                                                <input
-                                                    aria-label={`Stage ${idx + 1} name`}
-                                                    className="flex-1 min-w-0 h-11 font-medium text-base text-slate-100 bg-transparent border-b border-transparent hover:border-slate-600 focus:border-slate-500 outline-none truncate"
-                                                    value={phase.name}
-                                                    onChange={(e) => updatePhaseName(idx, e.target.value)}
-                                                />
+                                                <div className={`flex-1 min-w-0 ${phoneEditor.nameSlot}`} data-planner-name-slot>
+                                                    <input
+                                                        aria-label={`Stage ${idx + 1} name`}
+                                                        className={`w-full min-w-0 h-11 font-medium text-base text-slate-100 bg-transparent border-b border-transparent hover:border-slate-600 focus:border-slate-500 outline-none truncate ${phoneEditor.nameInput}`}
+                                                        value={phase.name}
+                                                        onChange={(e) => updatePhaseName(idx, e.target.value)}
+                                                    />
+                                                    <span className={phoneEditor.namePreview} data-planner-closed-name aria-hidden="true">{phase.name}</span>
+                                                </div>
                                                 <button type="button" onClick={() => deletePhase(idx)}
-                                                    aria-label={`Remove stage ${idx + 1}: ${phase.name || "Unnamed stage"}`}
+                                                    data-planner-remove-stage={idx} aria-label={`Remove stage ${idx + 1}: ${phase.name || "Unnamed stage"}`}
                                                     className="shrink-0 w-11 h-11 inline-flex items-center justify-center rounded text-slate-400 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 transition-colors text-lg leading-none" title="Remove phase">
                                                     ×
                                                 </button>
@@ -1171,7 +1396,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                         <div data-planner-calculated={idx} className={`w-14 flex items-center justify-center border-r border-slate-700/30 text-xs text-slate-400 ${phoneEditor.calculatedField}`}
                                             title={calculatedDays === null ? "No recorded labour hours for a calculation" : undefined}>
                                             <span className="lg:hidden text-xs text-slate-300">Calculated days</span>
-                                            {calculatedDays === null ? "—" : `${calculatedDays}d`}
+                                            {durationDisplays[idx].label ? <span data-planner-duration-status={idx} className="whitespace-normal text-center">{durationDisplays[idx].label}</span> : calculatedDays === null ? "—" : `${calculatedDays}d`}
                                         </div>
 
                                         {/* Manual override (working days) */}
@@ -1189,9 +1414,8 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                                 value={phase.manualDays ?? ""}
                                                 onChange={(e) => handleManualDuration(idx, e.currentTarget)}
                                                 onBlur={() => setDurationError(null)}
-                                                placeholder={workingDur > 0 ? String(workingDur) : "—"}
-                                                title={calculatedDays === null && phase.manualDays == null && workingDur > 0
-                                                    ? "Duration from the saved programme" : undefined}
+                                                placeholder={durationDisplays[idx].label ? "—" : workingDur > 0 ? String(workingDur) : "—"}
+                                                title={durationDisplays[idx].label ? `${durationDisplays[idx].label}. ${durationDisplays[idx].manualNote ?? (durationDisplays[idx].placeholder ? "Calendar placeholder only; not a proved working duration." : "Known zero labour effort; stored stage data unchanged.")}` : calculatedDays === null && phase.manualDays == null && workingDur > 0 ? "Duration from the saved programme" : undefined}
                                             />
                                             {durationError?.phase === phase ? (
                                                 <span id={`phase-duration-feedback-${idx}`} role="alert" className="whitespace-normal break-words text-sm leading-5 text-red-300">
@@ -1304,7 +1528,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                         }}
                                         onMouseDown={(e) => handleBarMouseDown(e, idx, "move")}
                                     >
-                                        <div data-planner-duration={idx} className={[
+                                        <div data-planner-duration={idx} data-planner-placeholder={durationDisplays[idx].placeholder || undefined} aria-label={durationDisplays[idx].label ? `${phase.name}: ${durationDisplays[idx].label}${durationDisplays[idx].placeholder ? "; calendar placeholder, stored dates retained" : ""}` : undefined} style={durationDisplays[idx].placeholder ? { backgroundImage: placeholderHatch } : undefined} className={[
                                             "relative h-full w-full min-w-0 rounded-md overflow-hidden",
                                             tone.bar,
                                             isFinalWeek ? "ring-2 ring-yellow-400 ring-offset-1 ring-offset-slate-900" : "",
@@ -1318,7 +1542,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                                 />
                                             )}
                                             <span className="absolute inset-0 flex items-center pl-2 pr-4 text-[10px] font-semibold truncate select-none pointer-events-none">
-                                                {(phase.pct_complete ?? 0) > 0 ? `${phase.pct_complete}%` : `${workingDur}d`}
+                                                {durationDisplays[idx].placeholder ? `${durationDisplays[idx].label?.startsWith("0 ") ? "0d • placeholder" : "Placeholder"}${(phase.pct_complete ?? 0) > 0 ? ` • ${phase.pct_complete}%` : ""}` : (phase.pct_complete ?? 0) > 0 ? `${phase.pct_complete}%` : `${workingDur}d`}
                                             </span>
                                         </div>
                                         {/* Interaction area and start tick never stretch the duration fill. */}
@@ -1327,7 +1551,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                         <div data-planner-move-target={idx}
                                             className="absolute inset-0 z-10"
                                             style={{ minWidth: 24 }}
-                                            title={`${phase.name}: ${workingDur} working days. Drag to move; this target is not extra duration.`}
+                                            title={durationDisplays[idx].placeholder ? `${phase.name}: ${durationDisplays[idx].label}. Calendar placeholder only; stored dates retained.` : `${phase.name}: ${workingDur} working days. Drag to move; this target is not extra duration.`}
                                         />
                                         <div data-planner-resize-target={idx}
                                             className="absolute right-0 top-0 bottom-0 z-20 w-3 cursor-ew-resize flex items-center justify-center gap-px hover:outline hover:outline-1 hover:outline-slate-300 rounded-r-md"
@@ -1384,6 +1608,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
             {showLiveTracking && phases.length > 0 && (
                 <LiveTrackingPanel
                     phases={phases}
+                    durationDisplays={durationDisplays}
                     displayPlan={displayPlan}
                     programmeStart={programmeStart}
                     daysPerWeek={daysPerWeek}
@@ -1403,8 +1628,10 @@ function plannerPhonePhaseSummaries({
     reviewStages,
     finalWeekMarkerSet,
     toneOf,
+    durationDisplays,
 }: {
     phases: Phase[];
+    durationDisplays: StageDurationDisplay[];
     displayPlan: NonNullable<ReturnType<typeof plannerDisplayPlan>>;
     reviewStages: number[];
     finalWeekMarkerSet: Set<number>;
@@ -1440,15 +1667,15 @@ function plannerPhonePhaseSummaries({
                         )}
                     </div>
                     <span className="text-xs text-slate-300 shrink-0 text-right" data-planner-phone-phase-duration>
-                        {formatWorkingDuration(stage.working_days, pattern)}
+                        {durationDisplays[idx].label ?? formatWorkingDuration(stage.working_days, pattern)}
                     </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-400 pl-4" data-planner-phone-phase-dates>
-                    {fmtDate(start)} – {fmtDate(end)}
+                    {durationDisplays[idx].placeholder && "Placeholder dates: "}{fmtDate(start)} – {fmtDate(end)}
                     {phase.manhours > 0 && <span> · {Math.round(phase.manhours)}h</span>}
                 </p>
                 <div className="relative mt-2 ml-4 h-1.5 rounded-full bg-slate-700/50" aria-hidden="true" data-planner-phone-phase-span>
-                    <div className={`absolute inset-y-0 rounded-full ${tone.dot}`} style={{ left: `${left}%`, width: `${width}%` }} />
+                    <div className={`absolute inset-y-0 rounded-full ${tone.dot}`} style={{ left: `${left}%`, width: `${width}%`, ...(durationDisplays[idx].placeholder ? { backgroundImage: "repeating-linear-gradient(135deg, transparent 0px, transparent 4px, rgba(0,0,0,.5) 4px, rgba(0,0,0,.5) 7px)" } : {}) }} />
                 </div>
             </div>
         );
@@ -1457,10 +1684,11 @@ function plannerPhonePhaseSummaries({
 
 // ─── Live Tracking Panel ──────────────────────────────────────────────────────
 function LiveTrackingPanel({
-    phases, displayPlan, programmeStart, daysPerWeek, projectId, project, onPhasesChange,
+    phases, displayPlan, durationDisplays, programmeStart, daysPerWeek, projectId, project, onPhasesChange,
 }: {
     phases: Phase[];
     displayPlan: ReturnType<typeof plannerDisplayPlan>;
+    durationDisplays: StageDurationDisplay[];
     programmeStart: Date;
     daysPerWeek: number;
     projectId: string;
@@ -1589,7 +1817,7 @@ function LiveTrackingPanel({
                                         {" → "}
                                         {plannedEnd.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                                     </p>
-                                    <p className="text-[10px] text-slate-400 mt-0.5">{phase.manualDays ?? phase.calculatedDays}d working</p>
+                                    <p className="text-[10px] text-slate-400 mt-0.5">{durationDisplays[idx].label ?? `${phase.manualDays ?? phase.calculatedDays}d working`}</p>
                                 </td>
                                 <td className="px-4 py-3">
                                     <div className="flex items-center gap-2">

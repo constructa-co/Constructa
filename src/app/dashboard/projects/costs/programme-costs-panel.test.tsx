@@ -200,11 +200,13 @@ describe("programme costs review panel", () => {
         const longer = { ...PROGRAMME, programme_phases: [PROGRAMME.programme_phases[0], { ...PROGRAMME.programme_phases[1], calculatedDays: 8 }] };
         const html = render([LABOUR, ...applied], { programme: longer });
         expect(html).toContain('data-programme-costs-status="review"');
-        expect(html).toContain("The costs saved on the estimate stay unchanged: this version cannot update them.");
+        expect(html).toContain('The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.');
         expect(html).toContain("The figures above differ from the programme cost lines on the estimate. Those lines stay unchanged.");
-        expect(html).toContain("This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:");
-        // No delete-first or review-and-apply guidance: replacing an applied set is not supported.
+        expect(html).toContain('These programme costs were added once and are not replaced automatically. To use the new figures, delete all the listed programme-cost lines in Preliminaries, then review and apply the new costs.');
+        // D242 explains the existing manual delete/reapply route; no replacement handler is added.
         expect(html).not.toMatch(/delete these lines|apply again|until you review and apply/);
+        expect(html).toContain("data-programme-costs-update-guidance");
+        expect(html).toContain("Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance may apply until then, and reloading may lose your settings.");
         expect(html).toContain("Site supervision – day shifts (£1,260.00)");
         expect(html).not.toContain("data-programme-costs-ack");
     });
@@ -281,7 +283,7 @@ describe("programme costs review panel", () => {
         // Drainage now finishes Thu 1 April 2027 (20 working days, Easter skipped): 23 calendar days later.
         expect(html).toContain('data-off-hire-off="2027-04-01"');
         expect(html).toContain("(moved +23 days)");
-        expect(html).toContain("The hire costs saved on the estimate stay unchanged: this version adds programme costs once and cannot update them.");
+        expect(html).toContain('The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.');
         expect(html).not.toContain("To use the new dates");
         expect(html).toContain("On the estimate: 4 × week");
         expect(html).toContain("Plant hire – 3 t dumper (£480.00)");
@@ -363,5 +365,100 @@ describe("programme mapping keeps manual inputs", () => {
         const html = render([LABOUR], {initialInputs:NAMED_INPUTS});
         expect(html).not.toContain("No positive labour hours are stored for this stage");
         expect(computeProgrammeCosts(PROGRAMME, NAMED_INPUTS)).toEqual(before);
+    });
+});
+
+it("keeps merged labour provenance and refresh warnings outside the closed labour section", () => {
+    const programme = { ...PROGRAMME, programme_phases: PROGRAMME.programme_phases.map((stage, index) => ({ ...stage, manhours: index === 0 ? 0 : stage.manhours })) };
+    const html = render([LABOUR], { programme, initialInputs: NAMED_INPUTS });
+    const fold = html.indexOf('data-programme-cost-step="labour"');
+    expect(fold).toBeGreaterThan(0);
+    for (const warning of ["No positive labour hours are stored for this stage", "Positive stage hours may cover only built-up lines", "Newly built-up hours are not automatically copied to a saved programme"]) {
+        expect(html.indexOf(warning)).toBeGreaterThan(0);
+        expect(html.indexOf(warning)).toBeLessThan(fold);
+    }
+    expect(html).toContain("Groundworks");
+    expect(html).toContain('aria-describedby="programme-costs-double-charge-guidance"');
+    expect(html).toContain('placeholder="Confirm number"');
+    expect(html).not.toMatch(/<details[^>]*open[^>]*data-programme-cost-step="labour"/);
+});
+
+
+describe("D242 changed-programme guidance boundaries", () => {
+    it("is absent before apply, on unchanged costs, and on an edited-only applied line", () => {
+        const applied = appliedLinesFrom(INPUTS);
+        for (const lines of [[LABOUR], [LABOUR, ...applied], [LABOUR, ...applied.map((line, i) => i === 0 ? { ...line, line_total: line.line_total + 1 } : line)], [LABOUR, ...applied.slice(1)]]) {
+            expect(render(lines)).not.toContain("data-programme-costs-update-guidance");
+            expect(render(lines)).not.toContain("Keep this panel open, delete all listed");
+        }
+    });
+    it("keeps the guidance visible with the panel closed, without adding an Apply control", () => {
+        const changed = { ...PROGRAMME, programme_phases: PROGRAMME.programme_phases.map((p, i) => i === 1 ? { ...p, manualDays: 3 } : p) };
+        const html = render([LABOUR, ...appliedLinesFrom(INPUTS)], { programme: changed, defaultOpen: false });
+        expect(html).toContain("data-programme-costs-update-guidance");
+        expect(html).not.toContain('id="programme-costs-body"');
+        expect(html).not.toContain("data-programme-costs-apply");
+    });
+});
+
+
+describe("D244 split status and open-notice copy", () => {
+    const status = 'The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.';
+    const notice = 'These programme costs were added once and are not replaced automatically. To use the new figures, delete all the listed programme-cost lines in Preliminaries, then review and apply the new costs.';
+    const oldNotice = 'This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:';
+    const editedStatus = 'A programme cost line on the estimate was edited or deleted after it was applied, so it no longer matches the programme. The estimate keeps the price it has now.';
+    const changed = { ...PROGRAMME, programme_phases: PROGRAMME.programme_phases.map((p, i) => i === 1 ? { ...p, manualDays: 3 } : p) };
+    it("keeps edited status and changes only the notice for a changed-programme partial deletion", () => {
+        const applied = appliedLinesFrom(INPUTS);
+        for (const mixed of [applied.slice(1), applied.map((line, i) => i === 0 ? { ...line, line_total: line.line_total + 1 } : line)]) {
+            const html = render([LABOUR, ...mixed], { programme: changed });
+            expect(html).toContain("data-programme-costs-update-guidance");
+            expect(html).toContain(editedStatus); expect(html).not.toContain(status);
+            expect(html).toContain(notice); expect(html).not.toContain(oldNotice);
+            expect(html).not.toContain("data-programme-costs-apply");
+        }
+    });
+    it("keeps old copy in hidden-guidance unchanged, edited-only and partial-delete-unchanged states", () => {
+        const applied = appliedLinesFrom(INPUTS);
+        for (const lines of [[LABOUR, ...applied], [LABOUR, ...applied.slice(1)], [LABOUR, ...applied.map((line, i) => i === 0 ? { ...line, line_total: line.line_total + 1 } : line)]]) {
+            const html = render(lines);
+            expect(html).not.toContain("data-programme-costs-update-guidance");
+            expect(html).toContain(oldNotice); expect(html).not.toContain(status); expect(html).not.toContain(notice);
+        }
+        const fresh = render([LABOUR]); expect(fresh).toContain("Not on the estimate."); expect(fresh).not.toContain(status); expect(fresh).not.toContain(notice);
+        const invalid = render([LABOUR, ...applied], { programme: { ...PROGRAMME, start_date: null } });
+        expect(invalid).toContain("The costs saved on the estimate stay unchanged: this version cannot update them.");
+        expect(invalid).not.toContain("data-programme-costs-update-guidance");expect(invalid).not.toContain(status);expect(invalid).not.toContain(notice);
+    });
+    it("keeps the new status and unchanged guidance with the changed programme collapsed", () => {
+        const html = render([LABOUR, ...appliedLinesFrom(INPUTS)], { programme: changed, defaultOpen: false });
+        expect(html).toContain(status);expect(html).toContain("data-programme-costs-update-guidance");expect(html).not.toContain(notice);
+    });
+});
+
+
+describe("D245 conditional off-hire sentence", () => {
+    const newText = 'The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs.';
+    const oldText = 'The programme has moved hire dates since these hire costs were added. The hire costs saved on the estimate stay unchanged: this version adds programme costs once and cannot update them.';
+    it("uses new off-hire wording with guidance in a changed-programme partial deletion", () => {
+        const changed = { ...PROGRAMME, programme_phases: [PROGRAMME.programme_phases[0], { ...PROGRAMME.programme_phases[1], calculatedDays: 20 }] };
+        const html = render([LABOUR, ...appliedLinesFrom(INPUTS).slice(1)], { programme: changed });
+        expect(html).toContain("data-programme-costs-update-guidance");expect(html).toContain("data-off-hire-moved");
+        expect(html).toContain(newText);expect(html).not.toContain(oldText);expect(html).not.toContain("data-programme-costs-apply");
+    });
+    it("keeps the old sentence for a moved hire note with guidance hidden", () => {
+        const applied = appliedLinesFrom(INPUTS).map(line => {
+            const note = JSON.parse(line.notes!);if (note.hire) note.hire.onHire = "2027-02-28";
+            return { ...line, notes: JSON.stringify(note) };
+        });
+        for (const rows of [applied, applied.slice(1)]) {
+            const html = render([LABOUR, ...rows]);
+            expect(html).not.toContain("data-programme-costs-update-guidance");expect(html).toContain("data-off-hire-moved");
+            expect(html).toContain(oldText);expect(html).not.toContain(newText);
+        }
+    });
+    it("adds no warning for unchanged applied hire dates", () => {
+        const html = render([LABOUR, ...appliedLinesFrom(INPUTS)]);
+        expect(html).not.toContain("data-off-hire-moved");expect(html).not.toContain(newText);expect(html).not.toContain(oldText);
     });
 });

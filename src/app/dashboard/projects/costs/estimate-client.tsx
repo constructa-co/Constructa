@@ -1,4 +1,5 @@
 "use client";
+import ClientSellingPricePreview from "./client-selling-price-preview";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -877,6 +878,7 @@ export default function EstimateClient({
                         </div>
                         <p id="price-line-find-help" className={s.muted}>All rows stay visible and totals still include the whole estimate. Uses displayed estimate wording, not open draft wording. Typing does not move focus or save.</p>
                     </div>}
+                    {hasLines && <p data-price-basis className={`mt-3 text-sm ${s.muted}`}>Base costs: stored line amounts before project overhead, risk, profit and discount. Prime cost and provisional sums stay at face value.</p>}
                     {showActivityGroups && hasLines && <p id="price-activity-help" className={`mt-3 text-sm ${s.muted}`}>
                         Line order is unchanged. Repeated activities continue later; each activity subtotal appears once, after its last line.
                         Subtotals add the displayed line prices only, excluding open drafts. Adjustments and VAT are in the running total below.
@@ -978,6 +980,10 @@ export default function EstimateClient({
             )}
 
             {state.advancedOpen && advancedSection}
+
+            <ClientSellingPricePreview estimate={estimate} lines={lines} project={project} styles={s}
+                openEditsExcluded={hasOpenWork || state.adjustments.open || state.advancedOpen || advancedRunningDraft !== null}
+                confirmationUncertain={state.advancedOpen || advancedRunningDraft !== null || refuseDraftPreview || Object.values(state.ops).some(op => op.status === "saving" || op.status === "failed") || state.adjustments.status !== "idle"} />
 
             {/* Running total. In the page flow, so it never sits over a row or a button. */}
             <TotalCard
@@ -1194,7 +1200,7 @@ function PriceLineRow({
 
     return (
         <>
-        <tr data-price-line={line.id} tabIndex={-1} data-price-find-match={finderMatch || undefined} data-price-find-current={finderCurrent || undefined}>
+        <tr className={!op && editable && !showDetails ? ui.priceClosedRow : undefined} data-price-line={line.id} tabIndex={-1} data-price-find-match={finderMatch || undefined} data-price-find-current={finderCurrent || undefined}>
                 <td className={ui.priceLineDescription}>
                     <p className={`text-base font-semibold break-words ${line.description?.trim() ? s.body : s.muted}`}>{name}</p>
                     <p className={`text-sm ${s.muted} flex flex-wrap items-center gap-x-2 gap-y-1`}>
@@ -1720,6 +1726,7 @@ function TotalCard({
                     <div key={a.key} className={row}>
                         <dt className={`text-base ${s.muted}`}>
                             {a.label} ({a.pct}%)
+                            {a.key === "prelims" && !summary.prelimsFromLines && a.pct > 0 && <span data-prelims-basis className="mt-0.5 block text-sm">Base allowance before overhead, risk, profit and discount.</span>}
                             {a.note && <span className={`mt-0.5 block text-sm ${s.muted}`}>{a.note}</span>}
                         </dt>
                         <dd className={`text-base ${s.body}`}>{formatGBP(a.amount)}</dd>

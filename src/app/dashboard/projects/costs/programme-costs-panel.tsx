@@ -362,6 +362,7 @@ export default function ProgrammeCostsPanel({
     // What the applied lines would be now, from the settings they were applied with.
     const appliedNow = useMemo(() => (programme && applied.inputs ? computeProgrammeCosts(programme, applied.inputs) : null), [programme, applied.inputs]);
     const status = programmeCostStatus(applied, appliedNow?.ok ? appliedNow.result.signature : null);
+    const updateGuidanceShown = status === "review" && appliedNow?.ok && applied.appliedSignature !== appliedNow.result.signature;
 
     const plan = useMemo(() => (estimate && priced?.ok ? planProgrammeCostApplication(estimate, lines, priced.result.lines) : null), [estimate, lines, priced]);
 
@@ -389,7 +390,9 @@ export default function ProgrammeCostsPanel({
     const statusText: Record<typeof status, string> = {
         not_applied: "Not on the estimate.",
         up_to_date: "On the estimate and matching the saved programme.",
-        review: "The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged: this version cannot update them.",
+        review: updateGuidanceShown
+            ? "The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged until you delete all the listed programme-cost lines and apply the new costs."
+            : "The saved programme has changed since these costs were added. The costs saved on the estimate stay unchanged: this version cannot update them.",
         inconsistent: "The estimate has more than one set of programme cost lines, which may charge the same cost twice. Delete the extra lines from the estimate.",
     };
     const scheduleHref = `/dashboard/projects/schedule?projectId=${encodeURIComponent(projectId)}`;
@@ -414,6 +417,11 @@ export default function ProgrammeCostsPanel({
                     ? "A programme cost line on the estimate was edited or deleted after it was applied, so it no longer matches the programme. The estimate keeps the price it has now."
                     : statusText[status]}
             </p>
+            {updateGuidanceShown && (
+                <p className={`mt-2 text-sm ${s.body}`} data-programme-costs-update-guidance>
+                    Keep this panel open, delete all listed programme-cost lines in Preliminaries, then review and apply the new costs and check the quote total before sending. The percentage allowance may apply until then, and reloading may lose your settings.
+                </p>
+            )}
             {crewHeadline && <p className={`mt-1 text-sm ${s.errorText}`} data-crew-check-headline>{crewHeadline}</p>}
 
             {open && (
@@ -430,14 +438,27 @@ export default function ProgrammeCostsPanel({
                         </div>
                     ) : (
                         <>
+                            <p id="programme-costs-double-charge-guidance" className={`text-sm ${s.body}`} role="note">
+                                Check whether your measured work prices or existing Preliminaries already pay for this labour or hire. Adding it again can charge the same labour or hire twice. Blank or zero recorded hours alone do not prove that no labour is included in your prices.
+                            </p>
+
+                            <p className={`text-sm ${s.muted}`}>
+                                Operatives already costed is what your priced labour pays for on each shift worked. Leave it blank to derive from the stage's stored labour hours. Imported BoQ rates alone do not establish hours, paid gang size, supervision or supplier hire terms. Planned crews check capacity and are never priced.
+                            </p>
+                            <p className={`text-sm ${s.muted}`}>
+                                Positive stage hours may cover only built-up lines; labour bundled in other rates can still be uncounted. Newly built-up hours are not automatically copied to a saved programme. Programme’s Regenerate from estimate replaces existing stages; review that replacement and reselect affected shifts and hire anchors before relying on the new hours.
+                            </p>
+                            {stages.filter(stage => !(stage.manhours > 0)).map(stage => (
+                                <p key={stage.index} className={`${s.noticeBox} p-3 text-sm`} data-programme-labour-basis-warning>
+                                    <strong>{stage.name}: </strong>No positive labour hours are stored for this stage. A rate-only BoQ does not establish labour hours; the stored programme cannot distinguish missing hours from measured zero. A blank override is calculated as zero operatives already costed and can add a full minimum gang on top of bundled labour. Enter confirmed operatives already costed (including 0 only when confirmed), or review the priced labour basis. A manual override is your assumption, not recovered labour provenance.
+                                </p>
+                            ))}
+
+                            <details className="rounded-xl border border-slate-500/30 p-3" data-programme-cost-step="labour">
+                                <summary className={`min-h-11 cursor-pointer py-2 text-base font-semibold ${s.heading}`}>1. Labour and planned crews</summary>
+                                <div className="mt-3 space-y-6">
                             <fieldset className="space-y-3">
                                 <legend className={`text-base font-semibold ${s.heading}`}>Stages and shifts</legend>
-                                <p className={`text-sm ${s.muted}`}>
-                                    Operatives already costed is what your priced labour pays for on each shift worked. Leave it blank to derive from the stage's stored labour hours. Imported BoQ rates alone do not establish hours, paid gang size, supervision or supplier hire terms. Planned crews check capacity and are never priced.
-                                </p>
-                                <p className={`text-sm ${s.muted}`}>
-                                    Positive stage hours may cover only built-up lines; labour bundled in other rates can still be uncounted. Newly built-up hours are not automatically copied to a saved programme. Programme’s Regenerate from estimate replaces existing stages; review that replacement and reselect affected shifts and hire anchors before relying on the new hours.
-                                </p>
                                 {stages.map((stage, index) => {
                                     const draftStage = stageDrafts[index];
                                     const shiftCount = (draftStage.day ? 1 : 0) + (draftStage.night ? 1 : 0);
@@ -460,14 +481,9 @@ export default function ProgrammeCostsPanel({
                                             </div>
                                             <label className={`text-sm ${s.body}`}>
                                                 Operatives already costed
-                                                <input inputMode="decimal" autoComplete="off" value={draftStage.costed} placeholder={stage.manhours > 0 ? derived.toFixed(2) : "Confirm number"}
+                                                <input inputMode="decimal" autoComplete="off" value={draftStage.costed} aria-describedby="programme-costs-double-charge-guidance" placeholder={stage.manhours > 0 ? derived.toFixed(2) : "Confirm number"}
                                                     onChange={(e) => setStage(index, { costed: e.target.value })} className={field} />
                                             </label>
-                                            {!(stage.manhours > 0) && (
-                                                <p className={`${s.noticeBox} p-3 text-sm sm:col-span-3`} data-programme-labour-basis-warning>
-                                                    No positive labour hours are stored for this stage. A rate-only BoQ does not establish labour hours; the stored programme cannot distinguish missing hours from measured zero. A blank override is calculated as zero operatives already costed and can add a full minimum gang on top of bundled labour. Enter confirmed operatives already costed (including 0 only when confirmed), or review the priced labour basis. A manual override is your assumption, not recovered labour provenance.
-                                                </p>
-                                            )}
                                             {SHIFT_KEYS.some((shift) => draftStage[shift]) && (
                                                 <div className="sm:col-span-3 grid gap-2 sm:grid-cols-2">
                                                     {SHIFT_KEYS.filter((shift) => draftStage[shift]).map((shift) => {
@@ -517,9 +533,6 @@ export default function ProgrammeCostsPanel({
                                         </div>
                                     </div>
                                 ))}
-                                {crewIssues.length > 0 && (
-                                    <ul className={`text-sm ${s.errorText} list-disc pl-5`} data-programme-crew-issues>{crewIssues.map((issue) => <li key={issue}>{issue}</li>)}</ul>
-                                )}
                                 {draft.crews.length >= MAX_PROGRAMME_CREWS ? (
                                     <p className={`text-sm ${s.muted}`} data-programme-crew-limit>You can plan up to {MAX_PROGRAMME_CREWS} crews. Remove a crew to add another.</p>
                                 ) : (
@@ -529,8 +542,18 @@ export default function ProgrammeCostsPanel({
                                 )}
                             </fieldset>
 
+                                </div>
+                            </details>
+
+                            {crewIssues.length > 0 && (
+                                <ul className={`text-sm ${s.errorText} list-disc pl-5`} data-programme-crew-issues>{crewIssues.map((issue) => <li key={issue}>{issue}</li>)}</ul>
+                            )}
+
                             {crewCheck && <CrewCheckView check={crewCheck} stages={stages} s={s} scheduleHref={scheduleHref} />}
 
+                            <details className="rounded-xl border border-slate-500/30 p-3" data-programme-cost-step="attendance">
+                                <summary className={`min-h-11 cursor-pointer py-2 text-base font-semibold ${s.heading}`}>2. Paid attendance and supervision</summary>
+                                <div className="mt-3 space-y-6">
                             <fieldset className="grid gap-3 sm:grid-cols-2">
                                 <legend className={`text-base font-semibold ${s.heading}`}>Minimum paid gang</legend>
                                 <p className={`sm:col-span-2 text-sm ${s.muted}`}>
@@ -539,7 +562,7 @@ export default function ProgrammeCostsPanel({
                                 {SHIFT_KEYS.map((shift) => (
                                     <div key={shift} className="grid grid-cols-2 gap-2">
                                         <label className={`text-sm ${s.body}`}>{SHIFT_NAME[shift]} minimum gang
-                                            <input inputMode="numeric" autoComplete="off" value={draft.gang[shift].min} className={field}
+                                            <input inputMode="numeric" autoComplete="off" value={draft.gang[shift].min} aria-describedby="programme-costs-double-charge-guidance" className={field}
                                                 onChange={(e) => update({ ...draft, stages: stageDrafts, gang: { ...draft.gang, [shift]: { ...draft.gang[shift], min: e.target.value } } })} />
                                         </label>
                                         <label className={`text-sm ${s.body}`}>£ per operative per shift
@@ -561,6 +584,12 @@ export default function ProgrammeCostsPanel({
                                 ))}
                             </fieldset>
 
+                                </div>
+                            </details>
+
+                            <details className="rounded-xl border border-slate-500/30 p-3" data-programme-cost-step="hire">
+                                <summary className={`min-h-11 cursor-pointer py-2 text-base font-semibold ${s.heading}`}>3. Plant and supplier hire</summary>
+                                <div className="mt-3 space-y-6">
                             <fieldset className="space-y-3">
                                 <legend className={`text-base font-semibold ${s.heading}`}>Plant and supplier hire</legend>
                                 <p className={`text-sm ${s.muted}`}>Use the supplier&apos;s own billing terms. Anything not stated is not guessed: the cost waits until it is.</p>
@@ -653,7 +682,10 @@ export default function ProgrammeCostsPanel({
                                 </button>
                             </fieldset>
 
-                            {offHire && <OffHireReview schedule={offHire} s={s} />}
+                                </div>
+                            </details>
+
+                            {offHire && <OffHireReview schedule={offHire} s={s} updateGuidanceShown={updateGuidanceShown} />}
 
                             <ProgrammeCostsReview priced={priced} plan={alreadyApplied ? null : plan} s={s} />
 
@@ -665,7 +697,9 @@ export default function ProgrammeCostsPanel({
                                             : "The figures above differ from the programme cost lines on the estimate. Those lines stay unchanged."}
                                     </p>
                                     <p>
-                                        This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:
+                                        {updateGuidanceShown
+                                            ? "These programme costs were added once and are not replaced automatically. To use the new figures, delete all the listed programme-cost lines in Preliminaries, then review and apply the new costs."
+                                            : "This version adds programme costs once and cannot update or replace them. These lines stay on the estimate as they are:"}
                                     </p>
                                     <ul className="list-disc pl-5">{appliedLines.map((line) => <li key={line.id}>{line.description} ({formatGBP(Number(line.line_total) || 0)})</li>)}</ul>
                                 </div>

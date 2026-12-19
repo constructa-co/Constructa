@@ -221,6 +221,13 @@
     .priceLinesTable .priceLineDescription, .priceLinesTable .priceLineActions, .priceLinesTable .priceOneAmount, .priceLinesTable .priceFormRow td { grid-column: 1 / -1; }
     .priceInlineNew .priceLineAmount { grid-column: 1 / -1; }
     .priceLinesTable td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 12px; font-weight: 400; color: var(--price-muted); }
+    /* Closed saved rows share price/actions when they fit; never split money to force a fit. */
+    .priceLinesTable .priceClosedRow { display: flex; flex-wrap: wrap; }
+    .priceClosedRow .priceLineDescription { flex-basis: 100%; }
+    .priceClosedRow .priceLineAmount { flex: 1 0 auto; white-space: nowrap; }
+    .priceClosedRow .priceLineActions { flex: 0 0 auto; }
+    .priceClosedRow .priceLineActions button { padding-inline: 4px; }
+    .priceClosedRow .priceLineActions button > svg { display: none; }
 }
 
 /* Optional estimate versions: native disclosure, no mutation on open/close. */

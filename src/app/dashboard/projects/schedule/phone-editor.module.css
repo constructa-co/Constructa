@@ -50,3 +50,26 @@
         overflow-wrap: anywhere;
     }
 }
+
+/* Preserve the existing input and 44px slot; desktop closed rows show up to three-line
+   names while focus reveals the same single-line editing control. */
+.namePreview { display: none; }
+@media (min-width: 1024px) {
+    .nameSlot { position: relative; height: 64px; display: flex; align-items: center; }
+    .namePreview {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: 1rem;
+        line-height: 20px;
+        font-weight: 500;
+        color: #f1f5f9;
+        pointer-events: none;
+        overflow: hidden;
+    }
+    .nameSlot:not(:focus-within) .nameInput { color: transparent; forced-color-adjust: none; }
+    .nameSlot:focus-within .namePreview { display: none; }
+}

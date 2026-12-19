@@ -15,6 +15,7 @@ import ProposalDocumentReader from "@/components/proposal/proposal-document-read
 import ProposalStageSwitcher from "@/components/proposal/proposal-stage-switcher";
 import CurrentTermsReview from "@/components/proposal/current-terms-review";
 import SaveStatus from "@/components/save-status";
+import { ProposalRoundingError, proposalRoundingMessage } from "@/lib/proposal-rounding-error";
 import ProposalWorkspaceHeading from "@/components/proposal-workspace-heading";
 import ui from "@/components/proposal-workspace.module.css";
 import { newClientId } from "@/lib/client-id";
@@ -52,6 +53,7 @@ import {
     applyCompanyClosingMessage,
     balanceFor,
     buildPreviewSnapshot,
+    buildPreviewResult,
     buildProposalPayload,
     depositBalancePayments,
     draftFromProject,
@@ -225,10 +227,11 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
         plan?.start_date ?? project.start_date,
         localIsoDateFromUtc(Date.parse(previewTime), programmeTimeZone),
     );
-    const preview = useMemo(
-        () => buildPreviewSnapshot(context, draft, state.responseKind, previewTime),
+    const previewResult = useMemo(
+        () => buildPreviewResult(context, draft, state.responseKind, previewTime),
         [context, draft, state.responseKind, previewTime],
     );
+    const preview = previewResult.snapshot;
     const figureWarnings = useMemo(() => {
         if (!preview) return [];
         const commercial = preview.commercial;
@@ -264,7 +267,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
         })
         : [];
     const previewProblem = !preview && context.estimate && project.name.trim()
-        ? ["This draft cannot be previewed. Review the current proposal details and terms.", ...previewTermIssues].join(" ")
+        ? proposalRoundingMessage(previewResult.roundingIssue) ?? ["This draft cannot be previewed. Review the current proposal details and terms.", ...previewTermIssues].join(" ")
         : null;
     const emailRecipientPending = Boolean(project.client_email && deliverByEmail && !emailRecipientConfirmed);
     type ReviewSendBlock = ReturnType<typeof sendBlock> | "email-not-confirmed";
@@ -333,8 +336,9 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
             emailRecipientConfirmed: willEmailClient || undefined,
             reviewedContent: async () => {
                 const { draft: confirmedDraft, responseKind } = store.getState();
-                const confirmed = buildPreviewSnapshot(context, confirmedDraft, responseKind, previewTime);
-                return confirmed ? hashProposalContent(confirmed) : null;
+                const confirmed = buildPreviewResult(context, confirmedDraft, responseKind, previewTime);
+                if (confirmed.roundingIssue) throw new ProposalRoundingError(confirmed.roundingIssue);
+                return confirmed.snapshot ? hashProposalContent(confirmed.snapshot) : null;
             },
         });
     };

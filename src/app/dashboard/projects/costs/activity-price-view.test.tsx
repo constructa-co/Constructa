@@ -177,3 +177,23 @@ it("uses the visible heading instead of repeating section metadata, preserving q
     toggleGroups();
     expect(sectionSpans()).toHaveLength(1);
 });
+
+describe('client selling preview actual parent',()=>{
+ for(const scenario of ['domestic','commercial'] as const)it(`offers the read-only native preview for ${scenario}`,async()=>{
+  const saved=(await import('../../../../../e2e/import-fixture/app/estimate-layout/basis-cases.json')).default[scenario].saved;
+  current.state=initialEstimatingState([saved.estimate as unknown as Estimate],{pendingEstimateId:'pending'});
+  const html=renderToStaticMarkup(view());expect(html).toContain('Client selling prices — preview');expect(html).toContain('data-client-selling-preview');expect(current.update).not.toHaveBeenCalled();expect(current.other).not.toHaveBeenCalled();
+ });
+ it('warns that open draft fields are excluded without changing the current values',()=>{
+  current.dispatch({type:'op/open',key:'one',kind:'edit',lineId:'one',draft:draftFromLine(current.state!.estimates[0].estimate_lines[0])});const before=JSON.stringify(current.state);
+  expect(renderToStaticMarkup(view())).toContain('Fields not yet reflected in current values are excluded');expect(JSON.stringify(current.state)).toBe(before);
+ });
+ it('warns when a save is not confirmed',()=>{
+  current.dispatch({type:'op/open',key:'one',kind:'edit',lineId:'one',draft:draftFromLine(current.state!.estimates[0].estimate_lines[0])});current.state!.ops.one.status='failed';
+  expect(renderToStaticMarkup(view())).toContain('Changes may be pending or not confirmed');expect(current.other).not.toHaveBeenCalled();
+ });
+});
+
+it('shows preview-specific notices for Advanced open without changing navigation/save state',()=>{
+ current.state!.advancedOpen=true;const before=JSON.stringify(current.state);const html=renderToStaticMarkup(view());expect(html).toContain('data-selling-open-edits');expect(html).toContain('data-selling-uncertain');expect(JSON.stringify(current.state)).toBe(before);expect(current.other).not.toHaveBeenCalled();
+});

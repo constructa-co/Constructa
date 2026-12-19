@@ -14,6 +14,13 @@ for (const count of [6, 16]) describe(`${count === 6 ? "domestic" : "Shoreline-s
         if (!result.ok) throw new Error(result.reason);
         return result;
     }
+    it.each([0, 1, 2])("uses correct notice wording for %i days without mutating hire dates", days => {
+        const data = schedule(); data.rows[0].offHireRule = "call_date_plus_notice"; data.rows[0].offHireDays = days;
+        const before = JSON.stringify(data);
+        const html = renderToStaticMarkup(<OffHireReview schedule={data} s={workspaceStyles(false)} />).replace(/&#x27;/g, "'");
+        expect(html).toContain(days ? `off-hire call, then ${days} ${days === 1 ? "day's" : "days'"} notice` : "off-hire call, no notice");
+        expect(JSON.stringify(data)).toBe(before);
+    });
     it("renders a mobile card retaining the desktop dates, supplier notice and minimum billing", () => {
         const data = schedule();
         data.rows[0].moved = { onHire: 1, plannedOffHire: 2, chargedTo: 3 };

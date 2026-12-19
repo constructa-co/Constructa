@@ -6,7 +6,7 @@ import { getLaunchProfile } from '@/lib/launch-profile';
 import { marketingPageMetadata } from "@/lib/marketing-seo";
 
 export const metadata: Metadata = marketingPageMetadata({
-  title: "Pricing | Constructa",
+  title: "Preview details | Constructa",
   description:
     "Phase-one preview access for Constructa. No subscription sale on this preview; illustrative job prices are examples only.",
   pathname: "/pricing",

@@ -149,7 +149,7 @@ export function PhaseOneAbout() {
               Applications not open yet →
             </Link>
             <Link href="/pricing" className={ui.textLink}>
-              Preview access →
+              Preview details →
             </Link>
             <Link href="/guides" className={ui.textLink}>
               Read the guides →
@@ -186,7 +186,7 @@ export function PhaseOneAbout() {
             </div>
           </div>
           <div>
-            <strong>Preview access and phase-one scope</strong>
+            <strong>Preview details and phase-one scope</strong>
             What is in the review and what still needs release verification
             <div>
               <Link href="/pricing" className={ui.textLink}>

@@ -128,7 +128,7 @@ export function FullAboutPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 pt-2">
             <Link href="/apply" className="bg-white text-black px-4 py-2 rounded font-semibold text-base hover:opacity-90 transition">Apply to the founding cohort →</Link>
-            <Link href="/pricing" className="bg-white text-black px-4 py-2 rounded font-semibold text-base hover:opacity-90 transition">Preview access →</Link>
+            <Link href="/pricing" className="bg-white text-black px-4 py-2 rounded font-semibold text-base hover:opacity-90 transition">Preview details →</Link>
             <Link href="/guides" className="bg-white text-black px-4 py-2 rounded font-semibold text-base hover:opacity-90 transition">Read the guides →</Link>
             <a href="https://www.linkedin.com/company/constructa-co" className="bg-white text-black px-4 py-2 rounded font-semibold text-base hover:opacity-90 transition">Follow us on LinkedIn →</a>
           </div>
@@ -147,7 +147,7 @@ export function FullAboutPage() {
             <div className="text-left">Updates from the team as the review progresses</div>
             <div className="text-left text-blue-400 underline"><a href="https://www.linkedin.com/company/constructa-co">linkedin.com/company/constructa-co</a></div>
 
-            <div className="text-left font-medium">Preview access and phase-one scope</div>
+            <div className="text-left font-medium">Preview details and phase-one scope</div>
             <div className="text-left">What is in the review and what still needs release verification</div>
             <div className="text-left text-blue-400 underline"><Link href="/pricing">constructa.co/pricing</Link></div>
           </div>

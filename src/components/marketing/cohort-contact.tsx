@@ -12,7 +12,7 @@ const facts = [
 
 const navLinks = [
   { href: '/features', label: 'The product' },
-  { href: '/pricing', label: 'Preview access' },
+  { href: '/pricing', label: 'Preview details' },
   { href: '/', label: 'Back to overview' },
 ] as const;
 

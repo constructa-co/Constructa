@@ -31,7 +31,7 @@ describe("customers preview status (cohort default)", () => {
 
     expect(html).toContain("phase-one review");
     expect(html).toContain("not currently offered for live customer work");
-    expect(html).toMatch(/href="\/pricing"[^>]*>Preview access/);
+    expect(html).toMatch(/href="\/pricing"[^>]*>Preview details/);
     expect(html).toMatch(/href="\/contact"[^>]*>Get in touch/);
     expect(html).not.toContain("Join the waitlist");
     expect(html).not.toMatch(/href="\/"[^>]*>Join the waitlist<\/a>/);
@@ -53,7 +53,7 @@ describe("customers preview status (cohort default)", () => {
     expect(mainContent).toContain("Built for builders—not admins");
     expect(mainContent).toMatch(/<h1[\s>]/);
     expect(mainContent).toMatch(/href="\/contact"[^>]*>Get in touch/);
-    expect(mainContent).toMatch(/href="\/pricing"[^>]*>Preview access/);
+    expect(mainContent).toMatch(/href="\/pricing"[^>]*>Preview details/);
   });
 });
 

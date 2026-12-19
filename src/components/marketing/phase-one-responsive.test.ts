@@ -82,8 +82,8 @@ describe("declared phase-one responsive rules, not computed layout or browser pr
     expect(narrowHeader["flex-wrap"]).toBe("nowrap");
   });
 
-  it("keeps the two-word Preview access label on one line and tightens the row before the menu swap", () => {
-    expect(headerSource).toContain('<Link href="/pricing">Preview access</Link>');
+  it("keeps the two-word Preview details label on one line and tightens the row before the menu swap", () => {
+    expect(headerSource).toContain('<Link href="/pricing">Preview details</Link>');
     expect(baseDeclarations(".nav a")["white-space"]).toBe("nowrap");
     expect(mediaDeclarations(".nav", "(max-width: 1000px)").gap).toBe("20px");
     expect(mediaDeclarations(".headerInner", "(max-width: 1000px)").gap).toBe("20px");

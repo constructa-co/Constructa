@@ -29,7 +29,7 @@ describe('phase-one marketing integration', () => {
     expect(home).toContain('subject to release approval');
   });
 
-  it('simplifies phase-one navigation to Product, Preview access, About and Guides', () => {
+  it('simplifies phase-one navigation to Product, Preview details, About and Guides', () => {
     const html = renderToStaticMarkup(<MarketingHeader />);
     expect(html).toContain('href="/features">Product</a>');
     expect(html).toContain('href="/about">About</a>');
@@ -37,15 +37,15 @@ describe('phase-one marketing integration', () => {
     expect(html).toContain('aria-label="Mobile navigation"');
     expect(html).not.toContain('How it works');
     expect(html).not.toContain('Pricing');
-    // Main and mobile navigation both keep the /pricing destination under the Preview access label.
-    expect(html.match(/href="\/pricing">Preview access<\/a>/g) ?? []).toHaveLength(2);
+    // Main and mobile navigation both keep the /pricing destination under the Preview details label.
+    expect(html.match(/href="\/pricing">Preview details<\/a>/g) ?? []).toHaveLength(2);
   });
 
   it('renders the mobile menu closed with the same destinations plus sign-in', () => {
     const html = renderToStaticMarkup(<MarketingMobileMenu />);
     expect(html).toMatch(/^<details\b(?![^>]*\bopen\b)[^>]*><summary>Menu<\/summary>/);
     const links = [...html.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map(match => [match[1], match[2]]);
-    expect(links).toEqual([['/features', 'Product'], ['/pricing', 'Preview access'], ['/about', 'About'], ['/guides', 'Guides'], ['/apply', 'Applications not open yet'], ['/login', 'Sign in']]);
+    expect(links).toEqual([['/features', 'Product'], ['/pricing', 'Preview details'], ['/about', 'About'], ['/guides', 'Guides'], ['/apply', 'Applications not open yet'], ['/login', 'Sign in']]);
   });
 
   it.each([['header', MarketingHeader], ['footer', MarketingFooter], ['home', PhaseOneHome], ['product', PhaseOneFeatures], ['preview', PhaseOnePricing], ['about', PhaseOneAbout]])('labels every %s application link as closed without changing its destination', (_name, Component) => {
@@ -106,7 +106,7 @@ describe('phase-one marketing integration', () => {
   it('does not link the preview-access page back to itself and links to the home sections instead of repeating them', () => {
     vi.stubEnv('NEXT_PUBLIC_CONSTRUCTA_LAUNCH_PROFILE', 'cohort');
     const html = renderToStaticMarkup(<Pricing />);
-    expect(html).toContain('Preview access');
+    expect(html).toContain('Preview details');
     expect(html).toContain('href="/#phase-one"');
     expect(html).toContain('href="/#questions"');
     expect(html).toContain('href="/features"');

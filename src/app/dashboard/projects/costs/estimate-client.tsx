@@ -1746,8 +1746,8 @@ function TotalCard({
                     </div>
                 )}
                 <div className={row}>
-                    <dt className={`text-sm ${s.muted}`}>{summary.vatRatePct === 0 ? "VAT (domestic reverse charge, 0%)" : `VAT (${summary.vatRatePct}%)`}</dt>
-                    <dd className={`text-sm ${s.muted}`}>{formatGBP(summary.vat)}</dd>
+                    <dt className={`text-base font-medium ${s.body}`}>{summary.vatRatePct === 0 ? "VAT (domestic reverse charge, 0%)" : `VAT (${summary.vatRatePct}%)`}</dt>
+                    <dd className={`text-base font-medium ${s.body}`}>{formatGBP(summary.vat)}</dd>
                 </div>
                 <div className={`${row} ${ui.priceTotalIncVat}`} data-total-inc-vat>
                     <dt className="text-base font-bold">Total including VAT</dt>

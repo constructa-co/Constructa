@@ -1883,3 +1883,9 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Actual baseline cloud failures: two closed-label/name component targets, two simple parent grouped-context targets and two Advanced ordinal-context targets. Minimal repair compacts only grouped closed buttons and passes actual line/description/current-section accessible context; no editor state, callback, action, pricing or grouping changes. Seven new unit and eight browser regressions unchanged. Local candidate pending independent review and immutable BEFORE inspection.
 - Independent review found three obsolete Advanced browser text expectations; updated exact compact text plus full current-activity accessible names. Ungrouped simple accessible name now remains identical to visible wording. Suppressed only the repeated saved-row section span when a visible grouped heading exists; quantity/rate/type/badges remain. Two focused tests precede this follow-up; no claim of separate cloud RED for those refinements.
 - Targeted review corrected the legacy fixture's initial paving accessible ordinal to Line 2 (excavation precedes it in Groundworks); after sole-line regroup it remains Line 1. Product and all new regressions unchanged.
+
+
+## 20 December 2026 — D267 header hit areas
+- Current cohort MarketingHeader navigation and header-only logo gain transparent hit padding. Compensating negative margins preserve their original outer footprint and visible glyph positions; footer logo and dormant full-profile header remain unchanged.
+- No link text, destination, JSX, menu handler, typography or colour change. Existing action/menu targets already meet 44px.
+- Test-first cloud browser cases measure375/800/801/1440 target boxes, padded-edge hit tests, overlap and before/after text/header/heading geometry. Draft held; exact cloud and independent source-review receipts retained privately.

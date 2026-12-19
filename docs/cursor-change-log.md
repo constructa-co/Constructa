@@ -1883,3 +1883,9 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Actual baseline cloud failures: two closed-label/name component targets, two simple parent grouped-context targets and two Advanced ordinal-context targets. Minimal repair compacts only grouped closed buttons and passes actual line/description/current-section accessible context; no editor state, callback, action, pricing or grouping changes. Seven new unit and eight browser regressions unchanged. Local candidate pending independent review and immutable BEFORE inspection.
 - Independent review found three obsolete Advanced browser text expectations; updated exact compact text plus full current-activity accessible names. Ungrouped simple accessible name now remains identical to visible wording. Suppressed only the repeated saved-row section span when a visible grouped heading exists; quantity/rate/type/badges remain. Two focused tests precede this follow-up; no claim of separate cloud RED for those refinements.
 - Targeted review corrected the legacy fixture's initial paving accessible ordinal to Line 2 (excavation precedes it in Groundworks); after sole-line regroup it remains Line 1. Product and all new regressions unchanged.
+
+
+## 19 December 2026 — D257 quote wording (held draft)
+- Presentation 10 pluralises newly prepared proposal/PDF shift quantities; issued presentations 1–9 retain their stored wording. No numeric, date, rate, total, layout or rounding logic changed.
+- Corrected contractor-only singular notice apostrophe and saved-selection noun. N4/N5 and retained P2 work remain outside scope.
+- Test-first cloud baseline92e48e11: five genuine failures (two proposal/PDF plural cases, two singular notice cases, one singular saved-selection case); issued-version controls passed. Existing version-stamp assertions advance to 10, explicit legacy9 fixtures remain9.

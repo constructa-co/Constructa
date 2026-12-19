@@ -14,7 +14,7 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
             if (new URL(request.url()).hostname !== "127.0.0.1") return route.abort();
             return route.continue();
         });
-        await page.goto(`/admin-e2e-import-fixture/phone-programme?scenario=${scenario}`);
+        await page.goto(`/admin-e2e-import-fixture/phone-programme?scenario=${scenario}&longNames=1`);
         const table = page.locator("[data-planner-editing-table-scroll]");
         const names = table.locator("input:not([type])");
         const count = scenario === "commercial" ? 16 : 6;

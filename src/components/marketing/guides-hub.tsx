@@ -9,10 +9,10 @@ export function GuidesHub() {
     <div className={`${ui.theme} ${ui.root}`}>
       <section className={ui.pageIntro} data-reveal>
         <p className={ui.eyebrow}>Guides and insights</p>
-        <h1>Short reads for<br /><em>phase-one review.</em></h1>
+        <h1>Short reads for<br /><em>using the preview.</em></h1>
         <p>
           Practical checklists tied to the company, brief, price, programme and proposal journey.
-          Written for people using an existing review account.
+          Written for people using an account already set up for this preview.
         </p>
       </section>
       <section className={ui.section} aria-labelledby="guides-list-title" data-reveal>
@@ -20,7 +20,7 @@ export function GuidesHub() {
           <p className={ui.eyebrow}>The review guide</p>
           <h2 id="guides-list-title">Short reads before you share anything.</h2>
           <p>
-            Each guide follows the connected review journey: what to add, what you get back, and what to
+            Each guide follows the connected job preparation steps: what to add, what you get back, and what to
             check before you move on or share a proposal.
           </p>
         </div>

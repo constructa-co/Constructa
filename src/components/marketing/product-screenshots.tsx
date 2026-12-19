@@ -44,7 +44,7 @@ export function ProductScreenshots() {
   return <section id="product-screenshots" aria-labelledby="product-screenshots-title" className={`${ui.section} ${shots.screenshots}`} data-reveal>
     <div className={`${ui.sectionIntro} ${shots.introTight}`}>
       <p className={ui.eyebrow}>Example screens</p>
-      <h2 id="product-screenshots-title">Two example screens.<br />From the styled review interface.</h2>
+      <h2 id="product-screenshots-title">Two example screens.<br />From the ppreview interface.</h2>
       <p>A closer look at estimate totals and programme stages, shown with sample data.</p>
     </div>
     <p className={shots.qualification}>
@@ -52,7 +52,7 @@ export function ProductScreenshots() {
     </p>
     <div className={shots.figures}>{captures.map(capture => <figure key={capture.title} className={shots.figure}>
       <div className={shots.frame}>
-        <div className={shots.frameBar} aria-hidden="true"><i /><i /><i /><span className={shots.frameTitle}>Constructa review interface</span></div>
+        <div className={shots.frameBar} aria-hidden="true"><i /><i /><i /><span className={shots.frameTitle}>Constructa preview interface</span></div>
         <div className={shots.viewport}><CapturePicture capture={capture} /></div>
       </div>
       <figcaption>

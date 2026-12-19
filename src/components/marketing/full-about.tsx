@@ -118,13 +118,13 @@ export function FullAboutPage() {
         <div className="text-left">
           <h2 className="text-2xl md:text-3xl font-semibold mb-4">What&apos;s next</h2>
           <p className="text-gray-300 text-lg mb-4">
-            Constructa is in a phase-one review. We are checking the complete work-winning journey before release—it is not currently offered for live customer work.
+            Constructa is in a product preview. We are checking the complete work-winning journey before release—it is not currently offered for live customer work.
           </p>
           <p className="text-gray-300 text-lg mb-4">
             The work-winning journey centres on company, brief, estimate, programme and proposal. Later delivery tools are not promised as ready.
           </p>
           <p className="text-gray-300 text-lg mb-4">
-            Access is currently limited to existing review accounts. New signup, payment and enquiry collection remain off.
+            Access is currently limited to accounts already set up for this preview. New signup, payment and enquiry collection remain off.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 pt-2">
             <Link href="/apply" className="bg-white text-black px-4 py-2 rounded font-semibold text-base hover:opacity-90 transition">Apply to the founding cohort →</Link>
@@ -140,15 +140,15 @@ export function FullAboutPage() {
           <h2 className="text-xl font-bold mb-6 text-left">Where to look next</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-y-4 gap-x-6 text-sm text-gray-300 mt-2">
             <div className="text-left font-medium">Review your company profile, brief and price</div>
-            <div className="text-left">Phase-one checklists from the review guide</div>
+            <div className="text-left">Practical checklists for the preview</div>
             <div className="text-left text-blue-400 underline"><Link href="/guides">constructa.co/guides</Link></div>
 
             <div className="text-left font-medium">Behind the build: Constructa&apos;s approach</div>
-            <div className="text-left">Updates from the team as the review progresses</div>
+            <div className="text-left">Updates from the team as we prepare for release</div>
             <div className="text-left text-blue-400 underline"><a href="https://www.linkedin.com/company/constructa-co">linkedin.com/company/constructa-co</a></div>
 
-            <div className="text-left font-medium">Preview access and phase-one scope</div>
-            <div className="text-left">What is in the review and what still needs release verification</div>
+            <div className="text-left font-medium">Preview access and scope</div>
+            <div className="text-left">What is in the preview and what still needs checking before release</div>
             <div className="text-left text-blue-400 underline"><Link href="/pricing">constructa.co/pricing</Link></div>
           </div>
         </div>

@@ -32,9 +32,9 @@ export const aboutCaptures = {
       'docs/evidence/marketing-product-screenshots-2026-11-15/01-estimate-price-adjustments-1440x900.jpg',
     width: 1440,
     height: 2367,
-    alt: 'Constructa estimating screen from a synthetic phase-one journey. It shows the Price adjustments panel with percentage fields for overhead, risk and profit, an optional discount reason, and a grey control reading No changes to save when nothing has changed.',
+    alt: 'Constructa estimating screen from a sample job using made-up data. It shows the Price adjustments panel with percentage fields for overhead, risk and profit, an optional discount reason, and a grey control reading No changes to save when nothing has changed.',
     caption:
-      'The current review interface · synthetic journey fixture capture from 15 November 2026 · made-up job data · simulated saves.',
+      'An example estimating screen · captured on 15 November 2026 · made-up job data · simulated saves.',
     capturedOn: '2026-11-15',
     capturedLabel: '15 November 2026',
   },
@@ -44,9 +44,9 @@ export const aboutCaptures = {
       'docs/evidence/marketing-product-screenshots-2026-11-15/02-programme-saved-stages-1440x900.jpg',
     width: 1440,
     height: 2126,
-    alt: 'Constructa programme screen from a synthetic phase-one journey. It shows saved stages named Strip out and First fix, each with stage lengths and dates in the proposal preview.',
+    alt: 'Constructa programme screen from a sample job using made-up data. It shows saved stages named Strip out and First fix, each with stage lengths and dates in the proposal preview.',
     caption:
-      'Saved programme stages in the current review interface · synthetic journey fixture capture from 15 November 2026 · made-up job data · simulated saves.',
+      'Example programme stages · captured on 15 November 2026 · made-up job data · simulated saves.',
     capturedOn: '2026-11-15',
     capturedLabel: '15 November 2026',
   },

@@ -60,7 +60,7 @@ describe('guides hub and articles', () => {
     expect(markup).not.toMatch(/<main[\s\S]*<main/);
     expect(markup).toContain('href="/guides/review-brief-and-price"');
     expect(markup).toContain('href="/guides/programme-and-proposal-before-sharing"');
-    expect(markup).toContain('existing review account');
+    expect(markup).toContain('account already set up for this preview');
     expect(markup).not.toContain('<form');
     expect(markup).not.toMatch(/Plausible|Formspree|Google Analytics|<iframe/i);
   });

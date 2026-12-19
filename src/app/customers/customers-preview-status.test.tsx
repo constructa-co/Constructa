@@ -29,7 +29,7 @@ describe("customers preview status (cohort default)", () => {
   it("states phase-one review truthfully and routes preview access to pricing", () => {
     const html = renderCustomers("cohort");
 
-    expect(html).toContain("phase-one review");
+    expect(html).toContain("product preview");
     expect(html).toContain("not currently offered for live customer work");
     expect(html).toMatch(/href="\/pricing"[^>]*>Preview access/);
     expect(html).toMatch(/href="\/contact"[^>]*>Get in touch/);
@@ -65,7 +65,7 @@ describe("customers page (full launch profile)", () => {
     expect(html).toMatch(/href="\/contact"[^>]*>Get in touch/);
     expect(html).toMatch(/href="\/apply"[^>]*>Apply to the founding cohort/);
     expect(html).not.toContain("Join the waitlist");
-    expect(html).not.toContain("phase-one review");
+    expect(html).not.toContain("product preview");
   });
 
   it("exposes exactly one main landmark when composed with PublicChrome", () => {

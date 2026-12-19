@@ -93,7 +93,7 @@ describe("/apply wording follows the existing collection readiness (D149)", () =
   it("cohort, collection off: says applications are not collected here yet instead of inviting use of the form", () => {
     const html = render("cohort");
     expect(html).toContain("Applications for the founding cohort are not being collected here yet, so the form below can't send anything for now.");
-    expect(html).toContain("separate from signing in with an existing review account");
+    expect(html).toContain("separate from signing in with an account already set up for this preview");
     expect(html).not.toContain("use this form if you want to express interest");
     expect(html).toContain("Submission unavailable");
   });

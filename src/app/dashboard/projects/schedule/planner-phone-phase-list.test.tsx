@@ -60,9 +60,9 @@ describe("CON-043 phone programme phase list", () => {
 
     it("matches the same canonical stage dates and working durations as the desktop inline labels", () => {
         const html = render();
-        expect(phoneStageDates(html)).toEqual(["19 Oct – 23 Oct", "26 Oct – 30 Oct", "2 Nov – 6 Nov"]);
-        expect(desktopInlineDates(html)).toEqual(phoneStageDates(html));
-        const hours = [...html.matchAll(/data-planner-phone-phase-dates[^>]*>[^<]*<span> · (\d+)h<\/span>/g)].map(m => m[1]);
+        expect(phoneStageDates(html)).toEqual(["19 Oct 2026 – 23 Oct 2026", "26 Oct 2026 – 30 Oct 2026", "2 Nov 2026 – 6 Nov 2026"]);
+        expect(desktopInlineDates(html)).toEqual(phoneStageDates(html).map(text => text.replace(/ \d{4}/g, "")));
+        const hours = [...html.matchAll(/data-planner-phone-phase-dates[^>]*>[^<]*<span[^>]*> · (\d+) labour hours?<\/span>/g)].map(m => m[1]);
         expect(hours).toEqual(["40", "40", "40"]);
         const durations = [...html.matchAll(/data-planner-phone-phase-duration[^>]*>([^<]+)</g)].map(m => m[1].trim());
         expect(durations).toEqual(["5 working days (1 week)", "5 working days (1 week)", "5 working days (1 week)"]);
@@ -111,6 +111,29 @@ for(const count of [6,16])it(`${count} stages: each editable row owns its corres
         expect(row).toContain(`value="Card stage ${i+1}"`);
         expect(row).toContain(`aria-label="Working days for stage ${i+1}: Card stage ${i+1}"`);
         expect(row).toContain(`aria-label="Starts after for stage ${i+1}: Card stage ${i+1}"`);
-        expect(row).toContain("40h");
+        expect(row).toContain("40 labour hours");
     }
+});
+
+
+describe("D260 phone programme context", () => {
+    it("labels the existing whole-programme bar scale, not each stage's own bounds", () => {
+        const html = render();
+        expect(html.match(/data-planner-phone-span-start="2026-10-19"/g)).toHaveLength(3);
+        expect(html.match(/data-planner-phone-span-end="2026-11-06"/g)).toHaveLength(3);
+        expect(html.match(/>Scale start<\/dt>/g)).toHaveLength(3);
+        expect(html.match(/>Scale end<\/dt>/g)).toHaveLength(3);
+    });
+    it("includes both years when the existing stage dates cross a year boundary without mutating phases", () => {
+        const stages = [phase("Cross-year stage", 0, 10)]; const before = JSON.stringify(stages);
+        const dates = phoneStageDates(render(stages, "2026-12-28"))[0];
+        expect(dates).toContain("2026"); expect(dates).toContain("2027");
+        expect(JSON.stringify(stages)).toBe(before);
+    });
+    it.each([[1, "1 labour hour"], [.4, "0 labour hours"]])("labels existing rounded hours %s without changing their value", (hours, expected) => {
+        const stages = [{ ...phase("Hours", 0), manhours: Number(hours) }]; const before = JSON.stringify(stages);
+        const html = render(stages);
+        expect(html).toContain(expected); expect(html).not.toContain(`${expected}s`);
+        expect(JSON.stringify(stages)).toBe(before);
+    });
 });

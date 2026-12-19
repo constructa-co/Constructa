@@ -56,7 +56,7 @@ describe("five-day detailed planner date presentation", () => {
     it("finishes the reported three-stage programme on 6 November, not the next Monday", () => {
         const html = render();
         expect(html).toContain("6 Nov");
-        expect(html).toContain('data-planner-phone-phase-dates="true">2 Nov – 6 Nov');
+        expect(html).toContain('data-planner-phone-phase-dates="true">2 Nov 2026 – 6 Nov 2026');
         expect(html).not.toMatch(/Completion<\/p><p[^>]*>9 Nov/);
         expect(html).toContain("15 working days (3 weeks)");
         expect(html).toContain("15 working days / 19 calendar days");
@@ -66,9 +66,9 @@ describe("five-day detailed planner date presentation", () => {
     it("labels every stage by its first and last working day", () => {
         const html = render();
         expect(html).toContain(">19 Oct</time>");
-        expect(html).toContain("19 Oct – 23 Oct");
-        expect(html).toContain("26 Oct – 30 Oct");
-        expect(html).toContain("2 Nov – 6 Nov");
+        expect(html).toContain("19 Oct 2026 – 23 Oct 2026");
+        expect(html).toContain("26 Oct 2026 – 30 Oct 2026");
+        expect(html).toContain("2 Nov 2026 – 6 Nov 2026");
     });
 
     it("uses two-line 10px column headers for calc and working days without tiny subcaptions", () => {
@@ -112,7 +112,7 @@ describe("five-day detailed planner date presentation", () => {
 
     it("keeps gaps in the canonical programme duration", () => {
         const html = render([phase("First", 0), phase("Last", 14)]);
-        expect(html).toContain("2 Nov – 6 Nov");
+        expect(html).toContain("2 Nov 2026 – 6 Nov 2026");
         expect(html).toContain("15 working days / 19 calendar days");
     });
 
@@ -124,7 +124,7 @@ describe("five-day detailed planner date presentation", () => {
 
     it.each([4, 6, 7])("ignores an old browser-only %i-day override rather than diverging from the saved job", days => {
         const html = render(phases, "2026-10-19", days);
-        expect(html).toContain("2 Nov – 6 Nov");
+        expect(html).toContain("2 Nov 2026 – 6 Nov 2026");
         expect(html).toContain("15 working days / 19 calendar days");
     });
 

@@ -9,7 +9,7 @@ export default async function PhoneProgrammeFixture(props: { searchParams: Promi
     const commercial = (await props.searchParams).scenario === "commercial";
     const id = commercial ? "synthetic-commercial-phone-fields" : "synthetic-domestic-phone-fields";
     const phases: PlannerPhase[] = Array.from({ length: commercial ? 16 : 6 }, (_, i) => ({
-        name: `TEST DATA Stage ${i + 1}`, startOffset: i * 7, manualDays: 5, calculatedDays: 5,
+        name: i === 0 ? "TEST DATA Stage 1 — shared long activity prefix with waterproofing and careful finishing" : `TEST DATA Stage ${i + 1}`, startOffset: i * 7, manualDays: 5, calculatedDays: 5,
         manhours: 40, ...(i > 0 ? { dependsOn: [i - 1] } : {}),
     }));
     return <main className="max-w-7xl mx-auto p-3 sm:p-8">

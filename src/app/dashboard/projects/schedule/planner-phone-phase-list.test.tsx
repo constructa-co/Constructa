@@ -114,3 +114,23 @@ for(const count of [6,16])it(`${count} stages: each editable row owns its corres
         expect(row).toContain("40h");
     }
 });
+
+
+describe("D261 plain contractor programme wording", () => {
+    for (const count of [6, 16]) it(`${count} stages: explains labour hours and drag controls without changing values`, () => {
+        const stages = Array.from({length: count}, (_, i) => phase(`Stage ${i + 1}`, i * 7));
+        const before = JSON.stringify(stages); const html = render(stages, "2027-01-04");
+        expect(html).toContain(">Labour hours</p>");
+        expect(html).toContain("Total labour hours divided by this job&#x27;s productive hours per day");
+        expect(html).toContain("Drag the bar to move it or the handle on its right to change its length.");
+        expect(html).toContain("Marks and handles do not add days.");
+        expect(html).not.toMatch(/Manhours|manhours|Weekly move and resize snapping is unchanged|ticks and grips are controls/);
+        if (count === 16) expect(html).toContain("Moving a bar or changing its length still snaps to weeks.");
+        expect(JSON.stringify(stages)).toBe(before);
+        expect(html).toContain(`${count * 40}h`);
+    });
+    it("uses the same wording for no recorded labour hours", () => {
+        const html = render([{ ...phase("Saved stage", 0), manhours: 0 }]);
+        expect(html).toContain("No labour hours"); expect(html).not.toMatch(/Manhours|manhours/);
+    });
+});

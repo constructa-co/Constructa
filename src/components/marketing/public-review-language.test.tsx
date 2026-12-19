@@ -11,7 +11,7 @@ import { GUIDE_ARTICLES } from '@/lib/marketing-guides';
 import { aboutCaptures } from './about-image-provenance';
 vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({}) }));
 afterEach(() => vi.unstubAllEnvs());
-const oldCopy = /\bphase[- ]one\b|\breview accounts?\b|synthetic journey fixture|no add-on checkout|review interface/i;
+const oldCopy = /\bphase[- ]one\b|\breview accounts?\b|synthetic journey fixture|no add-on checkout|\breview interface\b/i;
 function visible(html: string) { return html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '); }
 describe('D263 public contractor copy', () => {
     it.each([['home', PhaseOneHome], ['features', PhaseOneFeatures], ['preview', PhaseOnePricing], ['cohort About', PhaseOneAbout], ['full About', FullAboutPage], ['contact', PhaseOneContact], ['guides', GuidesHub], ['apply', PhaseOneFoundingCohortApply], ['footer', MarketingFooter]] as const)('%s uses visitor wording without changing internal identifiers', (_name, Component) => {

@@ -107,7 +107,7 @@ describe('phase-one product screenshots', () => {
       'Offline render: these component images do not verify live accounts, saving, email or publication.',
       'Controls may change before release.',
       'Example screens',
-      'From the ppreview interface.',
+      'From the preview interface.',
     ]) expect(visible).toContain(fact);
   });
 

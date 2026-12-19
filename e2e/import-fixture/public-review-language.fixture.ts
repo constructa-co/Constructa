@@ -33,8 +33,8 @@ for (const width of [375, 1440]) test(`public preview wording ${width}`, async (
         }));
         records.push({ route, ...record });
         writeFileSync(info.outputPath(`public-language-${width}.json`), JSON.stringify({ width, records, writes }, null, 2));
-        expect.soft(record.text, route).not.toMatch(/\bphase[- ]one\b|\breview accounts?\b|synthetic journey fixture|no add-on checkout|review interface/i);
-        for (const alt of record.imageAlts) expect.soft(alt, route).not.toMatch(/synthetic phase-one journey|review interface/i);
+        expect.soft(record.text, route).not.toMatch(/\bphase[- ]one\b|\breview accounts?\b|synthetic journey fixture|no add-on checkout|\breview interface\b/i);
+        for (const alt of record.imageAlts) expect.soft(alt, route).not.toMatch(/synthetic phase-one journey|\breview interface\b/i);
         expect(record.pageWidth, route).toBeLessThanOrEqual(width);
     }
     expect(writes).toEqual([]);

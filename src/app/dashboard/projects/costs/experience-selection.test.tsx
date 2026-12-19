@@ -27,6 +27,11 @@ async function submit(patch: Patch = {}) { (nodes(view(patch)).find(n => n.type 
 beforeEach(() => { replay.state = undefined; replay.refs = []; replay.cursor = 0; replay.cleanups = []; replay.save.mockReset(); replay.work.mockReset(); });
 
 describe("explicit reviewed experience choices while pricing", () => {
+    it.each([0, 1, 2])("uses the saved selection count %i without changing choices", count => {
+        const selected = Array.from({ length: count }, (_, i) => `saved-${i}`);
+        expect(text(view({ source: source(selected) }))).toContain(`${count} saved selection ${count === 1 ? "value" : "values"}.`);
+        expect(replay.save).not.toHaveBeenCalled();
+    });
     it("starts closed with no default selection or writes", () => {
         expect(nodes(view()).some(n => n.type === "form")).toBe(false); expect(text(view())).toContain("0 saved selection values");
         expect(replay.save).not.toHaveBeenCalled(); expect(replay.work).not.toHaveBeenCalled();

@@ -91,7 +91,7 @@ function CohortCustomersPage() {
               release—it is not currently offered for live customer work.
             </p>
             <p className="text-lg text-gray-300 mb-6">
-              Preview details explains what is in scope for this review and what still needs release verification before
+              Preview details explain what is in scope for this review and what still needs release verification before
               live use.
             </p>
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">

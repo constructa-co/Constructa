@@ -24,7 +24,11 @@ function outputs(snapshot: ProposalPublicationSnapshot) {
 for (const count of [12, 55]) describe(`${count} synthetic client rows shift wording`, () => {
     it("uses singular and plural in newly prepared proposal and actual PDF text", () => {
         const snapshot = sample(count), before = JSON.stringify(snapshot);
-        const { html, pdf } = outputs(snapshot);
+        const { doc, html, pdf } = outputs(snapshot);
+        const items = doc.sections.flatMap(section => section.blocks.flatMap(block => block.type === "price" ? block.groups.flatMap(group => group.items) : []));
+        expect(items.find(item => item.description === "Unique synthetic work 1")?.quantity).toBe("1 shift");
+        expect(html).toMatch(/>1 shift</);
+        expect(pdf.split("\n")).toContain("1 shift");
         for (const text of [html, pdf]) {
             expect(text).toContain("1 shift");
             expect(text).toContain("0.5 shifts");

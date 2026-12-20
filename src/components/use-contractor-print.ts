@@ -7,7 +7,8 @@ import "./contractor-print.css";
 export function useContractorPrint() {
     const root = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        const media = window.matchMedia("print");
+        if (typeof window === "undefined" || typeof document === "undefined" || typeof window.addEventListener !== "function") return;
+        const media = typeof window.matchMedia === "function" ? window.matchMedia("print") : null;
         const mirrors: { field: HTMLElement; text: HTMLElement }[] = [];
         const clear = () => {
             for (const { field, text } of mirrors) { field.removeAttribute("data-contractor-print-mirrored"); text.remove(); }
@@ -27,11 +28,11 @@ export function useContractorPrint() {
                 field.after(text); field.setAttribute("data-contractor-print-mirrored", ""); mirrors.push({ field, text });
             }
         };
-        const change = () => { if (media.matches) capture(); else clear(); };
-        media.addEventListener("change", change);
+        const change = () => { if (media?.matches) capture(); else clear(); };
+        media?.addEventListener?.("change", change);
         window.addEventListener("beforeprint", capture); window.addEventListener("afterprint", clear);
-        if (media.matches) capture();
-        return () => { clear(); media.removeEventListener("change", change); window.removeEventListener("beforeprint", capture); window.removeEventListener("afterprint", clear); };
+        if (media?.matches) capture();
+        return () => { clear(); media?.removeEventListener?.("change", change); window.removeEventListener("beforeprint", capture); window.removeEventListener("afterprint", clear); };
     }, []);
     return root;
 }

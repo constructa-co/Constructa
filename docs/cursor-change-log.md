@@ -1930,3 +1930,10 @@ D260 fixture follow-up: all four new phone-card cases passed, but the shared lon
 Original finding18 remains on main51f88: Manhours, weekly move/resize snapping jargon and ticks/grips wording. Contractor schedule text now says Labour hours, explains that moving a bar or changing its length still snaps to weeks, and describes dragging the bar/right-hand handle without treating marks or handles as extra days. Summary/no-hours/tooltip/regeneration refusal/empty instructions use consistent labour-hours wording. Only seven text substitutions: no handlers, snapping rules, date/duration/hour values, money, rounding, calculations, layout classes, storage or client/issued/frozen renderers change. Test-first390f2ad3 records genuine cloudRED; existing375/1440 fixture captures and full exact-head cloudCI/output comparison are retained in private D261 handoff. Draft only; no release authority.
 
 D261 test-scope follow-up: check rendered visible body text for old wording, rather than textContent that also includes Next serialized props with unchanged manhours field names. All positive wording assertions, values, geometry and no-write guards remain. Application bytes unchanged from reviewedb0629d86.
+
+## D269 — contractor current-working-view print
+
+- Scoped print-only styling hides contractor navigation/actions and keeps warnings/internal basis/current field values as plain text.
+- Reuses existing programme phone stage/date summaries; does not synthesize a client document or change frozen renderers.
+- beforeprint/media-entry mirrors are inert text only and removed after printing; no form state/save/data mutation.
+- Existing offline browser baseline plus exact candidate CI/review/output identity tracked privately; held for Rob.

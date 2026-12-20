@@ -1937,3 +1937,10 @@ D261 test-scope follow-up: check rendered visible body text for old wording, rat
 - Reuses existing programme phone stage/date summaries; does not synthesize a client document or change frozen renderers.
 - beforeprint/media-entry mirrors are inert text only and removed after printing; no form state/save/data mutation.
 - Existing offline browser baseline plus exact candidate CI/review/output identity tracked privately; held for Rob.
+
+### D272 — phone total-dock spacing
+- Test-first existing offline EstimateClient cases at375/430, domestic12/commercial55, expanded/collapsed dock, last control and focused opening draft. No saves or client-output changes.
+- Candidate: measure actual dock height without React/estimate state changes; phone screen-only bottom reserve and scroll margins include the unchanged sticky offset/safe-area. Desktop/print/sticky position/default disclosure unchanged.
+- Independent source review identified omitted role=status notice clearance; include it alongside alerts in the same phone-only scroll-margin selector. No runtime notice failure claimed.
+- Actual first candidate cloud run cleared overlap but commercial focus missed unchanged8px gap by0.2–0.7px; increase the layout cushion16→24px. Tests, thresholds, retries and timeouts unchanged.
+- 4932 retained one commercial8px-gap failure despite larger reserve. Fixture now focuses with preventScroll before its existing explicit instant scroll: avoid competing native focus smooth scroll (global html scroll-behavior:smooth). All focus/geometry thresholds, captures, retries/timeouts unchanged; application byte-identical4932. Diagnosis source-supported, no trace-based cause claim.

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import ClientSchedulePage from "@/app/dashboard/projects/schedule/client-page";
 import type { PlannerPhase } from "@/lib/planner-phases";
 export const dynamic = "force-dynamic";
-export default async function PhoneProgrammeFixture(props: { searchParams: Promise<{ scenario?: string }> }) {
+export default async function PhoneProgrammeFixture(props: { searchParams: Promise<{ scenario?: string; printReview?: string }> }) {
     if (process.env.CONSTRUCTA_IMPORT_FIXTURE !== "1") notFound();
     const commercial = (await props.searchParams).scenario === "commercial";
     const id = commercial ? "synthetic-commercial-phone-fields" : "synthetic-domestic-phone-fields";
@@ -12,6 +12,7 @@ export default async function PhoneProgrammeFixture(props: { searchParams: Promi
         name: `TEST DATA Stage ${i + 1}`, startOffset: i * 7, manualDays: 5, calculatedDays: 5,
         manhours: 40, ...(i > 0 ? { dependsOn: [i - 1] } : {}),
     }));
+    if ((await props.searchParams).printReview === "1") phases[0] = { ...phases[0], name: "TEST DATA Stage 1 — long name retained when the dated plan needs review", calculatedDays: 0, manualDays: null, needsReview: true };
     return <main className="max-w-7xl mx-auto p-3 sm:p-8">
         <p>TEST DATA — real detailed planner, static synthetic phases. No account, save, provider or database tested.</p>
         <ClientSchedulePage project={{ id, name: commercial ? "Synthetic commercial fit-out" : "Synthetic domestic extension",

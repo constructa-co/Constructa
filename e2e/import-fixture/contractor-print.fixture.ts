@@ -28,3 +28,11 @@ for (const scenario of ['domestic','commercial']) for (const screen of ['estimat
  }
  await page.emulateMedia({media:'screen'});await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));expect(await fields()).toEqual(before);expect(await page.locator('[data-contractor-print-value]').count()).toBe(0);
 });
+
+for(const scenario of ['domestic','commercial'])test(`print programme without dated summaries ${scenario}`,async({page},info)=>{
+ test.skip(info.project.name!=='desktop','Synthetic current view with one zero-day review stage; no persistence proof.');await page.setViewportSize({width:794,height:1123});const writes:string[]=[];
+ await page.route('**/*',route=>{const r=route.request();if(!['GET','HEAD'].includes(r.method())||new URL(r.url()).hostname!=='127.0.0.1'){writes.push(r.method());return route.abort();}return route.continue();});
+ await page.goto(`/admin-e2e-import-fixture/phone-programme?scenario=${scenario}&printReview=1`);const names=page.locator('input[aria-label^="Stage "][aria-label$=" name"]');const before=await names.evaluateAll(nodes=>nodes.map(n=>(n as HTMLInputElement).value));await expect(page.locator('[data-planner-review-notice]')).toBeVisible();await expect(page.locator('[data-planner-phone-phase]')).toHaveCount(0);
+ await page.emulateMedia({media:'print'});await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));const mirrors=await page.locator('[data-contractor-print-value]').allTextContents();await page.screenshot({path:info.outputPath(`print-programme-review-${scenario}.png`),fullPage:true});writeFileSync(info.outputPath(`print-programme-review-${scenario}.json`),JSON.stringify({before,mirrors,writes}));
+ for(const name of before)expect(mirrors).toContain(name);await expect(page.locator('[data-planner-review-notice]')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(794);expect(await names.evaluateAll(nodes=>nodes.map(n=>(n as HTMLInputElement).value))).toEqual(before);expect(writes).toEqual([]);
+});

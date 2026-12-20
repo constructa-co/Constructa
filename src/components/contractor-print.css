@@ -25,9 +25,10 @@
     [data-contractor-print="programme"] [data-planner-editing-table-scroll],
     [data-contractor-print="programme"] [data-planner-editing-table-scroll] > div,
     [data-contractor-print="programme"] [data-planner-editing-table-scroll] > div > div { min-width: 0 !important; width: 100% !important; display: block; }
-    [data-planner-editing-table-scroll] div:has(> [data-planner-phone-phase]) { height: auto !important; display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); break-inside: avoid; }
-    [data-planner-editing-table-scroll] div:has(> [data-planner-phone-phase]) > div { width: auto !important; min-width: 0 !important; }
-    [data-planner-editing-table-scroll] div:has(> [data-planner-phone-phase]) [data-planner-phone-phase] { display: block !important; grid-column: 1 / -1; }
-    [data-planner-editing-table-scroll] div:has(> [data-planner-phone-phase]) .lg\:hidden { display: block !important; }
-    [data-contractor-print-stage-name-editor], [data-contractor-print="programme"] [data-planner-full-names] { display: none !important; }
+    [data-planner-editing-table-scroll] div:has(> [data-contractor-print-stage-name-editor]) { height: auto !important; display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); break-inside: avoid; }
+    [data-planner-editing-table-scroll] div:has(> [data-contractor-print-stage-name-editor]) > div { width: auto !important; min-width: 0 !important; }
+    [data-planner-editing-table-scroll] div:has(> [data-contractor-print-stage-name-editor]) [data-planner-phone-phase] { display: block !important; grid-column: 1 / -1; }
+    [data-planner-editing-table-scroll] div:has(> [data-contractor-print-stage-name-editor]) .lg\:hidden { display: block !important; }
+    [data-planner-editing-table-scroll] div:has(> [data-planner-phone-phase]) > [data-contractor-print-stage-name-editor], [data-contractor-print="programme"] [data-planner-full-names] { display: none !important; }
+    [data-contractor-print-stage-name-editor] [data-planner-name-slot] { height: auto !important; }
 }

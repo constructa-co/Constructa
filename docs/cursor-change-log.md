@@ -1947,3 +1947,4 @@ D261 test-scope follow-up: check rendered visible body text for old wording, rat
 
 ## D283 — temporary internal resource-cost review
 - Test-first baseline on fresh mainb4: port only existing351 internal review assertions and 12/55-line client-price protection cases; application source unchanged pending genuine cloud RED. No352/schema/persisted provenance/hours multiplier/scheduling change. Existing CRUD, pending/uncertain/unsaved and price refusals remain controls.
+- Source preservation check found351’s persisted client-bill Apply refusal is not on currentmain. Added its original direct/stale-caller, unknown classification, membership and in-flight recheck tests before porting that safeguard; no new columns/RPC/endpoint. Earlierbaselineactualresource-opening4RED recorded. Application still unchanged.

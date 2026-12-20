@@ -1,4 +1,5 @@
 "use client";
+import { useContractorPrint } from "@/components/use-contractor-print";
 
 import { stageDurationDisplay, type StageDurationDisplay } from "@/lib/stage-duration-display";
 
@@ -187,6 +188,7 @@ interface DragState {
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 export default function ClientSchedulePage({ project, estimate, projectId, plannerDraftViewerScope }: Props) {
+    const printRef = useContractorPrint();
     const workingPattern = resolveJobWorkingPattern(project.programme_working_pattern);
     const bankHolidayDivision = resolveUkBankHolidayDivision(project.region);
     const programmeCalendar = resolveProgrammeCalendar(project.programme_working_pattern, bankHolidayDivision);
@@ -1094,7 +1096,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     // ── Render ────────────────────────────────────────────────────────────
     if (!workingPattern) return <p role="alert">Check this job&apos;s saved working days before editing its programme.</p>;
     return (
-        <div className="space-y-6">
+        <div ref={printRef} data-contractor-print="programme" className="space-y-6">
 
             {/* ── Header ── */}
             <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -1305,7 +1307,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl lg:overflow-x-auto lg:max-h-[75vh]">
                     <div data-planner-editing-table-scroll className={`overflow-x-auto lg:overflow-x-visible ${phoneEditor.editorScroll}`}>
                     {/* Column headers */}
-                    <div className={`flex min-w-[460px] lg:min-w-[900px] border-b border-slate-700/50 bg-slate-900/40 lg:sticky lg:top-0 lg:z-40 lg:bg-slate-900 ${phoneEditor.columnHeader}`}>
+                    <div data-contractor-print-controls className={`flex min-w-[460px] lg:min-w-[900px] border-b border-slate-700/50 bg-slate-900/40 lg:sticky lg:top-0 lg:z-40 lg:bg-slate-900 ${phoneEditor.columnHeader}`}>
                         <div className="flex shrink-0 w-full lg:w-auto lg:sticky lg:left-0 lg:z-10 lg:bg-slate-900">
                             <div className="w-[216px] lg:w-[264px] shrink-0 border-r border-slate-700/50 px-3 py-2.5">
                                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Phase / Trade</span>
@@ -1358,10 +1360,10 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                 const predIdx    = phase.dependsOn?.[0];
 
                                 return (
-                                    <div key={idx} className={`flex border-b border-slate-700/30 last:border-0 hover:bg-slate-700/10 transition-colors ${phoneEditor.editorRow}`} style={{ height: ROW_H }}>
+                                    <div key={idx} data-contractor-print-stage className={`flex border-b border-slate-700/30 last:border-0 hover:bg-slate-700/10 transition-colors ${phoneEditor.editorRow}`} style={{ height: ROW_H }}>
 
                                         {/* Name + dates */}
-                                        <div className={`w-[216px] lg:w-[264px] px-3 flex flex-col justify-center border-r border-slate-700/30 ${phoneEditor.identityField}`}>
+                                        <div data-contractor-print-stage-name-editor className={`w-[216px] lg:w-[264px] px-3 flex flex-col justify-center border-r border-slate-700/30 ${phoneEditor.identityField}`}>
                                             <span className="lg:hidden mb-1 text-xs text-slate-300" aria-hidden="true">Phase / trade</span>
                                             <div className="flex items-center gap-1.5">
                                                 <div className={`w-2 h-2 rounded-full shrink-0 ${tone.dot}${isFinalWeek ? " ring-1 ring-offset-1 ring-offset-slate-900 ring-yellow-400" : ""}`} />
@@ -1454,7 +1456,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
 
                         {/* ── Gantt track ── */}
                         <div
-                            ref={ganttRef}
+                            ref={ganttRef} data-contractor-print-controls
                             className={`hidden lg:block flex-1 relative overflow-hidden select-none${isDragging ? " cursor-grabbing" : ""}`}
                             style={{ height: totalHeight }}
                         >

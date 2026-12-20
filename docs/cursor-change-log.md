@@ -1883,3 +1883,10 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Actual baseline cloud failures: two closed-label/name component targets, two simple parent grouped-context targets and two Advanced ordinal-context targets. Minimal repair compacts only grouped closed buttons and passes actual line/description/current-section accessible context; no editor state, callback, action, pricing or grouping changes. Seven new unit and eight browser regressions unchanged. Local candidate pending independent review and immutable BEFORE inspection.
 - Independent review found three obsolete Advanced browser text expectations; updated exact compact text plus full current-activity accessible names. Ungrouped simple accessible name now remains identical to visible wording. Suppressed only the repeated saved-row section span when a visible grouped heading exists; quantity/rate/type/badges remain. Two focused tests precede this follow-up; no claim of separate cloud RED for those refinements.
 - Targeted review corrected the legacy fixture's initial paving accessible ordinal to Line 2 (excavation precedes it in Groundworks); after sole-line regroup it remains Line 1. Product and all new regressions unchanged.
+
+## D269 — contractor current-working-view print
+
+- Scoped print-only styling hides contractor navigation/actions and keeps warnings/internal basis/current field values as plain text.
+- Reuses existing programme phone stage/date summaries; does not synthesize a client document or change frozen renderers.
+- beforeprint/media-entry mirrors are inert text only and removed after printing; no form state/save/data mutation.
+- Existing offline browser baseline plus exact candidate CI/review/output identity tracked privately; held for Rob.

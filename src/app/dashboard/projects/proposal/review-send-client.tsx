@@ -1,4 +1,5 @@
 "use client";
+import { useContractorPrint } from "@/components/use-contractor-print";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -166,6 +167,7 @@ const PROPOSAL_LEAVE_WARNING =
     "Your proposal has changes that are not saved yet.\n\nPress Cancel to stay here and save them, or OK to leave without saving.";
 
 export default function ReviewSendClient({ context, caseStudies, lockReason, estimateIssue, publications, server, now, coverPhotoEnabled = false }: Props) {
+    const printRef = useContractorPrint();
     const { theme } = useTheme();
     const isDark = theme === "dark";
     const s = workspaceStyles(isDark);
@@ -602,7 +604,7 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
     );
 
     return (
-        <div className={`${ui.workspace} ${!locked && preparing ? ui.withDraftSaveBar : ""} space-y-5`} data-dark={isDark ? "true" : undefined} onClickCapture={(event) => {
+        <div ref={printRef} data-contractor-print="proposal" className={`${ui.workspace} ${!locked && preparing ? ui.withDraftSaveBar : ""} space-y-5`} data-dark={isDark ? "true" : undefined} onClickCapture={(event) => {
             // Existing in-page fixes still reveal their mounted preparation fields.
             const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
             const hash = anchor?.getAttribute("href");

@@ -1,4 +1,5 @@
 "use client";
+import { useContractorPrint } from "@/components/use-contractor-print";
 import ClientSellingPricePreview from "./client-selling-price-preview";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -158,6 +159,7 @@ export default function EstimateClient({
     pricingAssistantEnabled = false,
     pricingAssistantOffReason = null,
 }: Props) {
+    const printRef = useContractorPrint();
     const { theme } = useTheme();
     const isDark = theme === "dark";
     const s = workspaceStyles(isDark);
@@ -747,7 +749,7 @@ export default function EstimateClient({
     );
 
     return (
-        <div className={`${ui.root} space-y-5`} data-theme={isDark ? "dark" : "light"}>
+        <div ref={printRef} data-contractor-print="estimate" className={`${ui.root} space-y-5`} data-theme={isDark ? "dark" : "light"}>
             <PricingFocus revision={state} />
             <div className={ui.header}>
                 <p className={ui.eyebrow}>From a clear brief to a considered price</p>

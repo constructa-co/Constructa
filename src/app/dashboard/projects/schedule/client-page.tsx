@@ -158,6 +158,10 @@ function fmtDate(date: Date): string {
     return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
+function fmtPhoneDate(date: Date): string {
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
 function fmtDateFull(date: Date): string {
     return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" });
 }
@@ -1645,6 +1649,9 @@ function plannerPhonePhaseSummaries({
     }));
     const spanStart = Math.min(...stageTimes.map(t => t.start));
     const spanMs = Math.max(...stageTimes.map(t => t.end)) - spanStart;
+    // Labels describe the existing whole-programme scale; bar positions are unchanged.
+    const scaleStartDate = displayPlan.stages.reduce((date, stage) => stage.start_date < date ? stage.start_date : date, displayPlan.stages[0]?.start_date ?? "");
+    const scaleEndDate = displayPlan.stages.reduce((date, stage) => stage.end_date > date ? stage.end_date : date, displayPlan.stages[0]?.end_date ?? "");
     return phases.map((phase, idx) => {
         const stage = displayPlan.stages[idx];
         if (!stage) return null;
@@ -1671,12 +1678,16 @@ function plannerPhonePhaseSummaries({
                     </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-400 pl-4" data-planner-phone-phase-dates>
-                    {durationDisplays[idx].placeholder && "Placeholder dates: "}{fmtDate(start)} – {fmtDate(end)}
-                    {phase.manhours > 0 && <span> · {Math.round(phase.manhours)}h</span>}
+                    {durationDisplays[idx].placeholder && "Placeholder dates: "}{fmtPhoneDate(start)} – {fmtPhoneDate(end)}
+                    {phase.manhours > 0 && <span> · {Math.round(phase.manhours)} labour {Math.round(phase.manhours) === 1 ? "hour" : "hours"}</span>}
                 </p>
                 <div className="relative mt-2 ml-4 h-1.5 rounded-full bg-slate-700/50" aria-hidden="true" data-planner-phone-phase-span>
                     <div className={`absolute inset-y-0 rounded-full ${tone.dot}`} style={{ left: `${left}%`, width: `${width}%`, ...(durationDisplays[idx].placeholder ? { backgroundImage: "repeating-linear-gradient(135deg, transparent 0px, transparent 4px, rgba(0,0,0,.5) 4px, rgba(0,0,0,.5) 7px)" } : {}) }} />
                 </div>
+                <dl aria-label="Whole programme bar scale" data-planner-phone-span-labels className="mt-1 ml-4 grid grid-cols-2 gap-2 text-xs text-slate-300">
+                    <div className="min-w-0"><dt>Scale start</dt><dd className="break-words" data-planner-phone-span-start={scaleStartDate}>{fmtPhoneDate(new Date(scaleStartDate + "T00:00:00"))}</dd></div>
+                    <div className="min-w-0 text-right"><dt>Scale end</dt><dd className="break-words" data-planner-phone-span-end={scaleEndDate}>{fmtPhoneDate(new Date(scaleEndDate + "T00:00:00"))}</dd></div>
+                </dl>
             </div>
         );
     });

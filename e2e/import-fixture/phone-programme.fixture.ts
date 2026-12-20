@@ -14,7 +14,7 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
             if (new URL(request.url()).hostname !== "127.0.0.1") return route.abort();
             return route.continue();
         });
-        await page.goto(`/admin-e2e-import-fixture/phone-programme?scenario=${scenario}`);
+        await page.goto(`/admin-e2e-import-fixture/phone-programme?scenario=${scenario}&longNames=1`);
         const table = page.locator("[data-planner-editing-table-scroll]");
         const names = table.locator("input:not([type])");
         const count = scenario === "commercial" ? 16 : 6;
@@ -51,7 +51,15 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
             });
             return { associations, clientWidth: root.clientWidth, scrollWidth: root.scrollWidth, left: bounds.left, right: bounds.right, fields, rows, bars };
         });
-        writeFileSync(info.outputPath(`phone-fields-${scenario}-${width}.json`), JSON.stringify({ width, scenario, dates, values, metrics }, null, 2));
+        const canonicalDates = await page.locator("time").evaluateAll(nodes => nodes.map(node => node.getAttribute("datetime")));
+        const barStyles = await page.locator("[data-planner-phone-phase-span] > div").evaluateAll(nodes => nodes.map(node => node.getAttribute("style")));
+        const cards = await page.locator("[data-planner-phone-phase]").evaluateAll(nodes => nodes.map(node => ({
+            dates: node.querySelector("[data-planner-phone-phase-dates]")?.textContent,
+            scaleStart: node.querySelector("[data-planner-phone-span-start]")?.getAttribute("data-planner-phone-span-start"),
+            scaleEnd: node.querySelector("[data-planner-phone-span-end]")?.getAttribute("data-planner-phone-span-end"),
+            scaleLabels: node.querySelector("[data-planner-phone-span-labels]")?.textContent,
+        })));
+        writeFileSync(info.outputPath(`phone-fields-${scenario}-${width}.json`), JSON.stringify({ width, scenario, dates, values, metrics, canonicalDates, barStyles, cards }, null, 2));
         await table.screenshot({ path: info.outputPath(`phone-fields-${scenario}-${width}-editor.png`) });
         if (width === 375) {
             expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
@@ -84,11 +92,19 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         expect(await page.locator("[data-planner-phone-phase-dates]").allTextContents()).toEqual(dates);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         expect(blocked).toEqual([]);
+        for (const card of cards) {
+            expect(card.dates?.match(/\b2027\b/g)).toHaveLength(2);
+            expect(card.dates).toContain("40 labour hours");
+            expect(card.scaleStart).toBe(canonicalDates[0]);
+            expect(card.scaleEnd).toBe(canonicalDates[canonicalDates.length - 1]);
+            expect(card.scaleLabels).toContain("Scale start"); expect(card.scaleLabels).toContain("Scale end");
+        }
         if (width === 375) {
+            await expect(page.locator("[data-planner-phone-phase]").first()).toContainText("shared long activity prefix with waterproofing and careful finishing");
             expect(metrics.associations.map(row => row.summaryIndex)).toEqual(Array.from({ length: count }, (_, i) => String(i)));
             expect(metrics.associations.map(row => row.dates)).toEqual(dates);
             for (const row of metrics.associations) {
-                expect(row.duration).toContain("5 working days");expect(row.dates).toContain("40h");expect(row.span).toBe(true);
+                expect(row.duration).toContain("5 working days");expect(row.dates).toContain("40 labour hours");expect(row.span).toBe(true);
             }
         }
     });

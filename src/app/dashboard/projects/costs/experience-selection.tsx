@@ -47,7 +47,7 @@ export default function PricingExperienceEditor({ projectId, source, lockReason,
         <p className={`mt-2 text-sm ${s.muted}`}>Choose from your saved past jobs while pricing. No job history is generated or changed here. Choosing does not save or send a proposal.</p>
         {sourceChanged && <p role="alert" className={`mt-3 text-sm ${s.errorText}`}>The project, choices or experience sources changed. Your draft is retained; reload to review before editing again.</p>}
         {!state.editing ? <>
-            <p className={`my-4 text-sm ${s.body}`}>{(state.saved.selected ?? []).length} saved selection values. This is not a count of jobs that will appear.</p>
+            <p className={`my-4 text-sm ${s.body}`}>{(state.saved.selected ?? []).length} saved selection {(state.saved.selected ?? []).length === 1 ? "value" : "values"}. This is not a count of jobs that will appear.</p>
             {lockReason ? <p className={s.muted}>{lockReason}</p> : <button type="button" className={s.secondaryButton} disabled={sourceChanged} onClick={() => {
                 const fresh = store.getState();
                 if (!active.current || fresh.editing || latest.current.lockReason || fresh.projectId !== latest.current.projectId

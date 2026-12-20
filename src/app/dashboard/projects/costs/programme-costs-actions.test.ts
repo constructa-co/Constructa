@@ -347,7 +347,7 @@ function cascadeClientOutputs(estimate: Estimate, project: NonNullable<ReturnTyp
     expect(Number(x[0][2])).toBe(line.quantity);expect(x[0][3]).toBe(line.unit);
     expect(proposal[i].description).toBe(line.description);
     const implicit=line.quantity===1&&['item','sum',''].includes(line.unit.trim().toLowerCase());
-    expect(proposal[i].quantity).toBe(implicit?'':`${line.quantity} ${line.unit==='week'&&line.quantity!==1?'weeks':line.unit}`);
+    expect(proposal[i].quantity).toBe(implicit?'':`${line.quantity} ${line.quantity!==1&&['week','shift'].includes(line.unit)?`${line.unit}s`:line.unit}`);
    });
   };
   const plan=snapshot.programme_plan;if(!plan)throw Error('D250 needs committed programme');

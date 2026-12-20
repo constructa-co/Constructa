@@ -163,7 +163,7 @@ export default function LoginPage() {
 
     return (
         <FirstSessionFrame>
-            <FirstSessionPanel step={isSignUp ? 0 : undefined}>
+            <FirstSessionPanel step={isSignUp ? 0 : undefined} includeProgramme={!isSignUp}>
                 <p className={ui.eyebrow}>{isSignUp ? "Your next chapter starts here" : "Good to see you again"}</p>
                 <h1 className={ui.heading}>
                     {successMessage ? (successOutcome === "created-and-recorded" ? "Account created." : "Check your inbox.") : isSignUp ? <>Get started.<br />Make it yours.</> : <>Welcome back.<br />Let&apos;s get to work.</>}
@@ -240,7 +240,7 @@ export default function LoginPage() {
                                 aria-invalid={signInRefused || undefined}
                                 aria-describedby={isSignUp ? "password-help" : signInRefused ? "login-error" : undefined}
                                 className={ui.input}
-                                placeholder="••••••••"
+                                placeholder={isSignUp ? "••••••••" : undefined}
                             />
                             {isSignUp && (
                                 <p id="password-help" className={ui.help}>At least 8 characters.</p>

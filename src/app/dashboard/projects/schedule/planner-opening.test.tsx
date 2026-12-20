@@ -488,7 +488,7 @@ describe("explicit detailed programme regeneration acknowledgement", () => {
     it("empty estimate keeps current stages without any write or success", async () => {
         const view = open(); view.regenerate(); await settle(view);
         expect(view.names()).toContain("Demo"); expect(lifecycle.success).not.toHaveBeenCalled();
-        expect(lifecycle.error).toHaveBeenCalledWith(expect.stringContaining("No manhours found"));
+        expect(lifecycle.error).toHaveBeenCalledWith(expect.stringContaining("No labour hours found"));
         expect(lifecycle.proposalWrite).not.toHaveBeenCalled(); expect(lifecycle.draftWrite).not.toHaveBeenCalled();
     });
 });

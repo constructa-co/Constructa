@@ -1,4 +1,5 @@
 "use client";
+import { useContractorPrint } from "@/components/use-contractor-print";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -601,8 +602,9 @@ export default function ReviewSendClient({ context, caseStudies, lockReason, est
         </p>
     );
 
+    const printRef = useContractorPrint();
     return (
-        <div className={`${ui.workspace} ${!locked && preparing ? ui.withDraftSaveBar : ""} space-y-5`} data-dark={isDark ? "true" : undefined} onClickCapture={(event) => {
+        <div ref={printRef} data-contractor-print="proposal" className={`${ui.workspace} ${!locked && preparing ? ui.withDraftSaveBar : ""} space-y-5`} data-dark={isDark ? "true" : undefined} onClickCapture={(event) => {
             // Existing in-page fixes still reveal their mounted preparation fields.
             const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
             const hash = anchor?.getAttribute("href");

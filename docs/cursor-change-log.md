@@ -1890,3 +1890,57 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Corrected contractor-only singular notice apostrophe and saved-selection noun. N4/N5 and retained P2 work remain outside scope.
 - Test-first cloud baseline92e48e11: five genuine failures (two proposal/PDF plural cases, two singular notice cases, one singular saved-selection case); issued-version controls passed. Existing version-stamp assertions advance to 10, explicit legacy9 fixtures remain9.
 - Independent Claude source review found no product defect but correctly rejected the first candidate: nine wider-suite expectations still required presentation9 or singular plural-shift labels, and a substring test could accept `1 shifts`. Test-only correction retains exact numeric/output assertions, updates expected grammar/current version and pins singular quantity to its own document row/HTML node/PDF text line. No application byte changed after a911e257.
+
+## 19 December 2026 — D258 selling-rate wrapping (held draft)
+- Contractor preview numeric rates occupy the full phone grid row and stay on one line; unusually wide numeric rates scroll within that field. Desktop keeps its existing four-column arrangement. The unavailable-rate wording may still wrap at words.
+- Only responsive/classes changed in the contractor-only component; numeric formatting, precision, amounts, quantities, rates, dates, totals, rounding and all client-output renderers remain unchanged. Fresh main51f88, not stacked on held414.
+- Actual cloud baseline ae1b9b06: domestic and commercial375 cases fail with two rendered lines for £130.18666667; both1440 controls pass. Existing captures/line-box JSON preserve the failure; no assertions weakened.
+
+## 19 December 2026 — D259 contractor VAT readability (held draft)
+- Changed only TotalCard VAT label/amount classes from14px muted text to16px medium-weight existing body text. Wording, financial calculations, numeric values, dates, totals, rounding and client renderers remain unchanged. Shared style definitions are untouched. Fresh main51f88; held414/415 not included or modified.
+- Genuine cloud baseline5fe0ab92: allfour domestic/commercial375/1440 cases fail at14px; both fields have weight400 and normal-text contrast7.557:1 already above4.5. This is a readability improvement, not a claim that the previous colour failed normal contrast. Existing screenshots and computed-style JSON retained.
+
+## 20 December 2026 — D266 sign-in presentation
+- Sign-in-only journey adds Programme before Proposal. Shared signup/setup/terms-panel defaults remain unchanged; existing phone overview hiding remains.
+- Login-only server layout supplies Sign in | Constructa title. Sign-in password placeholder dots removed; value, autocomplete, show/hide, auth handlers, validation and redirects unchanged. Dormant signup password hints retained.
+- No new signup/apply/request-access link: future options require Rob's product direction. Test-first unit/browser evidence and independent review recorded privately; draft held, cloud-only checks.
+
+## 20 December 2026 — D267 header hit areas
+- Current cohort MarketingHeader navigation and header-only logo gain transparent hit padding. Compensating negative margins preserve their original outer footprint and visible glyph positions; footer logo and dormant full-profile header remain unchanged.
+- No link text, destination, JSX, menu handler, typography or colour change. Existing action/menu targets already meet 44px.
+- Test-first cloud browser cases measure375/800/801/1440 target boxes, padded-edge hit tests, overlap and before/after text/header/heading geometry. Draft held; exact cloud and independent source-review receipts retained privately.
+
+## D270 — guides journey groups
+
+- Group the existing eight guides by their starting step; keep titles, summaries, destinations and within-group order.
+- Give the list a distinct heading; use group headings and nested card headings with unchanged article data.
+- Record held #419 same-file overlap; no integration refresh, merge or release authorised.
+- Test-first cloud checks, independent review and capture/output receipts remain private; draft held.
+
+## D260 — 19 December 2026: phone programme card context (held draft)
+
+Contractor phone stage cards now include four-digit years, label existing rounded values as labour hours, and name the start/end dates of the existing whole-programme mini-bar scale. Bar geometry, stage dates/durations/hours, calendars, saved data, desktop date formatting and all client outputs are unchanged. Long-name coverage uses the existing guarded synthetic phone-programme fixture at 375/1440. Test-only baseline 2a3670aa produced thirteen intended unit failures before this display change; cloud browser before/after evidence and exact-head required checks are recorded in the private D260 handoff. Draft only; no merge authority.
+
+D260 validation follow-up: cloud CI on1def44d4 exposed four older weekend/Wednesday/Sunday calendar assertions still expecting yearless phone dates. Update only those three expected strings (weekend case runs twice); no application bytes, assertions, date values or calendar rules changed. Preserve initial failure receipt.
+
+D260 fixture follow-up: all four new phone-card cases passed, but the shared long-name sample changed a separate removal-cancellation fixture’s exact accessible-name lookup. Make longNames=1 opt-in for the D260 fixture only, restoring the existing default stage name for other consumers. Preserve all removal assertions; application bytes remain identical. Initial browser154PASS/4FAIL/256SKIP retained.
+
+## D261 — 19 December 2026: plain contractor programme wording (held draft)
+
+Original finding18 remains on main51f88: Manhours, weekly move/resize snapping jargon and ticks/grips wording. Contractor schedule text now says Labour hours, explains that moving a bar or changing its length still snaps to weeks, and describes dragging the bar/right-hand handle without treating marks or handles as extra days. Summary/no-hours/tooltip/regeneration refusal/empty instructions use consistent labour-hours wording. Only seven text substitutions: no handlers, snapping rules, date/duration/hour values, money, rounding, calculations, layout classes, storage or client/issued/frozen renderers change. Test-first390f2ad3 records genuine cloudRED; existing375/1440 fixture captures and full exact-head cloudCI/output comparison are retained in private D261 handoff. Draft only; no release authority.
+
+D261 test-scope follow-up: check rendered visible body text for old wording, rather than textContent that also includes Next serialized props with unchanged manhours field names. All positive wording assertions, values, geometry and no-write guards remain. Application bytes unchanged from reviewedb0629d86.
+
+## D269 — contractor current-working-view print
+
+- Scoped print-only styling hides contractor navigation/actions and keeps warnings/internal basis/current field values as plain text.
+- Reuses existing programme phone stage/date summaries; does not synthesize a client document or change frozen renderers.
+- beforeprint/media-entry mirrors are inert text only and removed after printing; no form state/save/data mutation.
+- Existing offline browser baseline plus exact candidate CI/review/output identity tracked privately; held for Rob.
+
+### D272 — phone total-dock spacing
+- Test-first existing offline EstimateClient cases at375/430, domestic12/commercial55, expanded/collapsed dock, last control and focused opening draft. No saves or client-output changes.
+- Candidate: measure actual dock height without React/estimate state changes; phone screen-only bottom reserve and scroll margins include the unchanged sticky offset/safe-area. Desktop/print/sticky position/default disclosure unchanged.
+- Independent source review identified omitted role=status notice clearance; include it alongside alerts in the same phone-only scroll-margin selector. No runtime notice failure claimed.
+- Actual first candidate cloud run cleared overlap but commercial focus missed unchanged8px gap by0.2–0.7px; increase the layout cushion16→24px. Tests, thresholds, retries and timeouts unchanged.
+- 4932 retained one commercial8px-gap failure despite larger reserve. Fixture now focuses with preventScroll before its existing explicit instant scroll: avoid competing native focus smooth scroll (global html scroll-behavior:smooth). All focus/geometry thresholds, captures, retries/timeouts unchanged; application byte-identical4932. Diagnosis source-supported, no trace-based cause claim.

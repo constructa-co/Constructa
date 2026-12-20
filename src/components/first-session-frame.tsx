@@ -11,6 +11,12 @@ const overview = [
     ["Your proposal", "Bring it together. Review it first."],
 ] as const;
 
+const signInOverview = [
+    ...overview.slice(0, 3),
+    ["Your programme", "Set working days and the order of work."],
+    overview[3],
+] as const;
+
 const setupOverview = [
     ["Your business", "Describe the work you do in your own words."],
     ["Your identity", "Put your trading name on your proposals."],
@@ -50,11 +56,14 @@ export function FirstSessionPanel({
     children,
     step,
     setupStage = "trade",
+    includeProgramme = false,
 }: {
     children: ReactNode;
     step?: 0 | 1;
     /** When step is setup (1), distinguishes trade vs company detail right-panel copy. */
     setupStage?: SetupStage;
+    /** Sign-in journey copy only; setup and other shared-panel consumers keep their existing overview. */
+    includeProgramme?: boolean;
 }) {
     const isSetup = step === 1;
     const isCompanySetup = isSetup && setupStage === "company";
@@ -73,7 +82,7 @@ export function FirstSessionPanel({
         : isCompanySetup
             ? "Add your trading name and, if you like, your own name. The work you described carries through; you can refine the full company profile later."
             : "Start with the essentials. Add the detail when you're ready.";
-    const overviewRows = !isSetup ? overview : isCompanySetup ? companySetupOverview : setupOverview;
+    const overviewRows = !isSetup ? (includeProgramme ? signInOverview : overview) : isCompanySetup ? companySetupOverview : setupOverview;
     const storyFootnote = !isSetup
         ? "Start small. Add the detail when you're ready."
         : isCompanySetup

@@ -21,10 +21,10 @@ vi.mock("@/lib/launch-profile", () => ({
 }));
 
 describe("actual pricing route metadata", () => {
-    it("exports named Pricing | Constructa title metadata from the page module", () => {
-        expect(metadata.title).toBe("Pricing | Constructa");
+    it("exports named Preview details | Constructa title metadata from the page module", () => {
+        expect(metadata.title).toBe("Preview details | Constructa");
         expect(metadata.description).toContain("No subscription sale");
-        expect(metadata.openGraph?.title).toBe("Pricing | Constructa");
+        expect(metadata.openGraph?.title).toBe("Preview details | Constructa");
         expect(metadata.alternates?.canonical).toMatch(/\/pricing$/);
     });
 

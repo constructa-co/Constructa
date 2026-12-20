@@ -17,9 +17,10 @@
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-size: 25px; font-weight: 650; letter-spacing: -1.2px; text-decoration: none; }
 .brand > span { display: inline-flex; align-items: center; color: var(--accent); }
 .brand > span svg { width: 26px; height: 26px; display: block; }
+.headerInner > .brand { padding-block: 6px; margin-block: -6px; }
 .nav { display: flex; flex: 1; justify-content: center; gap: 36px; font-size: 14px; color: var(--muted); }
 .nav a, .footer a { text-decoration: none; }
-.nav a { white-space: nowrap; }
+.nav a { white-space: nowrap; padding: 12px 8px; margin: -12px -8px; }
 .nav a:hover, .footer a:hover { color: var(--accent); }
 .headerActions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-left: auto; }
 .applyCta { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 46px; padding: 9px 18px; border: 1px solid var(--accent); border-radius: 7px; background: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 650; text-decoration: none; white-space: nowrap; }

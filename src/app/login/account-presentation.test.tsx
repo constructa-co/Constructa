@@ -220,3 +220,27 @@ describe("actual sign-in/signup presentation boundary", () => {
         release({ error: null }); await pending;
     });
 });
+
+
+describe("D266 sign-in presentation only", () => {
+    it("includes programme between price and proposal only in the sign-in journey", () => {
+        const view = html();
+        const titles = [...view.matchAll(/<strong>(Your [^<]+)<\/strong>/g)].map(match => match[1]);
+        expect(titles).toEqual(["Your company", "Your work", "Your price", "Your programme", "Your proposal"]);
+        expect(view).toContain("Set working days and the order of work.");
+        expect(state.signIn).not.toHaveBeenCalled(); expect(state.signUp).not.toHaveBeenCalled();
+    });
+    it("starts sign-in empty without placeholder dots while retaining field contracts", () => {
+        const password = nodes(render()).find(e => e.type === "input" && e.props.id === "password")!;
+        expect(password.props.placeholder).toBeUndefined();
+        expect(password.props).toMatchObject({ type: "password", value: "", required: true, autoComplete: "current-password" });
+        expect(state.signIn).not.toHaveBeenCalled(); expect(state.push).not.toHaveBeenCalled();
+    });
+    it("does not alter dormant signup journey or new-password placeholder", () => {
+        choose("signup");
+        expect(html()).not.toContain("<strong>Your programme</strong>");
+        const password = nodes(render()).find(e => e.type === "input" && e.props.id === "password")!;
+        expect(password.props.placeholder).toBe("••••••••");
+        expect(password.props.autoComplete).toBe("new-password");
+    });
+});

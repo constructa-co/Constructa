@@ -2,6 +2,7 @@
 import ClientSellingPricePreview from "./client-selling-price-preview";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useEstimateDockSpace } from "./use-estimate-dock-space";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, ChevronDown, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
@@ -746,8 +747,10 @@ export default function EstimateClient({
             </section>
     );
 
+    const dockSpaceRef = useEstimateDockSpace();
+
     return (
-        <div className={`${ui.root} space-y-5`} data-theme={isDark ? "dark" : "light"}>
+        <div ref={dockSpaceRef} className={`${ui.root} space-y-5`} data-theme={isDark ? "dark" : "light"}>
             <PricingFocus revision={state} />
             <div className={ui.header}>
                 <p className={ui.eyebrow}>From a clear brief to a considered price</p>

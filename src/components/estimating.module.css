@@ -289,3 +289,15 @@
     .priceLinesTable .priceActivityHeading, .priceLinesTable .priceActivitySubtotal { display: block; padding-block: 12px; }
     .priceLinesTable .priceActivityHeading td, .priceLinesTable .priceActivitySubtotal td { display: block; width: 100%; padding: 8px; }
 }
+
+/* Phone screen clearance only: keep the sticky dock position and print layout. */
+@media screen and (max-width: 540px) {
+    .root {
+        --estimate-dock-clearance: calc(var(--estimate-dock-height, 16rem) + max(3.5rem, env(safe-area-inset-bottom)) + 16px);
+        padding-bottom: var(--estimate-dock-clearance);
+    }
+    .root > :not(.totalDock),
+    .root :is(button, a, input, textarea, select, p, [data-price-line], [tabindex="-1"], [role="alert"]) {
+        scroll-margin-bottom: var(--estimate-dock-clearance);
+    }
+}

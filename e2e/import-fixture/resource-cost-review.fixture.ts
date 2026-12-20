@@ -22,6 +22,8 @@ for (const scenario of ["domestic", "commercial"] as const) for (const width of 
         await expect(review).toBeVisible();
         await expect(review).toContainText("Source price meaning unknown");
         await expect(review).toContainText("Labour hours basis unconfirmed");
+        await expect(review.locator("[data-resource-programme-warning]")).toContainText("count the quantity twice");
+        await expect(review.locator("[data-resource-programme-warning]")).toContainText("Check the hours basis and stage lengths before regenerating");
         await expect(review.locator("dl")).toContainText("£200.00");
         await expect(review.locator("dl")).toContainText("£50.00");
         await expect(page.getByRole("button", { name: "Apply resource rate", exact: true })).toHaveCount(0);

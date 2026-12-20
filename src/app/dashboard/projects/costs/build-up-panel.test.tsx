@@ -680,3 +680,25 @@ it("refuses a previously captured Apply handler after the same panel becomes pri
     staleApply(); await Promise.all(replay.tasks);
     expect(replay.apply).not.toHaveBeenCalled(); expect(applied).not.toHaveBeenCalled();
 });
+
+describe("D283 client resource-hours warning before programme regeneration", () => {
+    it("names the existing bill-quantity multiplication without validating or changing scheduling hours", () => {
+        const parent = { ...line, quantity: 150 };
+        const before = JSON.stringify(parent);
+        const tree = view(parent, { parentPriceLocked: true });
+        const warning = nodes(tree).find(element => element.props["data-resource-programme-warning"]);
+        expect(warning).toBeDefined();
+        const html = renderToStaticMarkup(warning!);
+        expect(html).toContain("whole-line quantities");
+        expect(html).toContain("multiplies stored resource hours by the bill quantity");
+        expect(html).toContain("count the quantity twice");
+        expect(html).toContain("Check the hours basis and stage lengths before regenerating");
+        expect(html).toContain("do not validate hours for scheduling");
+        expect(JSON.stringify(parent)).toBe(before);
+        expect(replay.apply).not.toHaveBeenCalled(); expect(replay.update).not.toHaveBeenCalled(); expect(changed).not.toHaveBeenCalled();
+    });
+    it("keeps the added client-bill warning out of ordinary panels", () => {
+        expect(nodes(view()).some(element => element.props["data-resource-programme-warning"])).toBe(false);
+        expect(control(view(), "Apply resource rate")).toBeDefined();
+    });
+});

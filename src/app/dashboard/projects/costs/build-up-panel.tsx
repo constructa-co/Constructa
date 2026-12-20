@@ -605,6 +605,7 @@ export default function BuildUpPanel({
                 <h4>Internal cost split review</h4>
                 <p>Source price meaning unknown. The saved bill amount is not classified as internal cost or fixed selling price. This review does not change it.</p>
                 {parentPriceLocked && <p>Client bill price protected. Internal resource saves cannot Apply a parent rate here.</p>}
+                {parentPriceLocked && <p role="note" data-resource-programme-warning><strong>Programme hours need a separate check.</strong> Resources entered here use whole-line quantities. The existing programme suggestion multiplies stored resource hours by the bill quantity; for whole-line hours this can count the quantity twice. Check the hours basis and stage lengths before regenerating. Temporary review choices do not validate hours for scheduling.</p>}
                 <p>Known resource subtotals only; not an approved quote. Review choices below are temporary, are not saved, and reset when this line or its resources change.</p>
                 {split ? <>
                     <dl>{splitBuckets.map(bucket => {

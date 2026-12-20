@@ -1909,3 +1909,10 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Current cohort MarketingHeader navigation and header-only logo gain transparent hit padding. Compensating negative margins preserve their original outer footprint and visible glyph positions; footer logo and dormant full-profile header remain unchanged.
 - No link text, destination, JSX, menu handler, typography or colour change. Existing action/menu targets already meet 44px.
 - Test-first cloud browser cases measure375/800/801/1440 target boxes, padded-edge hit tests, overlap and before/after text/header/heading geometry. Draft held; exact cloud and independent source-review receipts retained privately.
+
+## D270 — guides journey groups
+
+- Group the existing eight guides by their starting step; keep titles, summaries, destinations and within-group order.
+- Give the list a distinct heading; use group headings and nested card headings with unchanged article data.
+- Record held #419 same-file overlap; no integration refresh, merge or release authorised.
+- Test-first cloud checks, independent review and capture/output receipts remain private; draft held.

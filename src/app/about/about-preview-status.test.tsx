@@ -44,7 +44,7 @@ describe("about preview status in What's next", () => {
     expect(mainContent).toContain(
       "Why we built Constructa, and what comes next.",
     );
-    expect(mainContent).toMatch(/href="\/pricing"[^>]*>Preview access →<\/a>/);
+    expect(mainContent).toMatch(/href="\/pricing"[^>]*>Preview details →<\/a>/);
   });
 
   it("states phase-one review truthfully and routes new visitors to apply separate from pricing", () => {
@@ -52,7 +52,7 @@ describe("about preview status in What's next", () => {
     expect(whatsNext).toContain("not currently offered for live customer work");
     expect(whatsNext).toContain("The work-winning journey centres on company, brief, estimate, programme and proposal. Later delivery tools are not promised as ready.");
     expect(whatsNext).toMatch(/href="\/apply"[^>]*>Applications not open yet →<\/a>/);
-    expect(whatsNext).toMatch(/href="\/pricing"[^>]*>Preview access →<\/a>/);
+    expect(whatsNext).toMatch(/href="\/pricing"[^>]*>Preview details →<\/a>/);
     const applyIndex = whatsNext.indexOf('href="/apply"');
     const pricingIndex = whatsNext.indexOf('href="/pricing"');
     expect(applyIndex).toBeGreaterThan(-1);

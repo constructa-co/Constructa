@@ -32,7 +32,7 @@ export function MarketingMobileMenu() {
       <summary>Menu</summary>
       <nav aria-label="Mobile navigation">
         <Link href="/features" onClick={closeOnSelection}>Product</Link>
-        <Link href="/pricing" onClick={closeOnSelection}>Preview access</Link>
+        <Link href="/pricing" onClick={closeOnSelection}>Preview details</Link>
         <Link href="/about" onClick={closeOnSelection}>About</Link>
         <Link href="/guides" onClick={closeOnSelection}>Guides</Link>
         <Link href="/apply" onClick={closeOnSelection}>Applications not open yet</Link>

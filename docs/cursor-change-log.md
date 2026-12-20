@@ -1944,3 +1944,6 @@ D261 test-scope follow-up: check rendered visible body text for old wording, rat
 - Independent source review identified omitted role=status notice clearance; include it alongside alerts in the same phone-only scroll-margin selector. No runtime notice failure claimed.
 - Actual first candidate cloud run cleared overlap but commercial focus missed unchanged8px gap by0.2–0.7px; increase the layout cushion16→24px. Tests, thresholds, retries and timeouts unchanged.
 - 4932 retained one commercial8px-gap failure despite larger reserve. Fixture now focuses with preventScroll before its existing explicit instant scroll: avoid competing native focus smooth scroll (global html scroll-behavior:smooth). All focus/geometry thresholds, captures, retries/timeouts unchanged; application byte-identical4932. Diagnosis source-supported, no trace-based cause claim.
+
+## D283 — temporary internal resource-cost review
+- Test-first baseline on fresh mainb4: port only existing351 internal review assertions and 12/55-line client-price protection cases; application source unchanged pending genuine cloud RED. No352/schema/persisted provenance/hours multiplier/scheduling change. Existing CRUD, pending/uncertain/unsaved and price refusals remain controls.

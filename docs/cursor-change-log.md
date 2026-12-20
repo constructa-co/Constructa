@@ -1890,3 +1890,8 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Corrected contractor-only singular notice apostrophe and saved-selection noun. N4/N5 and retained P2 work remain outside scope.
 - Test-first cloud baseline92e48e11: five genuine failures (two proposal/PDF plural cases, two singular notice cases, one singular saved-selection case); issued-version controls passed. Existing version-stamp assertions advance to 10, explicit legacy9 fixtures remain9.
 - Independent Claude source review found no product defect but correctly rejected the first candidate: nine wider-suite expectations still required presentation9 or singular plural-shift labels, and a substring test could accept `1 shifts`. Test-only correction retains exact numeric/output assertions, updates expected grammar/current version and pins singular quantity to its own document row/HTML node/PDF text line. No application byte changed after a911e257.
+
+## 19 December 2026 — D258 selling-rate wrapping (held draft)
+- Contractor preview numeric rates occupy the full phone grid row and stay on one line; unusually wide numeric rates scroll within that field. Desktop keeps its existing four-column arrangement. The unavailable-rate wording may still wrap at words.
+- Only responsive/classes changed in the contractor-only component; numeric formatting, precision, amounts, quantities, rates, dates, totals, rounding and all client-output renderers remain unchanged. Fresh main51f88, not stacked on held414.
+- Actual cloud baseline ae1b9b06: domestic and commercial375 cases fail with two rendered lines for £130.18666667; both1440 controls pass. Existing captures/line-box JSON preserve the failure; no assertions weakened.

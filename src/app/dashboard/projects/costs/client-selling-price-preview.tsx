@@ -40,7 +40,7 @@ export default function ClientSellingPricePreview({ estimate, lines, project, op
                         <dl className="mt-2 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4">
                             <div className="min-w-0"><dt className={`text-sm ${styles.muted}`}>Quantity</dt><dd className={`break-words ${styles.body}`}>{line.quantity}</dd></div>
                             <div className="min-w-0"><dt className={`text-sm ${styles.muted}`}>Unit</dt><dd className={`break-words ${styles.body}`}>{line.unit}</dd></div>
-                            <div className="min-w-0"><dt className={`text-sm ${styles.muted}`}>All-in rate</dt><dd data-selling-rate className={`break-words ${styles.body}`}>{line.unit_rate === null ? "Line total applies" : line.unit_rate.toLocaleString("en-GB",{style:"currency",currency:"GBP",minimumFractionDigits:2,maximumFractionDigits:8})}</dd></div>
+                            <div className="min-w-0 col-span-2 sm:col-span-1"><dt className={`text-sm ${styles.muted}`}>All-in rate</dt><dd data-selling-rate className={`${line.unit_rate === null ? "break-words" : "overflow-x-auto whitespace-nowrap"} ${styles.body}`}>{line.unit_rate === null ? "Line total applies" : line.unit_rate.toLocaleString("en-GB",{style:"currency",currency:"GBP",minimumFractionDigits:2,maximumFractionDigits:8})}</dd></div>
                             <div className="min-w-0"><dt className={`text-sm ${styles.muted}`}>Line total</dt><dd data-selling-amount className={`break-words font-semibold ${styles.heading}`}>{line.line_total.toLocaleString("en-GB",{style:"currency",currency:"GBP"})}</dd></div>
                         </dl>
                     </li>)}

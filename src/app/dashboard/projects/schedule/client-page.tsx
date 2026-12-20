@@ -1,4 +1,5 @@
 "use client";
+import { useContractorPrint } from "@/components/use-contractor-print";
 
 import { stageDurationDisplay, type StageDurationDisplay } from "@/lib/stage-duration-display";
 
@@ -156,6 +157,10 @@ function addDays(date: Date, days: number): Date {
 
 function fmtDate(date: Date): string {
     return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+function fmtPhoneDate(date: Date): string {
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 function fmtDateFull(date: Date): string {
@@ -1067,7 +1072,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         setPhases(previous => previous === phases ? regenerated : previous);
                         toast.success("Estimate stages prepared; existing programme autosave will save them");
                     } else {
-                        toast.error("No manhours found — add labour components to the estimate first");
+                        toast.error("No labour hours found — add labour components to the estimate first");
                     }
                 }
             } catch {
@@ -1092,9 +1097,10 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     }) : [];
 
     // ── Render ────────────────────────────────────────────────────────────
+    const printRef = useContractorPrint();
     if (!workingPattern) return <p role="alert">Check this job&apos;s saved working days before editing its programme.</p>;
     return (
-        <div className="space-y-6">
+        <div ref={printRef} data-contractor-print="programme" className="space-y-6">
 
             {/* ── Header ── */}
             <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -1214,12 +1220,12 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         { label: "Start",       value: fmtDateFull(displayedStart), sub: displayPlan ? "First working day" : "Monday WC" },
                         { label: "Completion",  value: fmtDateFull(projectEnd), sub: "Estimated" },
                         {
-                            label: "Manhours",
+                            label: "Labour hours",
                             value: totalManhours > 0 ? `${Math.round(totalManhours)}h` : "—",
-                            sub: totalManhours > 0 ? `${personDaysOfLabour} person-days of labour` : "No manhours",
+                            sub: totalManhours > 0 ? `${personDaysOfLabour} person-days of labour` : "No labour hours",
                             subTitle:
                                 totalManhours > 0
-                                    ? "Total manhours divided by this job's productive hours per day — one person's effort, not how long the programme runs with your crew."
+                                    ? "Total labour hours divided by this job's productive hours per day — one person's effort, not how long the programme runs with your crew."
                                     : undefined,
                         },
                     ].map(({ label, value, sub, subTitle }) => (
@@ -1237,7 +1243,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 <div className="hidden lg:flex items-center gap-4 text-xs text-slate-400 flex-wrap">
                     <span>Drag bar to move · Drag right edge to resize · Snaps to week</span>
                     {weekHeaders[0].weeks > 1 && (
-                        <span>Grid columns group up to {weekHeaders[0].weeks} calendar weeks; the last column may be shorter. Weekly move and resize snapping is unchanged.</span>
+                        <span>Grid columns group up to {weekHeaders[0].weeks} calendar weeks; the last column may be shorter. Moving a bar or changing its length still snaps to weeks.</span>
                     )}
                     {tonesInUse.size > 1 && (
                         <span data-planner-legend className="flex items-center gap-3">
@@ -1286,7 +1292,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                         <p className="text-sm font-medium text-slate-300">No programme phases yet</p>
                         <p className="text-xs text-slate-400 max-w-xs">
                             {estimate
-                                ? "Add labour components with manhours to estimate lines, then click Regenerate."
+                                ? "Add labour hours to the estimate’s labour components, then click Regenerate."
                                 : "Set an estimate as active to auto-generate the programme."}
                         </p>
                         <button type="button" onClick={addPhase}
@@ -1305,7 +1311,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                 <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl lg:overflow-x-auto lg:max-h-[75vh]">
                     <div data-planner-editing-table-scroll className={`overflow-x-auto lg:overflow-x-visible ${phoneEditor.editorScroll}`}>
                     {/* Column headers */}
-                    <div className={`flex min-w-[460px] lg:min-w-[900px] border-b border-slate-700/50 bg-slate-900/40 lg:sticky lg:top-0 lg:z-40 lg:bg-slate-900 ${phoneEditor.columnHeader}`}>
+                    <div data-contractor-print-controls className={`flex min-w-[460px] lg:min-w-[900px] border-b border-slate-700/50 bg-slate-900/40 lg:sticky lg:top-0 lg:z-40 lg:bg-slate-900 ${phoneEditor.columnHeader}`}>
                         <div className="flex shrink-0 w-full lg:w-auto lg:sticky lg:left-0 lg:z-10 lg:bg-slate-900">
                             <div className="w-[216px] lg:w-[264px] shrink-0 border-r border-slate-700/50 px-3 py-2.5">
                                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Phase / Trade</span>
@@ -1361,7 +1367,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                     <div key={idx} className={`flex border-b border-slate-700/30 last:border-0 hover:bg-slate-700/10 transition-colors ${phoneEditor.editorRow}`} style={{ height: ROW_H }}>
 
                                         {/* Name + dates */}
-                                        <div className={`w-[216px] lg:w-[264px] px-3 flex flex-col justify-center border-r border-slate-700/30 ${phoneEditor.identityField}`}>
+                                        <div data-contractor-print-stage-name-editor className={`w-[216px] lg:w-[264px] px-3 flex flex-col justify-center border-r border-slate-700/30 ${phoneEditor.identityField}`}>
                                             <span className="lg:hidden mb-1 text-xs text-slate-300" aria-hidden="true">Phase / trade</span>
                                             <div className="flex items-center gap-1.5">
                                                 <div className={`w-2 h-2 rounded-full shrink-0 ${tone.dot}${isFinalWeek ? " ring-1 ring-offset-1 ring-offset-slate-900 ring-yellow-400" : ""}`} />
@@ -1454,7 +1460,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
 
                         {/* ── Gantt track ── */}
                         <div
-                            ref={ganttRef}
+                            ref={ganttRef} data-contractor-print-controls
                             className={`hidden lg:block flex-1 relative overflow-hidden select-none${isDragging ? " cursor-grabbing" : ""}`}
                             style={{ height: totalHeight }}
                         >
@@ -1582,7 +1588,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                     </button>
                     <div className="flex items-center gap-3">
                         <p className="text-[11px] text-slate-400">
-                            Days = working days ({daysPerWeek}d/wk). Coloured bar = calendar span; ticks and grips are controls, not extra days. ★ = finishing in the final week.
+                            Days are working days ({daysPerWeek} per week). The coloured bar shows calendar time. Drag the bar to move it or the handle on its right to change its length. Marks and handles do not add days. ★ marks stages finishing in the final week.
                         </p>
                         <button
                             type="button"
@@ -1645,6 +1651,9 @@ function plannerPhonePhaseSummaries({
     }));
     const spanStart = Math.min(...stageTimes.map(t => t.start));
     const spanMs = Math.max(...stageTimes.map(t => t.end)) - spanStart;
+    // Labels describe the existing whole-programme scale; bar positions are unchanged.
+    const scaleStartDate = displayPlan.stages.reduce((date, stage) => stage.start_date < date ? stage.start_date : date, displayPlan.stages[0]?.start_date ?? "");
+    const scaleEndDate = displayPlan.stages.reduce((date, stage) => stage.end_date > date ? stage.end_date : date, displayPlan.stages[0]?.end_date ?? "");
     return phases.map((phase, idx) => {
         const stage = displayPlan.stages[idx];
         if (!stage) return null;
@@ -1671,12 +1680,16 @@ function plannerPhonePhaseSummaries({
                     </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-400 pl-4" data-planner-phone-phase-dates>
-                    {durationDisplays[idx].placeholder && "Placeholder dates: "}{fmtDate(start)} – {fmtDate(end)}
-                    {phase.manhours > 0 && <span> · {Math.round(phase.manhours)}h</span>}
+                    {durationDisplays[idx].placeholder && "Placeholder dates: "}{fmtPhoneDate(start)} – {fmtPhoneDate(end)}
+                    {phase.manhours > 0 && <span> · {Math.round(phase.manhours)} labour {Math.round(phase.manhours) === 1 ? "hour" : "hours"}</span>}
                 </p>
                 <div className="relative mt-2 ml-4 h-1.5 rounded-full bg-slate-700/50" aria-hidden="true" data-planner-phone-phase-span>
                     <div className={`absolute inset-y-0 rounded-full ${tone.dot}`} style={{ left: `${left}%`, width: `${width}%`, ...(durationDisplays[idx].placeholder ? { backgroundImage: "repeating-linear-gradient(135deg, transparent 0px, transparent 4px, rgba(0,0,0,.5) 4px, rgba(0,0,0,.5) 7px)" } : {}) }} />
                 </div>
+                <dl aria-label="Whole programme bar scale" data-planner-phone-span-labels className="mt-1 ml-4 grid grid-cols-2 gap-2 text-xs text-slate-300">
+                    <div className="min-w-0"><dt>Scale start</dt><dd className="break-words" data-planner-phone-span-start={scaleStartDate}>{fmtPhoneDate(new Date(scaleStartDate + "T00:00:00"))}</dd></div>
+                    <div className="min-w-0 text-right"><dt>Scale end</dt><dd className="break-words" data-planner-phone-span-end={scaleEndDate}>{fmtPhoneDate(new Date(scaleEndDate + "T00:00:00"))}</dd></div>
+                </dl>
             </div>
         );
     });

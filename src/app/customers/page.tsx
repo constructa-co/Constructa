@@ -91,7 +91,7 @@ function CohortCustomersPage() {
               release—it is not currently offered for live customer work.
             </p>
             <p className="text-lg text-gray-300 mb-6">
-              Preview access explains what is in scope for this review and what still needs release verification before
+              Preview details explain what is in scope for this review and what still needs release verification before
               live use.
             </p>
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
@@ -106,7 +106,7 @@ function CohortCustomersPage() {
                 href="/pricing"
                 className="inline-flex items-center px-6 py-1.5 rounded-lg bg-white text-black text-sm font-medium hover:bg-gray-100 transition-colors duration-200"
               >
-                Preview access
+                Preview details
                 <CtaArrow />
               </a>
             </div>

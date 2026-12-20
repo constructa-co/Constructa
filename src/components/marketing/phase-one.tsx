@@ -28,7 +28,7 @@ export function MarketingHeader() {
         <Link className={ui.brand} href="/" aria-label="Constructa home"><span aria-hidden="true"><BrandMark /></span>constructa</Link>
         <nav aria-label="Main navigation" className={ui.nav}>
           <Link href="/features">Product</Link>
-          <Link href="/pricing">Preview access</Link>
+          <Link href="/pricing">Preview details</Link>
           <Link href="/about">About</Link>
           <Link href="/guides">Guides</Link>
         </nav>
@@ -204,7 +204,7 @@ export function PhaseOnePricing() {
   return (
     <div className={`${ui.theme} ${ui.root}`}>
       <section className={ui.pageIntro} data-reveal>
-        <p className={ui.eyebrow}>Preview access</p>
+        <p className={ui.eyebrow}>Preview details</p>
         <h1>A focused product preview.<br /><em>No purchases here.</em></h1>
         <p>We are reviewing the complete work-winning journey before release. Preview access is part of the founding-cohort preview — no subscription, free trial or payment is offered here.</p>
         <p>Preview access remains on hold for new accounts. This preview is not ready for live customer work.</p>

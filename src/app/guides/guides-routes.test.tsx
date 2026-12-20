@@ -65,6 +65,23 @@ describe('guides hub and articles', () => {
     expect(markup).not.toMatch(/Plausible|Formspree|Google Analytics|<iframe/i);
   });
 
+  it('groups all eight guides once by starting journey step without changing articles', () => {
+    const markup = hubMarkup();
+    const expected = [
+      ['company', ['review-brief-and-price', 'company-profile']],
+      ['brief-price', ['how-saved-job-data-connects', 'estimate-review', 'scope-brief']],
+      ['programme', ['programme-and-proposal-before-sharing', 'programme-review']],
+      ['proposal', ['proposal-review']],
+    ];
+    const groups = [...markup.matchAll(/<section[^>]*data-guide-group="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)];
+    expect(groups.map(group => group[1])).toEqual(expected.map(group => group[0]));
+    for (const [index, group] of groups.entries()) {
+      expect([...group[2].matchAll(/href="\/guides\/([^"]+)"/g)].map(link => link[1])).toEqual(expected[index][1]);
+    }
+    for (const article of GUIDE_ARTICLES) expect(markup.split(`href="/guides/${article.slug}"`).length - 1).toBe(1);
+    expect([...markup.matchAll(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/g)].filter(heading => /Short reads/i.test(heading[1]))).toHaveLength(1);
+  });
+
   it('presents the hub as an editorial index with numbered entries and updated dates', () => {
     const markup = hubMarkup();
     expect(markup).toContain('The review guide');
@@ -76,7 +93,7 @@ describe('guides hub and articles', () => {
       );
     }
     const headings = [...markup.matchAll(/<h([1-6])\b/g)].map(match => Number(match[1]));
-    expect(headings).toEqual([1, 2, ...Array(8).fill(3)]);
+    expect(headings).toEqual([1,2,3,4,4,3,4,4,4,3,4,4,3,4]);
   });
 
   it('renders each article with navigation, qualifications and preview-access handoff', async () => {

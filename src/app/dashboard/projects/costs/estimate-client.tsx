@@ -1,7 +1,9 @@
 "use client";
+import { useContractorPrint } from "@/components/use-contractor-print";
 import ClientSellingPricePreview from "./client-selling-price-preview";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useEstimateDockSpace } from "./use-estimate-dock-space";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, ChevronDown, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
@@ -746,8 +748,10 @@ export default function EstimateClient({
             </section>
     );
 
+    const printRef = useContractorPrint();
+    const dockSpaceRef = useEstimateDockSpace();
     return (
-        <div className={`${ui.root} space-y-5`} data-theme={isDark ? "dark" : "light"}>
+        <div ref={(node) => { printRef.current = node; dockSpaceRef.current = node; }} data-contractor-print="estimate" className={`${ui.root} space-y-5`} data-theme={isDark ? "dark" : "light"}>
             <PricingFocus revision={state} />
             <div className={ui.header}>
                 <p className={ui.eyebrow}>From a clear brief to a considered price</p>
@@ -1746,8 +1750,8 @@ function TotalCard({
                     </div>
                 )}
                 <div className={row}>
-                    <dt className={`text-sm ${s.muted}`}>{summary.vatRatePct === 0 ? "VAT (domestic reverse charge, 0%)" : `VAT (${summary.vatRatePct}%)`}</dt>
-                    <dd className={`text-sm ${s.muted}`}>{formatGBP(summary.vat)}</dd>
+                    <dt className={`text-base font-medium ${s.body}`}>{summary.vatRatePct === 0 ? "VAT (domestic reverse charge, 0%)" : `VAT (${summary.vatRatePct}%)`}</dt>
+                    <dd className={`text-base font-medium ${s.body}`}>{formatGBP(summary.vat)}</dd>
                 </div>
                 <div className={`${row} ${ui.priceTotalIncVat}`} data-total-inc-vat>
                     <dt className="text-base font-bold">Total including VAT</dt>

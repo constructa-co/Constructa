@@ -27,7 +27,8 @@ for (const width of [375, 430]) for (const scenario of ["domestic", "commercial"
         for (const open of [true, false]) {
             if (!open) await dock.locator("summary").click();
             for (const [name, target] of [["last-control", bottom], ["focused-field", field]] as const) {
-                await target.focus();
+                // Focus without launching a second, native smooth scroll before the explicit end alignment.
+                await target.evaluate(el => (el as HTMLElement).focus({ preventScroll: true }));
                 await target.evaluate(el => el.scrollIntoView({ block: "end", behavior: "instant" }));
                 await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
                 const metrics = await target.evaluate(el => {

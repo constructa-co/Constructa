@@ -70,7 +70,7 @@ describe('About illustration panels without AI-generated people (cohort + full)'
       const html = markup();
       const panel = sectionContaining(html, 'Built around your own judgement');
       expect(panel).toContain(aboutCaptures.programmeSavedStages.sourcePath);
-      expect(panel).toContain('synthetic journey fixture capture from 15 November 2026');
+      expect(panel).toContain('captured on 15 November 2026');
       expect(panel).toContain('made-up job');
       expect(panel).toContain('simulated saves');
       expect(panel).toContain('saved stages named Strip out and First fix');
@@ -96,7 +96,7 @@ describe('About illustration panels without AI-generated people (cohort + full)'
   it.each(renderers)('%s captions the real review capture as a synthetic journey fixture', (_profile, markup) => {
     const html = markup();
     expect(html).toContain(aboutCaptures.estimatePriceAdjustments.sourcePath);
-    expect(html).toContain('synthetic journey fixture capture from 15 November 2026');
+    expect(html).toContain('captured on 15 November 2026');
     expect(html).toContain('made-up job');
     expect(html).toContain('simulated saves');
     expect(html).toContain('Price adjustments panel');

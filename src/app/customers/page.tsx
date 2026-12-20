@@ -87,7 +87,7 @@ function CohortCustomersPage() {
 
           <div className="mt-12">
             <p className="text-lg text-gray-300 mb-4">
-              Constructa is in a phase-one review. We are checking the complete work-winning journey before
+              Constructa is in a product preview. We are checking the complete work-winning journey before
               release—it is not currently offered for live customer work.
             </p>
             <p className="text-lg text-gray-300 mb-6">

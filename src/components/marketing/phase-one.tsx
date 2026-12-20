@@ -57,7 +57,7 @@ export function MarketingFooter() {
           <a href={`mailto:${PUBLIC_ENQUIRY_EMAIL}`}>{PUBLIC_ENQUIRY_EMAIL}</a>
         </nav>
       </div>
-      <div className={ui.footerBottom}><span>Constructa © 2026</span><span>Phase one review · Company. Price. Programme. Proposal.</span></div>
+      <div className={ui.footerBottom}><span>Constructa © 2026</span><span>Product preview · Company. Price. Programme. Proposal.</span></div>
     </footer>
   );
 }
@@ -115,10 +115,10 @@ function Journey() {
 function Scope({ showAccessLink = true }: { showAccessLink?: boolean }) {
   return (
     <section id="phase-one" className={`${ui.section} ${ui.scope}`} data-reveal>
-      <div><p className={ui.eyebrow}>A focused first release</p><h2>The work-winning essentials.<br />Not a catalogue of add-ons.</h2><p>This phase-one preview brings together company profiles, estimating, programmes and proposals — the essentials for winning work, in one connected flow. It is a working review, not a claim that every part is ready for release.</p></div>
+      <div><p className={ui.eyebrow}>A focused first release</p><h2>The work-winning essentials.<br />Not a catalogue of add-ons.</h2><p>This product preview brings together company profiles, estimating, programmes and proposals — the essentials for winning work, in one connected flow. It is a work in progress, not a claim that every part is ready for release.</p></div>
       <div className={ui.scopeList}>
         {['Company profile and past work', 'Job brief and estimating', 'Programme and proposal preparation'].map(item => <p key={item}><Check size={18} aria-hidden="true" />{item}</p>)}
-        <p className={ui.scopeNote}>Later-phase delivery, finance and resource tools are outside this preview. No add-on checkout is offered here.</p>
+        <p className={ui.scopeNote}>Later-phase delivery, finance and resource tools are outside this preview. You cannot buy additional tools here.</p>
         {showAccessLink && <Link href="/pricing" className={ui.textLink}>About preview access <ArrowRight size={16} aria-hidden="true" /></Link>}
       </div>
     </section>
@@ -165,7 +165,7 @@ export function PhaseOneHome() {
             <Link className={ui.textLink} href="#how-it-works">See how it connects <ArrowDown size={17} aria-hidden="true" /></Link>
           </div>
           <p className={ui.reviewNote}>Founding cohort planned for January 2027, subject to release approval.</p>
-          <p className={ui.reviewNote}>Phase one review · Built for domestic and commercial contractors</p>
+          <p className={ui.reviewNote}>Product preview · Built for domestic and commercial contractors</p>
         </div>
         <StoryFilmHero />
       </section>
@@ -185,7 +185,7 @@ export function PhaseOneFeatures() {
   return (
     <div className={`${ui.theme} ${ui.root} ${spacing.productFlow}`}>
       <section className={`${ui.pageIntro} ${spacing.pageIntroTight}`} data-reveal>
-        <p className={ui.eyebrow}>The phase-one product</p>
+        <p className={ui.eyebrow}>The product preview</p>
         <h1>From first hello.<br /><em>To a considered proposal.</em></h1>
         <p>Start with your company and the job brief. Build quantities × rates, allow for preliminaries and risk, then set working days and sequence. Review the resulting proposal and draft PDF before sharing anything.</p>
         <p>The contextual assistant is not available as a live chatbot in this preview.</p>
@@ -205,14 +205,14 @@ export function PhaseOnePricing() {
     <div className={`${ui.theme} ${ui.root}`}>
       <section className={ui.pageIntro} data-reveal>
         <p className={ui.eyebrow}>Preview access</p>
-        <h1>A focused first phase.<br /><em>No add-on checkout.</em></h1>
-        <p>We are reviewing the complete work-winning journey before release. Preview access is part of the founding-cohort review — no subscription, free trial or payment is offered here.</p>
-        <p>Preview access remains on hold for new accounts. This review is not ready for live customer work.</p>
-        <p>This preview is for people using an existing review account. Sign in with the details you were given, then start with your company profile.</p>
+        <h1>A focused product preview.<br /><em>No purchases here.</em></h1>
+        <p>We are reviewing the complete work-winning journey before release. Preview access is part of the founding-cohort preview — no subscription, free trial or payment is offered here.</p>
+        <p>Preview access remains on hold for new accounts. This preview is not ready for live customer work.</p>
+        <p>This preview is for people using an account already set up for this preview. Sign in with the details you were given, then start with your company profile.</p>
         <div className={ui.actions}>
           <FoundingCohortApplyLink />
-          <SignInLink>Sign in with your review account</SignInLink>
-          <Link href="/features" className={ui.textLink}>Explore the phase-one scope <ArrowRight size={16} aria-hidden="true" /></Link>
+          <SignInLink>Sign in with your existing account</SignInLink>
+          <Link href="/features" className={ui.textLink}>Explore the preview scope <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
         <p>
           Interested in the founding cohort? <Link href="/apply" className={ui.textLink}>Applications not open yet <ArrowRight size={16} aria-hidden="true" /></Link>

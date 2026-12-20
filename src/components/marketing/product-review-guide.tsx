@@ -79,7 +79,7 @@ export function ProductReviewGuide() {
       <div className={guide.boundary}>
         <div>
           <h3>What you can review</h3>
-          <p>In this phase-one preview, using an existing review account.</p>
+          <p>In this product preview, using an account already set up for this preview.</p>
           <ul>{reviewable.map(item => <li key={item}><Check size={18} aria-hidden="true" />{item}</li>)}</ul>
         </div>
         <div className={guide.held}>
@@ -92,7 +92,7 @@ export function ProductReviewGuide() {
       <div className={guide.nextSteps}>
         <h3>Your next step</h3>
         <div>
-          <p>Already have a review account? Sign in and start with your company profile.</p>
+          <p>Already have preview access? Sign in and start with your company profile.</p>
           <Link className={ui.textLink} href="/login">Sign in to Constructa <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
         <div>

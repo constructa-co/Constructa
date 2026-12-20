@@ -137,12 +137,12 @@ export function PhaseOneAbout() {
         <div className={styles.copy}>
           <h2>What&apos;s next</h2>
           <p>
-            Constructa is in a phase-one review. We are checking the complete work-winning journey before release—it is not
+            Constructa is in a product preview. We are checking the complete work-winning journey before release—it is not
             currently offered for live customer work.
           </p>
           <p>The work-winning journey centres on company, brief, estimate, programme and proposal. Later delivery tools are not promised as ready.</p>
           <p>
-            Access is currently limited to existing review accounts. New signup, payment and enquiry collection remain off.
+            Access is currently limited to accounts already set up for this preview. New signup, payment and enquiry collection remain off.
           </p>
           <div className={styles.actions}>
             <Link href="/apply" className={ui.primary}>
@@ -169,7 +169,7 @@ export function PhaseOneAbout() {
         <div className={styles.pointerGrid}>
           <div>
             <strong>Review your company profile, brief and price</strong>
-            Phase-one checklists from the review guide
+            Practical checklists for the preview
             <div>
               <Link href="/guides" className={ui.textLink}>
                 constructa.co/guides
@@ -178,7 +178,7 @@ export function PhaseOneAbout() {
           </div>
           <div>
             <strong>Behind the build: Constructa&apos;s approach</strong>
-            Updates from the team as the review progresses
+            Updates from the team as we prepare for release
             <div>
               <a href="https://www.linkedin.com/company/constructa-co" className={ui.textLink}>
                 linkedin.com/company/constructa-co
@@ -186,8 +186,8 @@ export function PhaseOneAbout() {
             </div>
           </div>
           <div>
-            <strong>Preview access and phase-one scope</strong>
-            What is in the review and what still needs release verification
+            <strong>Preview access and scope</strong>
+            What is in the preview and what still needs checking before release
             <div>
               <Link href="/pricing" className={ui.textLink}>
                 constructa.co/pricing

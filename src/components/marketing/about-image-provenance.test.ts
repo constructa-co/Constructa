@@ -37,8 +37,8 @@ describe('About image provenance registry (#191)', () => {
 
   it('carries an honest synthetic disclosure on every verified capture', () => {
     for (const capture of Object.values(aboutCaptures)) {
-      expect(capture.alt).toContain('synthetic phase-one journey');
-      expect(capture.caption).toContain('synthetic journey fixture capture from 15 November 2026');
+      expect(capture.alt).toContain('sample job using made-up data');
+      expect(capture.caption).toContain('captured on 15 November 2026');
       expect(capture.caption).toContain('made-up job data');
       expect(capture.caption).toContain('simulated saves');
     }

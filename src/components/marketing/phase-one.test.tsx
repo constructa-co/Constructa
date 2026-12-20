@@ -111,10 +111,10 @@ describe('phase-one marketing integration', () => {
     expect(html).toContain('href="/#questions"');
     expect(html).toContain('href="/features"');
     expect(html).toContain('href="/login"');
-    expect(html).toContain('Sign in with your review account');
+    expect(html).toContain('Sign in with your existing account');
     expect(html).toContain('href="/contact"');
     expect(html).toContain('Questions about preview access');
-    expect(html).toContain('existing review account');
+    expect(html).toContain('account already set up for this preview');
     expect(html).not.toContain('id="phase-one"');
     expect(html).not.toContain('The work-winning essentials');
     expect(html).not.toContain('get started');
@@ -186,7 +186,7 @@ describe('phase-one marketing integration', () => {
     expect(html).toContain('no subscription, free trial or payment is offered here');
     expect(html).toContain('Preview access remains on hold for new accounts');
     expect(html).toContain('not ready for live customer work');
-    expect(html).toContain('Sign in with your review account');
+    expect(html).toContain('Sign in with your existing account');
     expect(html).toContain('href="/contact"');
     expect(html).not.toContain('Open Constructa');
     expect(html).not.toMatch(/£|<form|<button|href="https?:/);
@@ -226,7 +226,7 @@ describe('phase-one marketing integration', () => {
   it('selects the same public header and footer while retaining full-profile navigation', () => {
     vi.stubEnv('NEXT_PUBLIC_CONSTRUCTA_LAUNCH_PROFILE', 'cohort');
     expect(renderToStaticMarkup(<Header />)).toContain('Guides');
-    expect(renderToStaticMarkup(<Footer />)).toContain('Phase one review');
+    expect(renderToStaticMarkup(<Footer />)).toContain('Product preview');
     vi.stubEnv('NEXT_PUBLIC_CONSTRUCTA_LAUNCH_PROFILE', 'full');
     expect(renderToStaticMarkup(<Header />)).toContain('Pricing');
     expect(renderToStaticMarkup(<Footer />)).toContain('Customers');

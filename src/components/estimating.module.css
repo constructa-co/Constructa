@@ -293,7 +293,7 @@
 /* Phone screen clearance only: keep the sticky dock position and print layout. */
 @media screen and (max-width: 540px) {
     .root {
-        --estimate-dock-clearance: calc(var(--estimate-dock-height, 16rem) + max(3.5rem, env(safe-area-inset-bottom)) + 16px);
+        --estimate-dock-clearance: calc(var(--estimate-dock-height, 16rem) + max(3.5rem, env(safe-area-inset-bottom)) + 24px);
         padding-bottom: var(--estimate-dock-clearance);
     }
     .root > :not(.totalDock),

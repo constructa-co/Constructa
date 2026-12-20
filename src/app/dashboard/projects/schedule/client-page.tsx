@@ -188,7 +188,6 @@ interface DragState {
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 export default function ClientSchedulePage({ project, estimate, projectId, plannerDraftViewerScope }: Props) {
-    const printRef = useContractorPrint();
     const workingPattern = resolveJobWorkingPattern(project.programme_working_pattern);
     const bankHolidayDivision = resolveUkBankHolidayDivision(project.region);
     const programmeCalendar = resolveProgrammeCalendar(project.programme_working_pattern, bankHolidayDivision);
@@ -1094,6 +1093,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
     }) : [];
 
     // ── Render ────────────────────────────────────────────────────────────
+    const printRef = useContractorPrint();
     if (!workingPattern) return <p role="alert">Check this job&apos;s saved working days before editing its programme.</p>;
     return (
         <div ref={printRef} data-contractor-print="programme" className="space-y-6">

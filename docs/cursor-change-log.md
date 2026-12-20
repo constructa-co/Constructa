@@ -1899,3 +1899,8 @@ Normally merged current main into the held crew-duration draft. Kept both change
 ## 19 December 2026 — D259 contractor VAT readability (held draft)
 - Changed only TotalCard VAT label/amount classes from14px muted text to16px medium-weight existing body text. Wording, financial calculations, numeric values, dates, totals, rounding and client renderers remain unchanged. Shared style definitions are untouched. Fresh main51f88; held414/415 not included or modified.
 - Genuine cloud baseline5fe0ab92: allfour domestic/commercial375/1440 cases fail at14px; both fields have weight400 and normal-text contrast7.557:1 already above4.5. This is a readability improvement, not a claim that the previous colour failed normal contrast. Existing screenshots and computed-style JSON retained.
+
+## 20 December 2026 — D266 sign-in presentation
+- Sign-in-only journey adds Programme before Proposal. Shared signup/setup/terms-panel defaults remain unchanged; existing phone overview hiding remains.
+- Login-only server layout supplies Sign in | Constructa title. Sign-in password placeholder dots removed; value, autocomplete, show/hide, auth handlers, validation and redirects unchanged. Dormant signup password hints retained.
+- No new signup/apply/request-access link: future options require Rob's product direction. Test-first unit/browser evidence and independent review recorded privately; draft held, cloud-only checks.

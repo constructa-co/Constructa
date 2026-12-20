@@ -297,7 +297,7 @@
         padding-bottom: var(--estimate-dock-clearance);
     }
     .root > :not(.totalDock),
-    .root :is(button, a, input, textarea, select, p, [data-price-line], [tabindex="-1"], [role="alert"]) {
+    .root :is(button, a, input, textarea, select, p, [data-price-line], [tabindex="-1"], [role="alert"], [role="status"]) {
         scroll-margin-bottom: var(--estimate-dock-clearance);
     }
 }

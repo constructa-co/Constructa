@@ -1887,3 +1887,4 @@ Normally merged current main into the held crew-duration draft. Kept both change
 ### D272 — phone total-dock spacing
 - Test-first existing offline EstimateClient cases at375/430, domestic12/commercial55, expanded/collapsed dock, last control and focused opening draft. No saves or client-output changes.
 - Candidate: measure actual dock height without React/estimate state changes; phone screen-only bottom reserve and scroll margins include the unchanged sticky offset/safe-area. Desktop/print/sticky position/default disclosure unchanged.
+- Independent source review identified omitted role=status notice clearance; include it alongside alerts in the same phone-only scroll-margin selector. No runtime notice failure claimed.

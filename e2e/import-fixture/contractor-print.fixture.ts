@@ -22,7 +22,7 @@ for (const scenario of ['domestic','commercial']) for (const screen of ['estimat
  else {
   await expect(page.locator('button:visible')).toHaveCount(0);expect(capture.pageWidth).toBeLessThanOrEqual(794);
   if(edited)expect(capture.mirrors.join('\n')).toContain(edited);
-  if(screen==='estimate'){await expect(page.locator('[data-price-basis]')).toBeVisible();await expect(page.getByText('Draft only until Save line.',{exact:false})).toBeVisible();}
+  if(screen==='estimate'){await expect(page.locator('[data-price-basis]')).toBeVisible();await expect(page.locator('#price-line-table caption')).toContainText('Totals may include changes not yet confirmed.');}
   if(screen==='programme'){await expect(page.locator('[data-contractor-print-stage] [data-planner-phone-phase]')).toHaveCount(scenario==='commercial'?16:6);for(const control of await page.locator('[data-contractor-print-controls]').all())await expect(control).toBeHidden();}
   if(screen==='proposal')await expect(page.locator('[data-proposal-draft-save-bar]')).toBeVisible();
  }

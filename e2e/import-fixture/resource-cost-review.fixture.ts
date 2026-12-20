@@ -48,6 +48,8 @@ for (const scenario of ["domestic", "commercial"] as const) for (const width of 
         await expect(review).toContainText("Labour hours basis unconfirmed");
         await disclosure.click(); await disclosure.click();
         await expect(review).toContainText("Labour hours basis unconfirmed");
+        // Remount closes the native disclosure; reopen it before checking reset choices.
+        await review.locator("summary").focus(); await review.locator("summary").press("Space");
         await expect(review.getByRole("checkbox", { name: "Confirm no plant cost for this review", exact: true })).not.toBeChecked();
         expect(await page.locator("[data-resource-review-prices]").textContent()).toBe(before);
         expect(blocked).toEqual([]);

@@ -1904,3 +1904,8 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Sign-in-only journey adds Programme before Proposal. Shared signup/setup/terms-panel defaults remain unchanged; existing phone overview hiding remains.
 - Login-only server layout supplies Sign in | Constructa title. Sign-in password placeholder dots removed; value, autocomplete, show/hide, auth handlers, validation and redirects unchanged. Dormant signup password hints retained.
 - No new signup/apply/request-access link: future options require Rob's product direction. Test-first unit/browser evidence and independent review recorded privately; draft held, cloud-only checks.
+
+## 20 December 2026 — D267 header hit areas
+- Current cohort MarketingHeader navigation and header-only logo gain transparent hit padding. Compensating negative margins preserve their original outer footprint and visible glyph positions; footer logo and dormant full-profile header remain unchanged.
+- No link text, destination, JSX, menu handler, typography or colour change. Existing action/menu targets already meet 44px.
+- Test-first cloud browser cases measure375/800/801/1440 target boxes, padded-edge hit tests, overlap and before/after text/header/heading geometry. Draft held; exact cloud and independent source-review receipts retained privately.

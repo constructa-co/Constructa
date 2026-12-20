@@ -1360,7 +1360,7 @@ export default function ClientSchedulePage({ project, estimate, projectId, plann
                                 const predIdx    = phase.dependsOn?.[0];
 
                                 return (
-                                    <div key={idx} data-contractor-print-stage className={`flex border-b border-slate-700/30 last:border-0 hover:bg-slate-700/10 transition-colors ${phoneEditor.editorRow}`} style={{ height: ROW_H }}>
+                                    <div key={idx} className={`flex border-b border-slate-700/30 last:border-0 hover:bg-slate-700/10 transition-colors ${phoneEditor.editorRow}`} style={{ height: ROW_H }}>
 
                                         {/* Name + dates */}
                                         <div data-contractor-print-stage-name-editor className={`w-[216px] lg:w-[264px] px-3 flex flex-col justify-center border-r border-slate-700/30 ${phoneEditor.identityField}`}>

@@ -10,8 +10,9 @@
         color: #111 !important; background-color: transparent !important; box-shadow: none !important;
         overflow-wrap: anywhere; text-shadow: none !important;
     }
-    [data-contractor-print] :is(button, nav, [data-contractor-print-controls]):not([data-document-reader], [data-document-reader] *, [data-proposal-document], [data-proposal-document] *, [data-proposal-document-dialog], [data-proposal-document-dialog] *),
-    [data-contractor-print] [data-contractor-print-mirrored] { display: none !important; }
+    [data-contractor-print] :is(button, nav, a[href^="/"], a[href^="#"], input[type="file"], label[for="review-photo-file"], [data-contractor-print-controls]):not([data-document-reader], [data-document-reader] *, [data-proposal-document], [data-proposal-document] *, [data-proposal-document-dialog], [data-proposal-document-dialog] *) { display: none !important; }
+    /* Keep focused editors mounted/focusable: display:none could trigger blur-save handlers. */
+    [data-contractor-print] [data-contractor-print-mirrored] { position: absolute !important; width: 1px !important; height: 1px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; opacity: 0 !important; clip-path: inset(50%); overflow: hidden !important; pointer-events: none; }
     [data-contractor-print] [data-contractor-print-value] { display: block !important; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; max-width: 100%; font: inherit; }
     [data-contractor-print] :is(div,section,aside,form,blockquote):not([data-document-reader], [data-document-reader] *, [data-proposal-document], [data-proposal-document] *, [data-proposal-document-dialog], [data-proposal-document-dialog] *) {
         position: static !important; max-height: none !important; overflow: visible !important;
@@ -24,9 +25,9 @@
     [data-contractor-print="programme"] [data-planner-editing-table-scroll],
     [data-contractor-print="programme"] [data-planner-editing-table-scroll] > div,
     [data-contractor-print="programme"] [data-planner-editing-table-scroll] > div > div { min-width: 0 !important; width: 100% !important; display: block; }
-    [data-contractor-print-stage] { height: auto !important; display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); break-inside: avoid; }
-    [data-contractor-print-stage] > div { width: auto !important; min-width: 0 !important; }
-    [data-contractor-print-stage] [data-planner-phone-phase] { display: block !important; grid-column: 1 / -1; }
-    [data-contractor-print-stage] .lg\:hidden { display: block !important; }
+    [data-planner-editing-table-scroll] div:has(> [data-planner-phone-phase]) { height: auto !important; display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); break-inside: avoid; }
+    [data-planner-editing-table-scroll] div:has(> [data-planner-phone-phase]) > div { width: auto !important; min-width: 0 !important; }
+    [data-planner-editing-table-scroll] div:has(> [data-planner-phone-phase]) [data-planner-phone-phase] { display: block !important; grid-column: 1 / -1; }
+    [data-planner-editing-table-scroll] div:has(> [data-planner-phone-phase]) .lg\:hidden { display: block !important; }
     [data-contractor-print-stage-name-editor], [data-contractor-print="programme"] [data-planner-full-names] { display: none !important; }
 }

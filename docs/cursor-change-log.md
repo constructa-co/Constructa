@@ -1895,3 +1895,7 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Contractor preview numeric rates occupy the full phone grid row and stay on one line; unusually wide numeric rates scroll within that field. Desktop keeps its existing four-column arrangement. The unavailable-rate wording may still wrap at words.
 - Only responsive/classes changed in the contractor-only component; numeric formatting, precision, amounts, quantities, rates, dates, totals, rounding and all client-output renderers remain unchanged. Fresh main51f88, not stacked on held414.
 - Actual cloud baseline ae1b9b06: domestic and commercial375 cases fail with two rendered lines for £130.18666667; both1440 controls pass. Existing captures/line-box JSON preserve the failure; no assertions weakened.
+
+## 19 December 2026 — D259 contractor VAT readability (held draft)
+- Changed only TotalCard VAT label/amount classes from14px muted text to16px medium-weight existing body text. Wording, financial calculations, numeric values, dates, totals, rounding and client renderers remain unchanged. Shared style definitions are untouched. Fresh main51f88; held414/415 not included or modified.
+- Genuine cloud baseline5fe0ab92: allfour domestic/commercial375/1440 cases fail at14px; both fields have weight400 and normal-text contrast7.557:1 already above4.5. This is a readability improvement, not a claim that the previous colour failed normal contrast. Existing screenshots and computed-style JSON retained.

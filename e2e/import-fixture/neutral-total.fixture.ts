@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { writeFileSync } from "node:fs";
 for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial"]) {
     test(`neutral total ${scenario} ${width}`, async ({ page }, info) => {
         test.skip(info.project.name !== "desktop", "Display wording at two widths; no touch, save or full journey acceptance.");
@@ -25,6 +26,24 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         await expect.soft(dock).not.toContainText("Saved total before VAT");
         await expect.soft(dock).toContainText("May include changes not yet confirmed.");
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        const vat = total.locator("dt").filter({ hasText: /^VAT \(/ }).locator("..");
+        const metrics = await vat.locator("dt,dd").evaluateAll(elements => elements.map(element => {
+            const style = getComputedStyle(element);
+            const rgb = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+            const luminance = (channels: number[]) => channels.map(v => { const n = v / 255; return n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4; }).reduce((sum, n, i) => sum + n * [.2126, .7152, .0722][i], 0);
+            let parent: Element | null = element;
+            while (parent && getComputedStyle(parent).backgroundColor === "rgba(0, 0, 0, 0)") parent = parent.parentElement;
+            const background = parent ? getComputedStyle(parent).backgroundColor : "rgb(255, 255, 255)";
+            const a = luminance(rgb(style.color)), b = luminance(rgb(background));
+            return { text: element.textContent, size: parseFloat(style.fontSize), weight: Number(style.fontWeight), color: style.color, background, contrast: (Math.max(a, b) + .05) / (Math.min(a, b) + .05) };
+        }));
+        writeFileSync(info.outputPath(`vat-readability-${scenario}-${width}.json`), JSON.stringify({ scenario, width, metrics }));
+        expect(metrics).toHaveLength(2);
+        for (const metric of metrics) {
+            expect(metric.size, metric.text ?? "VAT").toBeGreaterThanOrEqual(16);
+            expect(metric.weight, metric.text ?? "VAT").toBeGreaterThanOrEqual(500);
+            expect(metric.contrast, metric.text ?? "VAT").toBeGreaterThanOrEqual(4.5);
+        }
         expect(writes).toEqual([]);
     });
 }

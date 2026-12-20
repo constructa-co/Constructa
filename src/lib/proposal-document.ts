@@ -392,7 +392,10 @@ function quantityLabel(quantity: number, unit: string, presentation: number): st
     // New publications preserve the saved numeric quantity; issued layouts stay frozen.
     if (presentation >= 8 && !Number.isFinite(quantity)) return "";
     const count = presentation >= 8 ? quantity : Number(quantity.toFixed(3));
-    const plural = presentation >= 5 && count !== 1 ? COUNTED_UNITS[unit.trim().toLowerCase()] : undefined;
+    const countedUnit = unit.trim().toLowerCase();
+    // New wording must not alter a proposal frozen under presentations 1–9.
+    const plural = count !== 1 && presentation >= 10 && countedUnit === "shift" ? "shifts"
+        : presentation >= 5 && count !== 1 ? COUNTED_UNITS[countedUnit] : undefined;
     return `${count} ${plural ?? unit}`.trim();
 }
 

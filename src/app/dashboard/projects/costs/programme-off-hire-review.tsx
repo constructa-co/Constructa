@@ -15,7 +15,7 @@ function movedText(days: number): string {
 
 function ruleText(row: OffHireRow): string {
     const days = `${row.offHireDays} ${row.offHireDays === 1 ? "day" : "days"}`;
-    if (row.offHireRule === "call_date_plus_notice") return row.offHireDays ? `off-hire call, then ${days}' notice` : "off-hire call, no notice";
+    if (row.offHireRule === "call_date_plus_notice") return row.offHireDays ? `off-hire call, then ${days}${row.offHireDays === 1 ? "'s" : "'"} notice` : "off-hire call, no notice";
     if (row.offHireRule === "collection_date") return row.offHireDays ? `collected ${days} after` : "collected the same day";
     return "";
 }

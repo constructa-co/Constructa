@@ -19,6 +19,17 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
         const names = table.locator("input:not([type])");
         const count = scenario === "commercial" ? 16 : 6;
         await expect(names).toHaveCount(count);
+        await page.screenshot({ path: info.outputPath(`programme-wording-${scenario}-${width}-top.png`) });
+        const help = page.locator("p").filter({ hasText: /Days (?:=|are) working days/ });
+        await help.scrollIntoViewIfNeeded();
+        await help.screenshot({ path: info.outputPath(`programme-wording-${scenario}-${width}-help.png`) });
+        if (width === 1440 && scenario === "commercial") {
+            await page.getByText(/Grid columns group up to/).screenshot({ path: info.outputPath(`programme-wording-${scenario}-${width}-grid.png`) });
+        }
+        const wording = { labourLabel: await page.getByText(/^(?:Manhours|Labour hours)$/).textContent(), help: await help.textContent(),
+            grid: scenario === "commercial" ? await page.getByText(/Grid columns group up to/).textContent() : null,
+            pageWidth: await page.evaluate(() => document.documentElement.scrollWidth) };
+        writeFileSync(info.outputPath(`programme-wording-${scenario}-${width}.json`), JSON.stringify(wording, null, 2));
         const dates = await page.locator("[data-planner-phone-phase-dates]").allTextContents();
         const values = await table.locator("input, select").evaluateAll(elements => elements.map(element => (element as HTMLInputElement).value));
         const first = names.first();
@@ -99,6 +110,13 @@ for (const width of [375, 1440]) for (const scenario of ["domestic", "commercial
             expect(card.scaleEnd).toBe(canonicalDates[canonicalDates.length - 1]);
             expect(card.scaleLabels).toContain("Scale start"); expect(card.scaleLabels).toContain("Scale end");
         }
+        expect(wording.labourLabel).toBe("Labour hours");
+        expect(wording.help).toContain("Drag the bar to move it or the handle on its right to change its length.");
+        expect(wording.help).toContain("Marks and handles do not add days.");
+        // Check displayed wording, excluding Next serialized props and unchanged manhours data keys.
+        expect(await page.locator("body").innerText()).not.toMatch(/Manhours|manhours|Weekly move and resize snapping is unchanged|ticks and grips are controls/);
+        if (scenario === "commercial") expect(wording.grid).toContain("Moving a bar or changing its length still snaps to weeks.");
+        expect(wording.pageWidth).toBeLessThanOrEqual(width);
         if (width === 375) {
             await expect(page.locator("[data-planner-phone-phase]").first()).toContainText("shared long activity prefix with waterproofing and careful finishing");
             expect(metrics.associations.map(row => row.summaryIndex)).toEqual(Array.from({ length: count }, (_, i) => String(i)));

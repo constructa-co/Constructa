@@ -305,7 +305,7 @@ describe("bounded whole-axis calendar week labels", () => {
         expect(html).toContain('title="W1-W5: 2026-10-19 to 2026-11-22"');
         expect(html).toContain('aria-label="W51-W53: 2027-10-04 to 2027-10-24"');
         expect(html).toContain("Grid columns group up to 5 calendar weeks");
-        expect(html).toContain("Weekly move and resize snapping is unchanged");
+        expect(html).toContain("Moving a bar or changing its length still snaps to weeks.");
     });
     it.each([4, 5, 6, 7])("retains the saved default axis and bounded final grid despite an old browser %i-day override", days => {
         vi.stubGlobal("window", {}); vi.stubGlobal("localStorage", { getItem: () => String(days) });
@@ -342,7 +342,7 @@ describe("detailed planner short-span visibility without false duration", () => 
         expect(html).toContain('style="min-width:24px"');
         expect(html).toContain('data-planner-start-marker="0"');
         expect(html).toContain('data-planner-resize-target="0"');
-        expect(html).toContain("ticks and grips are controls, not extra days");
+        expect(html).toContain("Marks and handles do not add days.");
     });
     it.each([4, 5, 6, 7])("uses saved default spans, ignoring the removed browser-only %i-day override", days => {
         vi.stubGlobal("window", {}); vi.stubGlobal("localStorage", { getItem: () => String(days) });

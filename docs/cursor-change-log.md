@@ -1883,3 +1883,10 @@ Normally merged current main into the held crew-duration draft. Kept both change
 - Actual baseline cloud failures: two closed-label/name component targets, two simple parent grouped-context targets and two Advanced ordinal-context targets. Minimal repair compacts only grouped closed buttons and passes actual line/description/current-section accessible context; no editor state, callback, action, pricing or grouping changes. Seven new unit and eight browser regressions unchanged. Local candidate pending independent review and immutable BEFORE inspection.
 - Independent review found three obsolete Advanced browser text expectations; updated exact compact text plus full current-activity accessible names. Ungrouped simple accessible name now remains identical to visible wording. Suppressed only the repeated saved-row section span when a visible grouped heading exists; quantity/rate/type/badges remain. Two focused tests precede this follow-up; no claim of separate cloud RED for those refinements.
 - Targeted review corrected the legacy fixture's initial paving accessible ordinal to Line 2 (excavation precedes it in Groundworks); after sole-line regroup it remains Line 1. Product and all new regressions unchanged.
+
+## D270 — guides journey groups
+
+- Group the existing eight guides by their starting step; keep titles, summaries, destinations and within-group order.
+- Give the list a distinct heading; use group headings and nested card headings with unchanged article data.
+- Record held #419 same-file overlap; no integration refresh, merge or release authorised.
+- Test-first cloud checks, independent review and capture/output receipts remain private; draft held.

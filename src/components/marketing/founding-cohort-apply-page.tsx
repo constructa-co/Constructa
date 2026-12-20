@@ -23,8 +23,8 @@ export function foundingCohortApplyLede(variant: "phase-one" | "full", collectio
       : "New to Constructa? Applications are not being collected here yet, so the form below can't send anything for now. This is not the same as signing in.";
   }
   return collectionReady
-    ? "Tell us who you are and the trade you run. This is separate from signing in with an existing review account — use this form if you want to express interest in the founding cohort."
-    : "Applications for the founding cohort are not being collected here yet, so the form below can't send anything for now. This is separate from signing in with an existing review account.";
+    ? "Tell us who you are and the trade you run. This is separate from signing in with an account already set up for this preview — use this form if you want to express interest in the founding cohort."
+    : "Applications for the founding cohort are not being collected here yet, so the form below can't send anything for now. This is separate from signing in with an account already set up for this preview.";
 }
 
 export function PhaseOneFoundingCohortApply() {

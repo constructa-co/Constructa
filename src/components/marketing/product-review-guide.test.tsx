@@ -70,7 +70,7 @@ describe('phase-one product review guide', () => {
     expect([...html.matchAll(/href="([^"]*)"/g)].map(match => match[1])).toEqual(['/login', '/pricing']);
     expect(html).toContain('Sign in to Constructa');
     expect(html).toContain('How preview access works');
-    expect(html).toContain('Already have a review account?');
+    expect(html).toContain('Already have preview access?');
     expect(html).toContain('No account yet?');
   });
 

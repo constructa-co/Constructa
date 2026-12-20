@@ -16,7 +16,7 @@ import { marketingPageMetadata } from "@/lib/marketing-seo";
 export const metadata: Metadata = marketingPageMetadata({
   title: "Apply to the founding cohort | Constructa",
   description:
-    "Express interest in the Constructa founding cohort. Separate from signing in with an existing review account.",
+    "Express interest in the Constructa founding cohort. Separate from signing in with an account already set up for this preview.",
   pathname: "/apply",
 });
 

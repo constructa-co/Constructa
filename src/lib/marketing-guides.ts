@@ -81,12 +81,12 @@ const proposalStep: GuideStepBlock = {
 export const GUIDE_ARTICLES: readonly GuideArticle[] = [
   {
     slug: 'how-saved-job-data-connects',
-    title: 'How saved job data connects across the review journey',
+    title: 'How saved job data connects across the job preparation steps',
     summary:
       'Saved brief scope can feed the proposal when you have not replaced it with a detailed scope on Estimating. Price lines and programme stages are still work you enter and review yourself.',
     intro:
       'Constructa keeps one job record. Brief, estimating, programme and proposal tabs read saved fields you control. This note explains what carries from earlier steps and what you still enter yourself, so you can check consistency before sharing.',
-    previewNote: 'For existing phase-one review accounts. AI assistance is not available in this preview.',
+    previewNote: 'For people already given preview access. AI assistance is not available in this preview.',
     author: GUIDE_ARTICLE_ATTRIBUTION.author,
     preparation: GUIDE_ARTICLE_ATTRIBUTION.preparation,
     contentUpdatedIso: '2026-11-24',
@@ -136,10 +136,10 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
     slug: 'review-brief-and-price',
     title: 'Review your company profile, brief and price',
     summary:
-      'What to add and what to check on company details, scope and price lines before you move on in a phase-one review.',
+      'What to add and what to check on company details, scope and price lines before you move on in a product preview.',
     intro:
-      'These notes follow the same connected journey as the product review guide on the phase-one Product page. Use the link below to open that checklist on the Product page. They are for checking your own work while using an existing review account.',
-    previewNote: 'In this phase-one preview, using an existing review account.',
+      'These notes follow the same connected journey as the step-by-step guide on the Product page. Use the link below to open that checklist on the Product page. They are for checking your own work while using an account already set up for this preview.',
+    previewNote: 'In this product preview, using an account already set up for this preview.',
     ...GUIDE_ARTICLE_ATTRIBUTION,
     steps: [companyStep, briefPriceStep],
     closingChecks: [
@@ -154,7 +154,7 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
       'How to read the programme beside the price and review the on-screen proposal and draft PDF before anything leaves your desk.',
     intro:
       'Use this when the price lines are in place and you are checking timing and the finished proposal. Held items such as live AI assistance, new sign-up, payments and complete photo or consent journeys are not part of this preview.',
-    previewNote: 'In this phase-one preview, using an existing review account.',
+    previewNote: 'In this product preview, using an account already set up for this preview.',
     ...GUIDE_ARTICLE_ATTRIBUTION,
     steps: [programmeStep, proposalStep],
     closingChecks: [
@@ -168,7 +168,7 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
     "title": "Checking an estimate before sharing",
     "summary": "Start with your quantities and rates. Read each description, unit, quantity and rate against the work you intend to include. Constructa organises your figures; it does not measure drawings or price the job for you.",
     "intro": "Start with your quantities and rates. Read each description, unit, quantity and rate against the work you intend to include. Constructa organises your figures; it does not measure drawings or price the job for you.",
-    "previewNote": "For existing phase-one review accounts. Check your own work before sharing.",
+    "previewNote": "For people already given preview access. Check your own work before sharing.",
     "steps": [
       {
         "title": "Practical checklist",
@@ -194,7 +194,7 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
     "title": "Checking a programme before sharing",
     "summary": "Check the working calendar before relying on dates. Working days and calendar days differ; allow for site access, holidays, people and suppliers that affect this job.",
     "intro": "Check the working calendar before relying on dates. Working days and calendar days differ; allow for site access, holidays, people and suppliers that affect this job.",
-    "previewNote": "For existing phase-one review accounts. Check your own work before sharing.",
+    "previewNote": "For people already given preview access. Check your own work before sharing.",
     "steps": [
       {
         "title": "Practical checklist",
@@ -220,7 +220,7 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
     "title": "Keeping your company profile accurate",
     "summary": "Your company profile helps explain who will do the work. Review the company details, insurance, accreditations, specialisms and past jobs you enter. Constructa does not verify credentials for you; check each statement against your own current records.",
     "intro": "Your company profile helps explain who will do the work. Review the company details, insurance, accreditations, specialisms and past jobs you enter. Constructa does not verify credentials for you; check each statement against your own current records.",
-    "previewNote": "For existing phase-one review accounts. Check your own work before sharing.",
+    "previewNote": "For people already given preview access. Check your own work before sharing.",
     "steps": [
       {
         "title": "Practical checklist",
@@ -235,7 +235,7 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
         "get": [
           "Your own review of the information you intend to share."
         ],
-        "check": "This guide is for existing review accounts. Full photo and library journeys remain outside this preview. Check your saved company information and the actual proposal before sharing."
+        "check": "This guide is for accounts already set up for this preview. Full photo and library journeys remain outside this preview. Check your saved company information and the actual proposal before sharing."
       },
       {
         "title": "Worked example",
@@ -259,7 +259,7 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
     "title": "Writing a clear job brief",
     "summary": "A useful brief explains the work you intend to price. Write it in your own words before relying on the estimate, and keep it consistent with the quantities, rates and programme you enter. A brief does not automatically measure or price the work.",
     "intro": "A useful brief explains the work you intend to price. Write it in your own words before relying on the estimate, and keep it consistent with the quantities, rates and programme you enter. A brief does not automatically measure or price the work.",
-    "previewNote": "For existing phase-one review accounts. Check your own work before sharing.",
+    "previewNote": "For people already given preview access. Check your own work before sharing.",
     "steps": [
       {
         "title": "Practical checklist",
@@ -275,7 +275,7 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
         "get": [
           "Your own review of the information you intend to share."
         ],
-        "check": "This is a practical writing checklist, not contract wording or a guarantee that a brief will prevent disagreements. Access remains limited to existing review accounts; check the actual information you intend to share."
+        "check": "This is a practical writing checklist, not contract wording or a guarantee that a brief will prevent disagreements. Access remains limited to accounts already set up for this preview; check the actual information you intend to share."
       },
       {
         "title": "Worked example",
@@ -299,7 +299,7 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
     "title": "Reviewing a proposal preview and draft PDF",
     "summary": "Read the proposal preview and draft PDF before sharing anything. Downloading a draft PDF sends nothing to the client. Check the actual document you intend to share, including its last page, rather than assuming it matches an earlier draft.",
     "intro": "Read the proposal preview and draft PDF before sharing anything. Downloading a draft PDF sends nothing to the client. Check the actual document you intend to share, including its last page, rather than assuming it matches an earlier draft.",
-    "previewNote": "For existing phase-one review accounts. Check your own work before sharing.",
+    "previewNote": "For people already given preview access. Check your own work before sharing.",
     "steps": [
       {
         "title": "Practical checklist",
@@ -316,7 +316,7 @@ export const GUIDE_ARTICLES: readonly GuideArticle[] = [
         "get": [
           "Your own review of the information you intend to share."
         ],
-        "check": "Client-response options are separate from draft download. A receipt records receipt; a non-binding intention to proceed is not legal acceptance. This is a document-review checklist, not legal advice, an e-signature service or an automatic-send promise. The preview remains for existing review accounts."
+        "check": "Client-response options are separate from draft download. A receipt records receipt; a non-binding intention to proceed is not legal acceptance. This is a document-review checklist, not legal advice, an e-signature service or an automatic-send promise. The preview remains for accounts already set up for this preview."
       },
       {
         "title": "Worked example",

@@ -7,7 +7,7 @@ const EMAIL = 'hello@constructa.co';
 const facts = [
   'This page has no form and sends nothing. Choosing the email link opens your own email app with our address ready.',
   'Please do not paste private project or customer details into your message until we have agreed how to handle them.',
-  'Questions about the phase-one scope are welcome.',
+  'Questions about the preview scope are welcome.',
 ] as const;
 
 const navLinks = [
@@ -21,9 +21,9 @@ export function PhaseOneContact() {
     <div className={`${styles.theme} ${styles.root}`}>
       <section className={styles.pageIntro}>
         <p className={styles.eyebrow}><span className={styles.dot} aria-hidden="true" /> Contact</p>
-        <h1>Talk to the team <em>behind phase one.</em></h1>
+        <h1>Talk to the team <em>building Constructa.</em></h1>
         <p>
-          Constructa is in a focused phase-one preview. The simplest way to reach us is by
+          Constructa is in a focused product preview. The simplest way to reach us is by
           email — the link below opens your own email client, and you stay in control of what
           is sent and when.
         </p>

@@ -107,7 +107,7 @@ describe('phase-one product screenshots', () => {
       'Offline render: these component images do not verify live accounts, saving, email or publication.',
       'Controls may change before release.',
       'Example screens',
-      'From the styled review interface.',
+      'From the preview interface.',
     ]) expect(visible).toContain(fact);
   });
 
@@ -139,7 +139,7 @@ describe('phase-one product screenshots', () => {
 
   it('frames each capture in a device chrome with a neutral window label', () => {
     expect(html().match(/class="[^"]*frameBar[^"]*"/g)).toHaveLength(2);
-    expect(html().match(/Constructa review interface/g)).toHaveLength(2);
+    expect(html().match(/Constructa preview interface/g)).toHaveLength(2);
     for (const label of ['Estimate totals and VAT', 'Programme stages and dates']) {
       expect(html()).toContain(label);
     }

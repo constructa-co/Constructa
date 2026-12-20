@@ -9,7 +9,7 @@ export function HomeReviewCaptures() {
         <p className={ui.eyebrow}>Example components</p>
         <h2 id="review-captures-title">The interface behind the journey.</h2>
         <p>
-          Two examples from the review interface: estimate totals and programme stages, shown with sample data.
+          Two examples from the preview interface: estimate totals and programme stages, shown with sample data.
         </p>
       </div>
 

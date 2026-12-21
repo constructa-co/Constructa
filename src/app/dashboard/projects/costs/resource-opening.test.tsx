@@ -254,3 +254,45 @@ describe("parent quantity and rate confirmation", () => {
         update("line", { quantity: 3 }); expect(replay.other).toHaveBeenCalledTimes(1);
     });
 });
+
+
+describe("D283 client BOQ internal resource access", () => {
+    it("opens the existing resource editor with parent pricing locked and preserves client fields", () => {
+        replay.estimates[0] = { ...replay.estimates[0], is_client_boq: true };
+        const before = { ...replay.estimates[0].estimate_lines[0] };
+        (disclosure().onClick as () => void)();
+        const panel = nodes(view()).find(element => element.props.onComponentsChanged && element.props.line);
+        expect(panel).toBeDefined();
+        expect(panel!.props.parentPriceLocked).toBe(true);
+        expect((panel!.props.canApplyRate as () => boolean)()).toBe(true);
+        (panel!.props.onComponentsChanged as (id: string, rows: unknown[], rate: number) => void)("line", [], 999);
+        expect(replay.estimates[0].estimate_lines[0]).toEqual(before);
+        expect(replay.mode).not.toHaveBeenCalled(); expect(replay.other).not.toHaveBeenCalled();
+    });
+});
+
+
+it("refuses even a stale rate acknowledgement on a client BOQ resource panel", () => {
+    replay.estimates[0] = { ...replay.estimates[0], is_client_boq: true };
+    const before = JSON.stringify(replay.estimates);
+    (disclosure().onClick as () => void)();
+    const panel = nodes(view()).find(element => element.props.onComponentsChanged && element.props.line)!;
+    (panel.props.onRateApplied as (id: string, rate: number, quantity: number, total: number) => void)("line", 999, 1, 999);
+    expect(JSON.stringify(replay.estimates)).toBe(before);
+    expect(nodes(view()).some(element => element.props.title === "Build up from first principles")).toBe(false);
+    expect(replay.mode).not.toHaveBeenCalled(); expect(replay.other).not.toHaveBeenCalled();
+});
+
+
+it.each([12, 55])("D283 %s-line client bill preserves all prices while opening internal review", count => {
+    const first = replay.estimates[0].estimate_lines[0];
+    replay.estimates[0] = { ...replay.estimates[0], is_client_boq: true, estimate_lines: Array.from({ length: count }, (_, i) => ({ ...first, id: i === 0 ? "line" : `line-${i}`, description: `Synthetic client item ${i + 1}` })) };
+    const prices = () => replay.estimates[0].estimate_lines.map(({id, quantity, unit_rate, line_total, pricing_mode}) => ({id, quantity, unit_rate, line_total, pricing_mode}));
+    const before = prices();
+    (disclosure().onClick as () => void)();
+    const panel = nodes(view()).find(element => element.props.onComponentsChanged && (element.props.line as {id:string})?.id === "line")!;
+    expect(panel.props.parentPriceLocked).toBe(true);
+    (panel.props.onRateApplied as (id:string, rate:number, qty:number, total:number) => void)("line", 999, 999, 998001);
+    expect(prices()).toEqual(before);
+    expect(replay.other).not.toHaveBeenCalled(); expect(replay.mode).not.toHaveBeenCalled();
+});

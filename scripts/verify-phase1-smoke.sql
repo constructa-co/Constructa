@@ -1,5 +1,8 @@
 \set ON_ERROR_STOP on
 
+\ir ../supabase/migrations/20261222190500_restore_signup_bootstrap.sql
+\ir ../supabase/migrations/20261222190500_restore_signup_bootstrap.sql
+
 BEGIN;
 
 -- Supabase Auth is not running in the hosted PostgreSQL service. Inserting the
@@ -36,6 +39,32 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- D289 made-up duplicate delivery must not create a second team.
+INSERT INTO auth.users (id,email,raw_user_meta_data)
+VALUES ('10000000-0000-0000-0000-000000000001','phase1-smoke@example.test','{}')
+ON CONFLICT (id) DO NOTHING;
+DO $$ BEGIN
+ IF (SELECT count(*) FROM public.profiles WHERE id='10000000-0000-0000-0000-000000000001') <> 1
+ OR (SELECT count(*) FROM public.organization_members WHERE user_id='10000000-0000-0000-0000-000000000001') <> 1 THEN
+ RAISE EXCEPTION 'D289 duplicate bootstrap'; END IF;
+END $$;
+CREATE FUNCTION pg_temp.d289_fail_profile() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'D289 synthetic bootstrap failure'; END $$;
+CREATE TRIGGER d289_fail_profile BEFORE INSERT ON public.profiles
+FOR EACH ROW WHEN (NEW.id='10000000-0000-0000-0000-000000000099')
+EXECUTE FUNCTION pg_temp.d289_fail_profile();
+DO $$ BEGIN
+ BEGIN
+  INSERT INTO auth.users(id,email) VALUES('10000000-0000-0000-0000-000000000099','d289-failure@example.test');
+  RAISE EXCEPTION 'D289 failure was hidden';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM <> 'D289 synthetic bootstrap failure' THEN RAISE; END IF;
+ END;
+ IF EXISTS(SELECT 1 FROM auth.users WHERE id='10000000-0000-0000-0000-000000000099') THEN
+ RAISE EXCEPTION 'D289 failed signup persisted'; END IF;
+END $$;
+DROP TRIGGER d289_fail_profile ON public.profiles;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config(

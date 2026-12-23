@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      CONSTRUCTA_LOCAL_PHASE1_OUTPUT: ${{ runner.temp }}/d290-build-up
+      CONSTRUCTA_LOCAL_PHASE1_OUTPUT: /tmp/d290-build-up
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -29,6 +29,6 @@ jobs:
         with:
           name: offline-build-up-results
           path: |
-            ${{ runner.temp }}/d290-build-up/browser-results.json
-            ${{ runner.temp }}/d290-build-up/**/*.png
+            /tmp/d290-build-up/browser-results.json
+            /tmp/d290-build-up/**/*.png
           if-no-files-found: warn

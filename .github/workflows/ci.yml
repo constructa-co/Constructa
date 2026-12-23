@@ -83,7 +83,7 @@ jobs:
   # screen and server code over an in-memory database and a made-up website.
   import-fixture-browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:

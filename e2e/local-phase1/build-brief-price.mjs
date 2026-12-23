@@ -183,6 +183,13 @@ function resolve(specifier, parent) {
   if (scenario === 'boq-intake' && specifier === './boq-import-action' && parent.endsWith('/projects/costs/boq-import.tsx')) return 'virtual:boq-intake-action';
   if (specifier.split('/').at(-1) === 'actions' || specifier.endsWith('-actions')) return 'virtual:excluded-action';
   if (specifier.endsWith('.module.css')) return stylesheet(specifier.startsWith('@/') ? path.resolve(root,'src',specifier.slice(2)) : path.resolve(path.dirname(parent),specifier));
+  // Preserve plain side-effect CSS in the real build-up bundle; it is not TypeScript.
+  if (buildUpScenario && specifier.endsWith('.css')) {
+    const file = specifier.startsWith('@/') ? path.resolve(root, 'src', specifier.slice(2)) : path.resolve(path.dirname(parent), specifier);
+    const id = 'raw-css:' + file;
+    if (!virtual[id]) { styleSheets.push(read(file)); virtual[id] = 'module.exports={};'; }
+    return 'virtual:' + id;
+  }
   if (['clsx', 'tailwind-merge'].includes(specifier)) return createRequire(path.join(root, 'package.json')).resolve(specifier);
   if (packages[specifier]) return `${deps}/${packages[specifier]}`;
   if (scenario === 'con074-contrast' && parent.endsWith('/dashboard-client.tsx') && (specifier === './project-board' || specifier === './project-list')) {

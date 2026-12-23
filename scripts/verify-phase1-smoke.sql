@@ -1,5 +1,8 @@
 \set ON_ERROR_STOP on
 
+\ir ../supabase/migrations/20261222190500_restore_signup_bootstrap.sql
+\ir ../supabase/migrations/20261222190500_restore_signup_bootstrap.sql
+
 BEGIN;
 
 -- Supabase Auth is not running in the hosted PostgreSQL service. Inserting the
@@ -36,6 +39,64 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- D289 made-up duplicate delivery must not create a second team.
+INSERT INTO auth.users (id,email,raw_user_meta_data)
+VALUES ('10000000-0000-0000-0000-000000000001','phase1-smoke@example.test','{}')
+ON CONFLICT (id) DO NOTHING;
+DO $$ BEGIN
+ IF (SELECT count(*) FROM public.profiles WHERE id='10000000-0000-0000-0000-000000000001') <> 1
+ OR (SELECT count(*) FROM public.organization_members WHERE user_id='10000000-0000-0000-0000-000000000001') <> 1 THEN
+ RAISE EXCEPTION 'D289 duplicate bootstrap'; END IF;
+END $$;
+CREATE FUNCTION pg_temp.d289_fail_profile() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'D289 synthetic bootstrap failure'; END $$;
+CREATE TRIGGER d289_fail_profile BEFORE INSERT ON public.profiles
+FOR EACH ROW WHEN (NEW.id='10000000-0000-0000-0000-000000000099')
+EXECUTE FUNCTION pg_temp.d289_fail_profile();
+DO $$ BEGIN
+ BEGIN
+  INSERT INTO auth.users(id,email) VALUES('10000000-0000-0000-0000-000000000099','d289-failure@example.test');
+  RAISE EXCEPTION 'D289 failure was hidden';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM <> 'D289 synthetic bootstrap failure' THEN RAISE; END IF;
+ END;
+ IF EXISTS(SELECT 1 FROM auth.users WHERE id='10000000-0000-0000-0000-000000000099') THEN
+ RAISE EXCEPTION 'D289 failed signup persisted'; END IF;
+END $$;
+DROP TRIGGER d289_fail_profile ON public.profiles;
+
+-- D290: inject each later bootstrap write failure on disposable made-up rows.
+CREATE FUNCTION pg_temp.d290_fail_step() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'D290 synthetic step failure'; END $$;
+DO $$
+DECLARE target text; event_name text; n int:=90; uid uuid;
+ before_profiles bigint; before_orgs bigint; before_members bigint;
+BEGIN
+ FOREACH target IN ARRAY ARRAY['organizations','organization_members','profiles'] LOOP
+  n:=n+1; uid:=('10000000-0000-0000-0000-'||lpad(n::text,12,'0'))::uuid;
+  event_name:=CASE WHEN target='profiles' THEN 'UPDATE' ELSE 'INSERT' END;
+  SELECT count(*) INTO before_profiles FROM public.profiles;
+  SELECT count(*) INTO before_orgs FROM public.organizations;
+  SELECT count(*) INTO before_members FROM public.organization_members;
+  EXECUTE format('CREATE TRIGGER d290_fail_step BEFORE %s ON public.%I FOR EACH ROW EXECUTE FUNCTION pg_temp.d290_fail_step()',event_name,target);
+  BEGIN
+   INSERT INTO auth.users(id,email,raw_user_meta_data)
+   VALUES(uid,'d290-'||n||'@example.test','{"full_name":"D290 Synthetic"}');
+   RAISE EXCEPTION 'D290 expected failure absent';
+  EXCEPTION WHEN raise_exception THEN
+   IF SQLERRM <> 'D290 synthetic step failure' THEN RAISE; END IF;
+  END;
+  EXECUTE format('DROP TRIGGER d290_fail_step ON public.%I',target);
+  IF EXISTS(SELECT 1 FROM auth.users WHERE id=uid)
+   OR (SELECT count(*) FROM public.profiles)<>before_profiles
+   OR (SELECT count(*) FROM public.organizations)<>before_orgs
+   OR (SELECT count(*) FROM public.organization_members)<>before_members THEN
+    RAISE EXCEPTION 'D290 partial bootstrap survived at %',target;
+  END IF;
+  RAISE NOTICE 'D290 rollback checked: %',target;
+ END LOOP;
+END $$;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config(

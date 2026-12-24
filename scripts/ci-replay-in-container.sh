@@ -87,7 +87,7 @@ prepare() {
   docker exec --user 0 "$container" sh -c "rm -rf '$WORKSPACE' && mkdir -p '$WORKSPACE/scripts/fixtures' '$WORKSPACE/supabase'"
 
   local required
-  for required in scripts/verify-migration-replay.sh scripts/verify-phase1-smoke.sql scripts/fixtures/supabase-storage.sql; do
+  for required in scripts/verify-migration-replay.sh scripts/verify-phase1-smoke.sql scripts/repair-missing-accounts.sql scripts/fixtures/supabase-storage.sql; do
     [[ -f "$required" ]] || die "$required is missing from the checkout."
   done
   [[ -d supabase/migrations ]] || die "supabase/migrations is missing from the checkout."
@@ -99,6 +99,7 @@ prepare() {
 
   docker cp scripts/verify-migration-replay.sh "$container:$WORKSPACE/scripts/verify-migration-replay.sh"
   docker cp scripts/verify-phase1-smoke.sql "$container:$WORKSPACE/scripts/verify-phase1-smoke.sql"
+  docker cp scripts/repair-missing-accounts.sql "$container:$WORKSPACE/scripts/repair-missing-accounts.sql"
   docker cp scripts/fixtures/supabase-storage.sql "$container:$WORKSPACE/scripts/fixtures/supabase-storage.sql"
   docker cp supabase/migrations "$container:$WORKSPACE/supabase/migrations"
   docker exec --user 0 "$container" chmod -R a+rX "$WORKSPACE"

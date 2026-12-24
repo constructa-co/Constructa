@@ -152,14 +152,15 @@ echo "Prepare"
 reset
 check "prepare succeeds with a PostgreSQL 17 client and server" "run prepare"
 check "it reports the client, the server and the number of migrations" "grep -qF 'psql (PostgreSQL) 17.4, server 17, $MIGRATION_COUNT migrations' '$WORK/out'"
-check "the workspace holds the two scripts, the fixture and every migration, and nothing else" \
-  "[[ \$(find '$FAKE_ROOT/$SPACE_REL' -type f | wc -l | tr -d '[:space:]') -eq $((MIGRATION_COUNT + 3)) ]]"
+check "the workspace holds the three scripts, the fixture and every migration, and nothing else" \
+  "[[ \$(find '$FAKE_ROOT/$SPACE_REL' -type f | wc -l | tr -d '[:space:]') -eq $((MIGRATION_COUNT + 4)) ]]"
 check "nothing from .git, node_modules or an env file is copied" \
   "! find '$FAKE_ROOT' \( -name '.git' -o -name 'node_modules' -o -name '.env*' -o -name 'config' -o -name 'index.js' \) | grep -q ."
 check "the only things copied are the five named paths" \
   "[[ \"\$(grep '^cp ' '$FAKE_DOCKER_LOG' | awk '{print \$2}' | tr '\n' ' ')\" == 'scripts/verify-migration-replay.sh scripts/verify-phase1-smoke.sql scripts/repair-missing-accounts.sql scripts/fixtures/supabase-storage.sql supabase/migrations ' ]]"
 check "the copied replay script is byte-for-byte the committed one" "cmp -s '$REPLAY' '$FAKE_ROOT/$SPACE_REL/scripts/verify-migration-replay.sh'"
 check "the copied smoke file is byte-for-byte the committed one" "cmp -s '$ROOT_DIR/scripts/verify-phase1-smoke.sql' '$FAKE_ROOT/$SPACE_REL/scripts/verify-phase1-smoke.sql'"
+check "the copied repair helper is byte-for-byte the committed one" "cmp -s '$ROOT_DIR/scripts/repair-missing-accounts.sql' '$FAKE_ROOT/$SPACE_REL/scripts/repair-missing-accounts.sql'"
 check "the client version was asked of the container" "grep -qF 'pg_service_1 psql --version' '$FAKE_DOCKER_LOG'"
 
 echo "Replay and smoke"

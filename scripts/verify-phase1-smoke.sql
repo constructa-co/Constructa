@@ -98,6 +98,26 @@ BEGIN
  END LOOP;
 END $$;
 
+-- D292 made-up missing accounts, isolated replay only; final smoke ROLLBACK removes all data.
+\ir repair-missing-accounts.sql
+ALTER TABLE auth.users DISABLE TRIGGER on_auth_user_created;
+INSERT INTO auth.users(id,email) VALUES
+ ('20000000-0000-0000-0000-000000000091','repair-one@example.test'),
+ ('20000000-0000-0000-0000-000000000092','repair-two@example.test');
+ALTER TABLE auth.users ENABLE TRIGGER on_auth_user_created;
+DO $$ DECLARE ids uuid[]:=ARRAY['20000000-0000-0000-0000-000000000091','20000000-0000-0000-0000-000000000092']::uuid[];
+ n int; bp bigint; bo bigint; bm bigint; healthy jsonb;
+BEGIN
+ SELECT to_jsonb(p) INTO healthy FROM public.profiles p WHERE p.id='10000000-0000-0000-0000-000000000001';
+ SELECT count(*) INTO bp FROM public.profiles; SELECT count(*) INTO bo FROM public.organizations; SELECT count(*) INTO bm FROM public.organization_members;
+ SELECT count(*) INTO n FROM pg_temp.repair_missing_accounts(ids) r WHERE r.changed;
+ IF n<>2 THEN RAISE EXCEPTION 'D292 expected two repairs'; END IF;
+ SELECT count(*) INTO n FROM pg_temp.repair_missing_accounts(ids) r WHERE r.changed;
+ IF n<>0 OR (SELECT count(*) FROM public.profiles)<>bp+2 OR (SELECT count(*) FROM public.organizations)<>bo+2 OR (SELECT count(*) FROM public.organization_members)<>bm+2
+ OR healthy IS DISTINCT FROM (SELECT to_jsonb(p) FROM public.profiles p WHERE p.id='10000000-0000-0000-0000-000000000001') THEN RAISE EXCEPTION 'D292 duplicate or healthy change'; END IF;
+ RAISE NOTICE 'D292 two accounts repaired twice; complete profile unchanged';
+END $$;
+
 SET LOCAL ROLE authenticated;
 SELECT set_config(
   'request.jwt.claim.sub',

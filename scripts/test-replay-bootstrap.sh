@@ -47,7 +47,7 @@ check "the replay script still checks the first migration" "grep -qF 'to remain 
 check "the replay script still replays the sorted full chain" "grep -qF \"find supabase/migrations -maxdepth 1 -type f -name '*.sql' -print | LC_ALL=C sort\" '$REPLAY'"
 check "the replay script still refuses anything but localhost" "grep -qF 'must be an isolated localhost database' '$REPLAY'"
 check "the smoke step runs the whole smoke file with the same flags" "grep -qF 'psql \"\$url\" -X -v ON_ERROR_STOP=1 -f scripts/verify-phase1-smoke.sql' '$BOOTSTRAP'"
-check "the bootstrap copies exactly four things" "[[ \$(grep -c '^  docker cp ' '$BOOTSTRAP') -eq 4 ]]"
+check "the bootstrap copies exactly five things" "[[ \$(grep -c '^  docker cp ' '$BOOTSTRAP') -eq 5 ]]"
 
 # ── Stand-ins ─────────────────────────────────────────────────────────────────
 BIN="$WORK/bin"
@@ -119,7 +119,7 @@ chmod +x "$BIN/psql" "$BIN/docker"
 new_checkout() {
   CHECKOUT="$WORK/checkout.$RANDOM"
   mkdir -p "$CHECKOUT/scripts/fixtures" "$CHECKOUT/supabase" "$CHECKOUT/.git" "$CHECKOUT/node_modules/x"
-  cp "$ROOT_DIR/scripts/ci-replay-in-container.sh" "$ROOT_DIR/scripts/verify-migration-replay.sh" "$ROOT_DIR/scripts/verify-phase1-smoke.sql" "$CHECKOUT/scripts/"
+  cp "$ROOT_DIR/scripts/ci-replay-in-container.sh" "$ROOT_DIR/scripts/verify-migration-replay.sh" "$ROOT_DIR/scripts/verify-phase1-smoke.sql" "$ROOT_DIR/scripts/repair-missing-accounts.sql" "$CHECKOUT/scripts/"
   cp "$ROOT_DIR/scripts/fixtures/supabase-storage.sql" "$CHECKOUT/scripts/fixtures/"
   cp -R "$ROOT_DIR/supabase/migrations" "$CHECKOUT/supabase/migrations"
   echo "SECRET=1" > "$CHECKOUT/.env.local"
@@ -152,14 +152,15 @@ echo "Prepare"
 reset
 check "prepare succeeds with a PostgreSQL 17 client and server" "run prepare"
 check "it reports the client, the server and the number of migrations" "grep -qF 'psql (PostgreSQL) 17.4, server 17, $MIGRATION_COUNT migrations' '$WORK/out'"
-check "the workspace holds the two scripts, the fixture and every migration, and nothing else" \
-  "[[ \$(find '$FAKE_ROOT/$SPACE_REL' -type f | wc -l | tr -d '[:space:]') -eq $((MIGRATION_COUNT + 3)) ]]"
+check "the workspace holds the three scripts, the fixture and every migration, and nothing else" \
+  "[[ \$(find '$FAKE_ROOT/$SPACE_REL' -type f | wc -l | tr -d '[:space:]') -eq $((MIGRATION_COUNT + 4)) ]]"
 check "nothing from .git, node_modules or an env file is copied" \
   "! find '$FAKE_ROOT' \( -name '.git' -o -name 'node_modules' -o -name '.env*' -o -name 'config' -o -name 'index.js' \) | grep -q ."
-check "the only things copied are the four named paths" \
-  "[[ \"\$(grep '^cp ' '$FAKE_DOCKER_LOG' | awk '{print \$2}' | tr '\n' ' ')\" == 'scripts/verify-migration-replay.sh scripts/verify-phase1-smoke.sql scripts/fixtures/supabase-storage.sql supabase/migrations ' ]]"
+check "the only things copied are the five named paths" \
+  "[[ \"\$(grep '^cp ' '$FAKE_DOCKER_LOG' | awk '{print \$2}' | tr '\n' ' ')\" == 'scripts/verify-migration-replay.sh scripts/verify-phase1-smoke.sql scripts/repair-missing-accounts.sql scripts/fixtures/supabase-storage.sql supabase/migrations ' ]]"
 check "the copied replay script is byte-for-byte the committed one" "cmp -s '$REPLAY' '$FAKE_ROOT/$SPACE_REL/scripts/verify-migration-replay.sh'"
 check "the copied smoke file is byte-for-byte the committed one" "cmp -s '$ROOT_DIR/scripts/verify-phase1-smoke.sql' '$FAKE_ROOT/$SPACE_REL/scripts/verify-phase1-smoke.sql'"
+check "the copied repair helper is byte-for-byte the committed one" "cmp -s '$ROOT_DIR/scripts/repair-missing-accounts.sql' '$FAKE_ROOT/$SPACE_REL/scripts/repair-missing-accounts.sql'"
 check "the client version was asked of the container" "grep -qF 'pg_service_1 psql --version' '$FAKE_DOCKER_LOG'"
 
 echo "Replay and smoke"

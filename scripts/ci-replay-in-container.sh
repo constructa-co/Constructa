@@ -11,8 +11,8 @@
 # scripts/verify-phase1-smoke.sql run, unmodified, with the same psql flags,
 # against the same localhost database URL. Only where psql comes from changes.
 #
-# Only four things are copied into the container, into a fresh directory:
-# the replay script, the smoke SQL, the storage fixture and the migrations.
+# Only five things are copied into the container, into a fresh directory:
+# the replay script, the smoke SQL, its repair helper, the storage fixture and the migrations.
 #
 #   REPLAY_POSTGRES_CONTAINER   the service container id (job.services.postgres.id)
 #   MIGRATION_DATABASE_URL      the isolated localhost database

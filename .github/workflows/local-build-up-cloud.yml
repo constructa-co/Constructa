@@ -1,0 +1,34 @@
+name: Offline build-up fixture cloud check
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/local-build-up-cloud.yml'
+      - 'e2e/local-phase1/**'
+      - 'playwright.local-build-up.config.ts'
+      - 'playwright.local-phase1.config.ts'
+permissions:
+  contents: read
+jobs:
+  local-build-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CONSTRUCTA_LOCAL_PHASE1_OUTPUT: /tmp/d290-build-up
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install msedge --with-deps
+      - run: node e2e/local-phase1/build-brief-price.mjs "$CONSTRUCTA_LOCAL_PHASE1_OUTPUT" build-up
+      - run: npx playwright test --config playwright.local-build-up.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-build-up-results
+          path: |
+            /tmp/d290-build-up/browser-results.json
+            /tmp/d290-build-up/**/*.png
+          if-no-files-found: warn

@@ -84,7 +84,7 @@ if (scenario === 'con074-contrast') {
   virtual['con074-project-board'] = `const React=require('react');module.exports=function ProjectBoard(){return React.createElement('div',{'data-con074-stub':'project-board','aria-hidden':true});};`;
   virtual['con074-project-list'] = `const React=require('react');module.exports=function ProjectList(){return React.createElement('div',{'data-con074-stub':'project-list'});};`;
 }
-if (scenario === 'con074-contrast' || scenario === 'a003-palette' || scenario === 'd124-brand-home' || scenario === 'd124-brand-proposal' || scenario === 'd127-layout-estimate') {
+if (buildUpScenario || scenario === 'con074-contrast' || scenario === 'a003-palette' || scenario === 'd124-brand-home' || scenario === 'd124-brand-proposal' || scenario === 'd127-layout-estimate') {
   virtual['radix-dialog'] = `const React=require('react');const passthrough=(tag)=>{const C=React.forwardRef((props,ref)=>React.createElement(tag,{...props,ref}));C.displayName=tag;return C;};const Root=({children,open})=>open?React.createElement('div',{'data-radix-dialog-stub':true},children):null;module.exports={Root,Trigger:passthrough('button'),Portal:({children})=>React.createElement(React.Fragment,null,children),Close:passthrough('button'),Overlay:passthrough('div'),Content:passthrough('div'),Title:passthrough('h2'),Description:passthrough('p')};`;
 }
 if (scenario === 'reader-styled' || scenario === 'a003-palette' || scenario === 'a111-readability' || scenario === 'con074-contrast' || scenario === 'd124-brand-home' || scenario === 'd124-brand-proposal' || scenario === 'd127-layout-estimate') delete virtual['@/lib/theme-context'];
@@ -183,12 +183,19 @@ function resolve(specifier, parent) {
   if (scenario === 'boq-intake' && specifier === './boq-import-action' && parent.endsWith('/projects/costs/boq-import.tsx')) return 'virtual:boq-intake-action';
   if (specifier.split('/').at(-1) === 'actions' || specifier.endsWith('-actions')) return 'virtual:excluded-action';
   if (specifier.endsWith('.module.css')) return stylesheet(specifier.startsWith('@/') ? path.resolve(root,'src',specifier.slice(2)) : path.resolve(path.dirname(parent),specifier));
+  // Preserve plain side-effect CSS in the real build-up bundle; it is not TypeScript.
+  if (buildUpScenario && specifier.endsWith('.css')) {
+    const file = specifier.startsWith('@/') ? path.resolve(root, 'src', specifier.slice(2)) : path.resolve(path.dirname(parent), specifier);
+    const id = 'raw-css:' + file;
+    if (!virtual[id]) { styleSheets.push(read(file)); virtual[id] = 'module.exports={};'; }
+    return 'virtual:' + id;
+  }
   if (['clsx', 'tailwind-merge'].includes(specifier)) return createRequire(path.join(root, 'package.json')).resolve(specifier);
   if (packages[specifier]) return `${deps}/${packages[specifier]}`;
   if (scenario === 'con074-contrast' && parent.endsWith('/dashboard-client.tsx') && (specifier === './project-board' || specifier === './project-list')) {
     return `virtual:con074-${specifier.slice(2)}`;
   }
-  if ((scenario === 'con074-contrast' || scenario === 'a003-palette' || scenario === 'd124-brand-home' || scenario === 'd127-layout-estimate') && specifier === '@radix-ui/react-dialog') return 'virtual:radix-dialog';
+  if ((buildUpScenario || scenario === 'con074-contrast' || scenario === 'a003-palette' || scenario === 'd124-brand-home' || scenario === 'd127-layout-estimate') && specifier === '@radix-ui/react-dialog') return 'virtual:radix-dialog';
   if (phoneEvidenceScenario && !specifier.startsWith('@/') && !specifier.startsWith('.')) {
     for (const depsRoot of [deps, sharedDeps]) {
       const entry = resolveInstalledPackage(specifier, depsRoot);
@@ -258,7 +265,7 @@ if (pending.size) {
   // pipeline (src/app/globals.css + tailwind.config.js), invoked exactly as
   // e2e/local-navigation/compile.mjs does. It goes before the CSS modules, as
   // the app's root layout loads globals.css first.
-  if (scenario === 'boq-intake' || scenario === 'a003-palette' || scenario === 'a111-readability' || scenario === 'detailed-geometry' || scenario === 'con074-contrast' || scenario === 'd124-brand-home' || scenario === 'd124-brand-proposal' || scenario === 'd127-layout-estimate' || scenario === 'd127-layout-programme') {
+  if (buildUpScenario || scenario === 'boq-intake' || scenario === 'a003-palette' || scenario === 'a111-readability' || scenario === 'detailed-geometry' || scenario === 'con074-contrast' || scenario === 'd124-brand-home' || scenario === 'd124-brand-proposal' || scenario === 'd127-layout-estimate' || scenario === 'd127-layout-programme') {
     read(path.join(root, 'src/app/globals.css'));
     read(path.join(root, 'tailwind.config.js'));
     read(fs.realpathSync(path.join(deps, '.bin', 'tailwindcss')));
